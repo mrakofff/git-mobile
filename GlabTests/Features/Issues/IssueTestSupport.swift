@@ -10,8 +10,8 @@ nonisolated func makeTestIssue(
     state: String = "opened",
     confidential: Bool = false,
     labels: [String] = ["bug"],
-    author: GitLabIssueUser = makeTestIssueUser(),
-    assignees: [GitLabIssueUser] = [makeTestIssueUser(id: 2)],
+    author: GitLabAPIUser = makeTestIssueUser(),
+    assignees: [GitLabAPIUser] = [makeTestIssueUser(id: 2)],
     milestone: GitLabIssueMilestone? = nil,
     dueDate: String? = nil,
     userNotesCount: Int = 3,
@@ -53,8 +53,8 @@ nonisolated func makeTestIssueUser(
     id: Int = 1,
     username: String = "octocat",
     name: String = "The Octocat"
-) -> GitLabIssueUser {
-    GitLabIssueUser(
+) -> GitLabAPIUser {
+    GitLabAPIUser(
         id: id,
         username: username,
         name: name,
@@ -64,4 +64,3 @@ nonisolated func makeTestIssueUser(
         )
     )
 }
-
