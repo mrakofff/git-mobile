@@ -207,7 +207,7 @@ struct GitLabOAuthSignInView: View {
                     : .leading,
             spacing: 3
         ) {
-            Text("Glab")
+            Text(GitLabAppBranding.appName)
                 .font(.glabLargeTitle.bold())
 
             Text("Your GitLab, in your pocket.")
@@ -358,7 +358,7 @@ struct GitLabOAuthSignInView: View {
     private var signInFooter: some View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
-                Text("Made with ❤️ by Nitesh · v\(appVersion)")
+                Text("Made with ❤️ by \(GitLabAppBranding.repositoryOwner) · v\(appVersion)")
                     .font(.glabCaption)
                     .foregroundStyle(.secondary)
 
@@ -371,14 +371,18 @@ struct GitLabOAuthSignInView: View {
                 }
                 .oauthFooterLinkStyle()
                 .foregroundStyle(.primary)
-                .accessibilityLabel("View Glab on GitHub")
+                .accessibilityLabel("View \(GitLabAppBranding.appName) on GitHub")
                 .accessibilityIdentifier("app.githubLink")
             }
 
-            Text("Independent and not affiliated with GitLab Inc.")
-                .font(.glabCaption2)
-                .foregroundStyle(.tertiary)
-                .multilineTextAlignment(.center)
+            Text(
+                "Unofficial client. Git Mobile is not affiliated with, "
+                    + "endorsed by, sponsored by, or approved by GitLab Inc. "
+                    + "GITLAB is a trademark of GitLab Inc."
+            )
+            .font(.glabCaption2)
+            .foregroundStyle(.tertiary)
+            .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
     }
@@ -459,7 +463,7 @@ struct GitLabOAuthSignInView: View {
     }
 
     private var repositoryURL: URL {
-        URL(string: "https://github.com/smolcars/glab-ios")!
+        GitLabAppBranding.repositoryURL
     }
 
     private var gitLabDotComActionDetail: String {
@@ -561,7 +565,7 @@ private struct SelfManagedGitLabOAuthView: View {
 
             Text(
                 "Use your instance’s normal web sign-in. Passwords, "
-                    + "2FA, and SSO never enter Glab."
+                    + "2FA, and SSO never enter \(GitLabAppBranding.appName)."
             )
             .font(.glabSubheadline)
             .foregroundStyle(.secondary)
@@ -665,8 +669,8 @@ private struct SelfManagedGitLabOAuthView: View {
         DisclosureGroup {
             VStack(alignment: .leading, spacing: 12) {
                 Text(
-                    "Register GitLab Mobile as a public, non-confidential OAuth "
-                        + "application with the api scope."
+                    "Register \(GitLabAppBranding.appName) as a public, "
+                        + "non-confidential OAuth application with the api scope."
                 )
 
                 LabeledContent {

@@ -35,7 +35,7 @@ nonisolated enum GitLabOAuthSignInError:
         case .forbidden:
             "The OAuth token cannot read your GitLab account."
         case .unsupportedResponse:
-            "GitLab returned an authentication response that Glab could not read."
+            "GitLab returned an authentication response that \(GitLabAppBranding.appName) could not read."
         case let .api(error):
             error.description
         }

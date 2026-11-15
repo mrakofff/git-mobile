@@ -452,8 +452,8 @@ struct GitLabPipelineStageChip: View {
 }
 
 extension GitLabPipeline {
-    /// "Merge request event · Nitesh
-    /// Balusu" style trigger summary line.
+    /// "Merge request event · Mona
+    /// Oakleaf" style trigger summary line.
     var humanSource: String? {
         guard let source else {
             return nil

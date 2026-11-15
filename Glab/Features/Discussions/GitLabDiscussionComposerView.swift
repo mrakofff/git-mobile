@@ -418,7 +418,7 @@ private struct GitLabDiscussionComposerFailureView:
         case .readOnly:
             "The GitLab api scope is required to post comments."
         case .draftStorage:
-            "Glab couldn’t protect this draft locally, so it did not post it. Try again to save and post."
+            "\(GitLabAppBranding.appName) couldn’t protect this draft locally, so it did not post it. Try again to save and post."
         case let .mutation(
             error,
             certainty

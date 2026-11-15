@@ -18,8 +18,8 @@ nonisolated struct GitLabPrivacyAndAccessPresentation:
     var privacyPolicyURL: URL? {
         URL(
             string:
-                "https://github.com/smolcars/glab-ios/"
-                + "blob/master/PRIVACY.md"
+                "https://github.com/mrakofff/git-mobile/"
+                + "blob/main/PRIVACY.md"
         )
     }
 
@@ -45,7 +45,7 @@ nonisolated struct GitLabPrivacyAndAccessPresentation:
             scopeName = "api"
             scopeSummary =
                 "GitLab’s api scope grants read and write access. "
-                + "Glab uses it to show your work and complete "
+                + "\(GitLabAppBranding.appName) uses it to show your work and complete "
                 + "Todos; the current app does not create, edit, "
                 + "merge, or delete projects and issues."
         }
@@ -54,7 +54,7 @@ nonisolated struct GitLabPrivacyAndAccessPresentation:
         case .oauth:
             authenticationSummary =
                 "GitLab handles your password, 2FA, and SSO on "
-                + "its secure web page. Glab receives OAuth "
+                + "its secure web page. \(GitLabAppBranding.appName) receives OAuth "
                 + "tokens, never your GitLab password."
             storageSummary =
                 "OAuth access and refresh tokens are stored in "
@@ -69,9 +69,9 @@ nonisolated struct GitLabPrivacyAndAccessPresentation:
         }
 
         dataUseSummary =
-            "Glab has no analytics. API requests go to the "
+            "\(GitLabAppBranding.appName) has no analytics. API requests go to the "
             + "GitLab instance you choose, including optional "
-            + "background Todo checks. There is no Glab server, "
+            + "background Todo checks. There is no \(GitLabAppBranding.appName) server, "
             + "and credentials are never attached to avatar "
             + "images or links opened outside the app."
     }

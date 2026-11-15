@@ -93,7 +93,7 @@ struct PersonalAccessTokenSignInView: View {
 
             Text(
                 "Use a personal access token when web sign-in is unavailable "
-                    + "or your GitLab administrator has not registered Glab."
+                    + "or your GitLab administrator has not registered \(GitLabAppBranding.appName)."
             )
             .font(.glabBody)
             .foregroundStyle(.secondary)

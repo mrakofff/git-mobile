@@ -32,7 +32,7 @@ nonisolated enum PersonalAccessTokenSignInError:
         case .unsupportedTokenInspection:
             "This GitLab server cannot inspect the personal access token. Update GitLab or use OAuth when available."
         case .unsupportedResponse:
-            "This GitLab server returned an authentication response that Glab could not read."
+            "This GitLab server returned an authentication response that \(GitLabAppBranding.appName) could not read."
         case let .api(error):
             error.description
         }

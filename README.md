@@ -1,8 +1,11 @@
-# Glab for iOS
+# Git Mobile
 
-Glab is an unofficial, native iPhone client for GitLab, built with SwiftUI.
+Git Mobile is an unofficial, native iPhone client for GitLab, built with
+SwiftUI. Forked from [Glab for iOS](https://github.com/smolcars/glab-ios)
+(MIT).
 
-[![Join the Glab beta on TestFlight](https://img.shields.io/badge/TestFlight-Join_the_Beta-0D96F6?logo=testflight&logoColor=white)](https://testflight.apple.com/join/bXG8kPeS)
+GITLAB is a trademark of GitLab Inc. Git Mobile is not affiliated with,
+endorsed by, sponsored by, or approved by GitLab Inc.
 
 ## Features
 
@@ -37,11 +40,8 @@ For self-managed OAuth configuration, see the
 
 ## Privacy
 
-Glab does not collect analytics or tracking data. See the
+Git Mobile does not collect analytics or tracking data. See the
 [privacy policy](PRIVACY.md) for details.
-
-Glab is an independent project and is not affiliated with, endorsed by, or
-sponsored by GitLab.
 
 ## License
 

@@ -309,8 +309,8 @@
                 author:
                     GitLabAPIUser(
                         id: 7,
-                        username: "nitesh",
-                        name: "Nitesh",
+                        username: "moakleaf",
+                        name: "Mona Oakleaf",
                         avatarURL: nil,
                         webURL: nil
                     ),

@@ -10,7 +10,8 @@ actor KeychainGitLabCredentialStore:
     nonisolated let service: String
 
     init(
-        service: String = "com.dunder.glab.accounts"
+        service: String =
+            "com.low-skilled-developers.git-mobile.accounts"
     ) {
         self.service = service
     }

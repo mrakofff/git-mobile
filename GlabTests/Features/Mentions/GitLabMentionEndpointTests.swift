@@ -10,7 +10,7 @@ struct GitLabMentionEndpointTests {
             GitLabProjectMemberEndpoints
                 .members(
                     projectID: 42,
-                    search: "  nitesh bot  ",
+                    search: "  moakleaf bot  ",
                     perPage: 10
                 )
         let request = try GitLabRequestBuilder(
@@ -33,7 +33,7 @@ struct GitLabMentionEndpointTests {
                 == "https://gitlab.example.com/api/v4/"
                 + "projects/42/members/all"
                 + "?per_page=10"
-                + "&query=nitesh%20bot"
+                + "&query=moakleaf%20bot"
         )
     }
 }

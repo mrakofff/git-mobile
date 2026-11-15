@@ -17,15 +17,26 @@ struct GlabAppFooter: View {
                     .foregroundStyle(.primary)
                     .underline()
             }
-            .accessibilityLabel("View GitLab Mobile on GitHub")
+            .accessibilityLabel("View \(appName) on GitHub")
             .accessibilityIdentifier("app.githubLink")
+
+            Text(
+                "Unofficial client. Not affiliated with GitLab Inc."
+            )
+            .font(.glabCaption2)
+            .foregroundStyle(.tertiary)
+            .multilineTextAlignment(.center)
         }
     }
 
     /// Shown in the footer; kept in one place so rebranding touches a
     /// single constant.
     private var repositoryOwner: String {
-        "Mrakoff"
+        GitLabAppBranding.repositoryOwner
+    }
+
+    private var appName: String {
+        GitLabAppBranding.appName
     }
 
     private var appVersion: String {
@@ -35,6 +46,6 @@ struct GlabAppFooter: View {
     }
 
     private var repositoryURL: URL {
-        URL(string: "https://github.com/mrakofff/gitlab-mobile")!
+        GitLabAppBranding.repositoryURL
     }
 }

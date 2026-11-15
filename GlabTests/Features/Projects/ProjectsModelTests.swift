@@ -93,8 +93,8 @@ struct ProjectsModelTests {
         )
         let app = makeTestProject(
             id: 2,
-            name: "Glab iOS",
-            nameWithNamespace: "Mobile / Glab iOS",
+            name: "Git Mobile",
+            nameWithNamespace: "Mobile / Git Mobile",
             pathWithNamespace: "mobile/glab-ios",
             visibility: .privateAccess
         )

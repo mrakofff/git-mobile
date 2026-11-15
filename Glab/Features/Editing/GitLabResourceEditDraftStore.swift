@@ -105,7 +105,7 @@ nonisolated enum GitLabResourceEditDraftStoreError:
     case storage
 
     var description: String {
-        "Glab couldn’t securely save this edit draft."
+        "\(GitLabAppBranding.appName) couldn’t securely save this edit draft."
     }
 
     var debugDescription: String {

@@ -23,7 +23,7 @@ struct GitLabContentLinkTests {
         let wrapped = try #require(
             URL(
                 string:
-                    "glab-mobile://open?url="
+                    "git-mobile://open?url="
                     + encodedTarget
             )
         )
@@ -43,16 +43,16 @@ struct GitLabContentLinkTests {
     @Test("Rejects malformed wrappers and the OAuth callback")
     func rejectsInvalidWrappers() throws {
         let urls = try [
-            "glab-mobile://oauth/callback?code=secret&state=state",
-            "glab-mobile://wrong?url=https%3A%2F%2Fgitlab.com%2Fg%2Fp",
-            "glab-mobile://open/path?url=https%3A%2F%2Fgitlab.com%2Fg%2Fp",
-            "glab-mobile://open",
-            "glab-mobile://open?other=https%3A%2F%2Fgitlab.com%2Fg%2Fp",
-            "glab-mobile://open?url=https%3A%2F%2Fgitlab.com%2Fg%2Fp"
+            "git-mobile://oauth/callback?code=secret&state=state",
+            "git-mobile://wrong?url=https%3A%2F%2Fgitlab.com%2Fg%2Fp",
+            "git-mobile://open/path?url=https%3A%2F%2Fgitlab.com%2Fg%2Fp",
+            "git-mobile://open",
+            "git-mobile://open?other=https%3A%2F%2Fgitlab.com%2Fg%2Fp",
+            "git-mobile://open?url=https%3A%2F%2Fgitlab.com%2Fg%2Fp"
                 + "&url=https%3A%2F%2Fgitlab.com%2Fother%2Fp",
-            "glab-mobile://open?url=http%3A%2F%2Fgitlab.com%2Fg%2Fp",
-            "glab-mobile://open?url=glab%3A%2F%2Fopen",
-            "glab-mobile://open?url=https%3A%2F%2Fuser%3Apass"
+            "git-mobile://open?url=http%3A%2F%2Fgitlab.com%2Fg%2Fp",
+            "git-mobile://open?url=glab%3A%2F%2Fopen",
+            "git-mobile://open?url=https%3A%2F%2Fuser%3Apass"
                 + "%40gitlab.com%2Fg%2Fp",
             "https://user:pass@gitlab.com/g/p",
         ].map {

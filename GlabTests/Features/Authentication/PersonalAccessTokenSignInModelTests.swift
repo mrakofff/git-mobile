@@ -163,7 +163,7 @@ struct PersonalAccessTokenSignInModelTests {
         #expect(
             model.personalAccessTokenSetupURL?.absoluteString
                 == "https://gitlab.com/-/user_settings/personal_access_tokens"
-                + "?name=Glab&description=Glab%20for%20iOS&scopes=api"
+                + "?name=Git%20Mobile&description=Git%20Mobile%20for%20iOS&scopes=api"
         )
 
         model.usesCustomInstance = true
@@ -172,7 +172,7 @@ struct PersonalAccessTokenSignInModelTests {
         #expect(
             model.personalAccessTokenSetupURL?.absoluteString
                 == "https://gitlab.example.com/company/-/user_settings/personal_access_tokens"
-                + "?name=Glab&description=Glab%20for%20iOS&scopes=api"
+                + "?name=Git%20Mobile&description=Git%20Mobile%20for%20iOS&scopes=api"
         )
 
         model.customInstanceURL = "http://insecure.example.com"

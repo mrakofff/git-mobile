@@ -51,7 +51,7 @@ nonisolated enum GitLabAPIError:
         case .invalidResponse:
             "GitLab returned an invalid network response."
         case .decoding:
-            "GitLab returned data that this version of Glab could not read."
+            "GitLab returned data that this version of \(GitLabAppBranding.appName) could not read."
         case .transport:
             "The GitLab request could not be completed."
         }
@@ -105,7 +105,7 @@ nonisolated enum GitLabAPIError:
         case .cannotFindHost:
             "The GitLab host could not be found."
         case .cannotConnectToHost:
-            "Glab could not connect to the GitLab host."
+            "\(GitLabAppBranding.appName) could not connect to the GitLab host."
         case .networkConnectionLost:
             "The network connection was lost."
         case .secureConnectionFailed,
@@ -113,7 +113,7 @@ nonisolated enum GitLabAPIError:
              .serverCertificateUntrusted,
              .serverCertificateHasUnknownRoot,
              .serverCertificateNotYetValid:
-            "Glab could not establish a secure connection to GitLab."
+            "\(GitLabAppBranding.appName) could not establish a secure connection to GitLab."
         default:
             "A network error prevented the GitLab request."
         }

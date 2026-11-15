@@ -283,8 +283,8 @@
                     "web_url": "https://gitlab.example.com/group/project/-/pipelines/501",
                     "user": {
                       "id": 7,
-                      "username": "nitesh",
-                      "name": "Nitesh Balusu"
+                      "username": "moakleaf",
+                      "name": "Mona Oakleaf"
                     }
                   },
                   {
@@ -312,8 +312,8 @@
                     "web_url": "https://gitlab.example.com/group/project/-/pipelines/499",
                     "user": {
                       "id": 7,
-                      "username": "nitesh",
-                      "name": "Nitesh Balusu"
+                      "username": "moakleaf",
+                      "name": "Mona Oakleaf"
                     }
                   },
                   {

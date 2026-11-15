@@ -20,7 +20,7 @@ struct GitLabMentionQueryTests {
         #expect(emptyQuery.query.isEmpty)
 
         let partial =
-            "First line\nHello, @nitesh"
+            "First line\nHello, @moakleaf"
         let partialQuery = try #require(
             GitLabMentionQuery.active(
                 in: partial,
@@ -32,12 +32,12 @@ struct GitLabMentionQueryTests {
                     )
             )
         )
-        #expect(partialQuery.query == "nitesh")
+        #expect(partialQuery.query == "moakleaf")
         #expect(
             partial[
                 partialQuery
                     .replacementRange
-            ] == "@nitesh"
+            ] == "@moakleaf"
         )
     }
 
@@ -125,14 +125,14 @@ struct GitLabMentionQueryTests {
         )
         let insertion = try #require(
             query.inserting(
-                username: "nitesh.dev",
+                username: "moakleaf.dev",
                 into: text
             )
         )
 
         #expect(
             insertion.text
-                == "👩🏽‍💻 Hi @nitesh.dev "
+                == "👩🏽‍💻 Hi @moakleaf.dev "
         )
         #expect(
             insertion.cursor

@@ -15,7 +15,7 @@ nonisolated enum GitLabCredentialStoreError:
     var description: String {
         switch self {
         case .encoding:
-            "Glab could not securely encode the GitLab session."
+            "\(GitLabAppBranding.appName) could not securely encode the GitLab session."
         case .corruptData:
             "The stored GitLab session is invalid. Sign in again."
         case let .keychain(status):

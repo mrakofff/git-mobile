@@ -18,9 +18,9 @@ nonisolated enum GitLabOAuthConfigurationError:
         case .missingApplicationID:
             "Enter the GitLab OAuth Application ID."
         case .invalidRedirectURI:
-            "The Glab OAuth redirect URI is invalid."
+            "The \(GitLabAppBranding.appName) OAuth redirect URI is invalid."
         case .invalidURL:
-            "Glab could not build the GitLab OAuth URL."
+            "\(GitLabAppBranding.appName) could not build the GitLab OAuth URL."
         }
     }
 }
@@ -44,7 +44,7 @@ nonisolated enum GitLabOAuthCallbackError:
         case .invalidCallback:
             "GitLab returned an invalid OAuth callback."
         case .stateMismatch:
-            "Glab rejected the OAuth callback because its security state did not match."
+            "\(GitLabAppBranding.appName) rejected the OAuth callback because its security state did not match."
         case .accessDenied:
             "GitLab sign-in was denied."
         case .invalidApplication:
@@ -52,16 +52,16 @@ nonisolated enum GitLabOAuthCallbackError:
         case .applicationUnavailable:
             "This GitLab instance does not allow this OAuth application."
         case .invalidRedirectURI:
-            "The OAuth application's redirect URI must be glab-mobile://oauth/callback."
+            "The OAuth application's redirect URI must be git-mobile://oauth/callback."
         case .authorizationFailed:
-            "GitLab could not authorize Glab."
+            "GitLab could not authorize \(GitLabAppBranding.appName)."
         }
     }
 }
 
 nonisolated struct GitLabOAuthConfiguration: Equatable, Sendable {
-    static let callbackScheme = "glab-mobile"
-    static let redirectURIString = "glab-mobile://oauth/callback"
+    static let callbackScheme = "git-mobile"
+    static let redirectURIString = "git-mobile://oauth/callback"
 
     let host: GitLabHost
     let applicationID: String

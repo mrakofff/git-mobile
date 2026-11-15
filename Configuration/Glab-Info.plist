@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>GitLab Mobile</string>
+	<string>Git Mobile</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,10 +24,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.low-skilled-developers.gitlab-mobile.oauth</string>
+			<string>com.low-skilled-developers.git-mobile.oauth</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>glab-mobile</string>
+				<string>git-mobile</string>
 			</array>
 		</dict>
 	</array>
@@ -35,7 +35,7 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.dunder.glab.todo-notifications</string>
+		<string>com.low-skilled-developers.git-mobile.todo-notifications</string>
 	</array>
 	<key>GLABGitLabComOAuthApplicationID</key>
 	<string>$(GLAB_GITLAB_COM_OAUTH_APPLICATION_ID)</string>

@@ -1,10 +1,10 @@
-# Glab OAuth setup
+# Git Mobile OAuth setup
 
 Last updated: 2026-07-27
 
-Glab uses GitLab's Authorization Code flow with PKCE. Authentication happens in
+Git Mobile uses GitLab's Authorization Code flow with PKCE. Authentication happens in
 GitLab's web page, so username/password, 2FA, LDAP, SAML, and other
-instance-configured sign-in methods remain between the user and GitLab. Glab
+instance-configured sign-in methods remain between the user and GitLab. Git Mobile
 never asks for or receives the user's password.
 
 ## Application settings
@@ -13,14 +13,14 @@ Use these values for every GitLab OAuth application:
 
 | Setting | Value |
 | --- | --- |
-| Name | `Glab` |
-| Redirect URI | `glab://oauth/callback` |
+| Name | `Git Mobile` |
+| Redirect URI | `git-mobile://oauth/callback` |
 | Scope | `api` |
 | Client type | Public/native (non-confidential) |
 | PKCE method | `S256` |
 
 The redirect URI must match exactly. If the GitLab version shows a
-**Confidential** checkbox, leave it off. Glab uses PKCE and does not accept,
+**Confidential** checkbox, leave it off. Git Mobile uses PKCE and does not accept,
 store, or embed a client secret.
 
 The `api` scope is required because the app reads data and completes
@@ -28,7 +28,7 @@ Todos. GitLab's `read_api` scope cannot perform that write operation.
 
 ## GitLab.com
 
-Glab's public GitLab.com Application ID is committed as the
+Git Mobile's public GitLab.com Application ID is committed as the
 `GLAB_GITLAB_COM_OAUTH_APPLICATION_ID` user-defined build setting for both
 Debug and Release. It identifies the registered public/native application; it
 is not a credential. Do not add the corresponding client secret to the project
@@ -69,7 +69,7 @@ Choose the registration level allowed by the organization:
   follow the organization's security policy.
 
 Use the common application settings above. Copy only the Application ID into
-Glab's self-managed setup screen. The Application ID is saved as non-secret
+Git Mobile's self-managed setup screen. The Application ID is saved as non-secret
 configuration for that host; access and refresh tokens are saved in Keychain.
 
 The MVP requires an HTTPS host whose certificate is trusted by iOS. HTTP,
@@ -84,9 +84,9 @@ with an instance-specific public Application ID supplied through this setup.
 - **Unknown Application ID:** confirm that the ID came from the selected GitLab
   host, not GitLab.com or a different self-managed instance.
 - **Redirect URI mismatch:** set the registered URI to
-  `glab://oauth/callback`, including the lowercase scheme and path.
+  `git-mobile://oauth/callback`, including the lowercase scheme and path.
 - **Application registration unavailable:** ask a group owner or administrator
-  to register a shared application, or use Glab's personal access token
+  to register a shared application, or use Git Mobile's personal access token
   fallback.
 - **Authorization denied or cancelled:** start sign-in again and approve the
   requested `api` scope.

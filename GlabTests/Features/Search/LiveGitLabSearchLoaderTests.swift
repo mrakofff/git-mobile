@@ -104,9 +104,9 @@ private extension LiveGitLabSearchLoaderTests {
                         .project(
                             GitLabProjectSearchResult(
                                 id: 42,
-                                name: "Glab iOS",
+                                name: "Git Mobile",
                                 nameWithNamespace:
-                                    "Mobile / Glab iOS",
+                                    "Mobile / Git Mobile",
                                 pathWithNamespace:
                                     "mobile/glab-ios",
                                 description: nil,

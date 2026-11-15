@@ -9,8 +9,8 @@ struct GitLabProjectTests {
         let project = try decodeProject()
 
         #expect(project.id == 42)
-        #expect(project.name == "Glab iOS")
-        #expect(project.nameWithNamespace == "Mobile / Glab iOS")
+        #expect(project.name == "Git Mobile")
+        #expect(project.nameWithNamespace == "Mobile / Git Mobile")
         #expect(project.pathWithNamespace == "mobile/glab-ios")
         #expect(project.namespace?.fullPath == "mobile")
         #expect(project.visibility == .privateAccess)
@@ -34,7 +34,7 @@ struct GitLabProjectTests {
             project.safeReadmeURL?.lastPathComponent
                 == "README.md"
         )
-        #expect(project.avatarMark == "GI")
+        #expect(project.avatarMark == "GM")
     }
 
     @Test(
@@ -251,8 +251,8 @@ private extension GitLabProjectTests {
             """
             {
               "id": 42,
-              "name": "Glab iOS",
-              "name_with_namespace": "Mobile / Glab iOS",
+              "name": "Git Mobile",
+              "name_with_namespace": "Mobile / Git Mobile",
               "path_with_namespace": "mobile/glab-ios",
               "web_url": "https://gitlab.example.com/mobile/glab-ios",
               "readme_url": "https://gitlab.example.com/mobile/glab-ios/-/blob/main/README.md",

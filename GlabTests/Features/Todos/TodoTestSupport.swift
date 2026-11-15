@@ -14,8 +14,8 @@ nonisolated func makeTestTodo(
         id: id,
         project: GitLabTodoProject(
             id: 2,
-            name: "Glab iOS",
-            nameWithNamespace: "Mobile / Glab iOS",
+            name: "Git Mobile",
+            nameWithNamespace: "Mobile / Git Mobile",
             path: "glab-ios",
             pathWithNamespace: "mobile/glab-ios"
         ),

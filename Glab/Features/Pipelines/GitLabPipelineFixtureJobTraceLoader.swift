@@ -226,7 +226,7 @@
                 to: &data
             )
             append(
-                "Compiling Glab for iPhone 17 Pro ✅\n",
+                "Compiling \(GitLabAppBranding.appName) for iPhone 17 Pro ✅\n",
                 to: &data
             )
             for index in 0..<1_200 {

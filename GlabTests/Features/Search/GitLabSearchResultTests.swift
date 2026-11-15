@@ -10,8 +10,8 @@ struct GitLabSearchResultTests {
             """
             {
               "id": 42,
-              "name": "Glab iOS",
-              "name_with_namespace": "Mobile / Glab iOS",
+              "name": "Git Mobile",
+              "name_with_namespace": "Mobile / Git Mobile",
               "path_with_namespace": "mobile/glab-ios",
               "description": null,
               "web_url": "https://gitlab.example.com/mobile/glab-ios",
@@ -26,10 +26,10 @@ struct GitLabSearchResultTests {
         }
 
         #expect(project.id == 42)
-        #expect(project.name == "Glab iOS")
+        #expect(project.name == "Git Mobile")
         #expect(
             project.nameWithNamespace
-                == "Mobile / Glab iOS"
+                == "Mobile / Git Mobile"
         )
         #expect(
             project.pathWithNamespace

@@ -3,8 +3,8 @@ import Foundation
 
 nonisolated func makeTestProject(
     id: Int = 42,
-    name: String = "Glab iOS",
-    nameWithNamespace: String = "Mobile / Glab iOS",
+    name: String = "Git Mobile",
+    nameWithNamespace: String = "Mobile / Git Mobile",
     pathWithNamespace: String = "mobile/glab-ios",
     webURL: URL? = URL(
         string: "https://gitlab.example.com/mobile/glab-ios"

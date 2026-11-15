@@ -10,6 +10,7 @@
 
 | Задача | Статус | Блокирует |
 |---|---|---|
+| [appearance: System / Light / Dark](2026-11-15-appearance-setting.md) | **in-progress, приоритет 1** | — |
 | [phase-1 Shell + Home dashboard v2](2026-11-07-glab-clone-phase-1.md) | done | phase-2, phase-3 |
 | [phase-2 Project overview + проектные пайплайны](2026-11-07-glab-clone-phase-2.md) | done (8770c5c, 2785975) | — |
 | [phase-3 Inbox с фильтр-чипами](2026-11-07-glab-clone-phase-3.md) | done (96fc84f) | — |

@@ -9,14 +9,14 @@ struct GitLabTodoTests {
         let todo = try decodeTodo()
 
         #expect(todo.id == 102)
-        #expect(todo.project?.nameWithNamespace == "Mobile / Glab iOS")
+        #expect(todo.project?.nameWithNamespace == "Mobile / Git Mobile")
         #expect(todo.author?.displayName == "Ada Lovelace")
         #expect(todo.action == .approvalRequired)
         #expect(todo.targetType == .mergeRequest)
         #expect(todo.target?.iid == 7)
         #expect(todo.title == "Review authentication changes")
         #expect(todo.displayBody == "Please review the token refresh path.")
-        #expect(todo.projectTitle == "Mobile / Glab iOS")
+        #expect(todo.projectTitle == "Mobile / Git Mobile")
         #expect(todo.authorTitle == "Ada Lovelace")
         #expect(todo.state == .pending)
         #expect(
@@ -336,8 +336,8 @@ private extension GitLabTodoTests {
         project: String = """
             {
               "id": 2,
-              "name": "Glab iOS",
-              "name_with_namespace": "Mobile / Glab iOS",
+              "name": "Git Mobile",
+              "name_with_namespace": "Mobile / Git Mobile",
               "path": "glab-ios",
               "path_with_namespace": "mobile/glab-ios"
             }

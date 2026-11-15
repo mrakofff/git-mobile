@@ -51,6 +51,7 @@ struct AccountView: View {
                     errorSection(accountActionError)
                 }
 
+                aboutSection
                 appFooter
             }
             .listStyle(.insetGrouped)
@@ -310,7 +311,7 @@ struct AccountView: View {
                 spacing: 6
             ) {
                 Text(
-                    "Glab checks for new Todos when "
+                    "\(GitLabAppBranding.appName) checks for new Todos when "
                         + "iOS allows. Alerts may be delayed."
                 )
 
@@ -390,6 +391,20 @@ struct AccountView: View {
                     )
                 )
                 .listRowBackground(Color.clear)
+        }
+    }
+
+    private var aboutSection: some View {
+        Section("About") {
+            NavigationLink {
+                GitLabLicensesView()
+            } label: {
+                Label(
+                    "Licenses",
+                    systemImage: "doc.plaintext.fill"
+                )
+            }
+            .accessibilityIdentifier("account.licenses")
         }
     }
 

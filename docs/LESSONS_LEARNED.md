@@ -28,3 +28,6 @@
 - Dashboard counters should use `reliableItemCount` and show `N+` when only a first page is known; never present a loaded page size as a total.
 - `GET /projects/:id/languages` returns a name→percent object, not an array: decode with dynamic keys, sort by share locally, and hide entries that round to 0.0%.
 - Adding optional fields to `GitLabProject` must use `var` (not `let`) so the memberwise init used by tests and fixtures keeps defaults.
+- When scripting string replacements with interpolation placeholders, check quotes: a placeholder inside a literal must expand to `\(...)` not the identifier, or users see raw symbol names at runtime.
+- Bundle display names live in both Info.plist and pbxproj INFOPLIST_KEY; Info.plist wins, keep both in sync during rebranding.
+- Xcode projects with fileSystemSynchronizedGroups pick up new files automatically — no pbxproj edits needed for new sources or bundled resources.

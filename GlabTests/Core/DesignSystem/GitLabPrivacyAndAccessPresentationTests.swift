@@ -78,7 +78,7 @@ struct GitLabPrivacyAndAccessPresentationTests {
         )
     }
 
-    @Test("Links to the public Glab privacy policy")
+    @Test("Links to the public Git Mobile privacy policy")
     func linksToPrivacyPolicy() throws {
         let url = try #require(
             GitLabPrivacyAndAccessPresentation

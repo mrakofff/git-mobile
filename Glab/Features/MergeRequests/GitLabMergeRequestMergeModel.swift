@@ -87,7 +87,7 @@ nonisolated enum
              let .rejected(error):
             error.description
         case let .reconciliation(error):
-            "Glab could not verify GitLab’s result. Check this merge request in GitLab before trying again. \(error.description)"
+            "\(GitLabAppBranding.appName) could not verify GitLab’s result. Check this merge request in GitLab before trying again. \(error.description)"
         }
     }
 }

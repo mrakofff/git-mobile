@@ -14,10 +14,10 @@ struct GitLabEmojiReactionTests {
                 "name": "thumbsup",
                 "user": {
                   "id": 7,
-                  "username": "nitesh",
-                  "name": "Nitesh",
+                  "username": "moakleaf",
+                  "name": "Mona Oakleaf",
                   "avatar_url": null,
-                  "web_url": "https://gitlab.example.com/nitesh"
+                  "web_url": "https://gitlab.example.com/moakleaf"
                 },
                 "created_at": "2026-07-28T10:00:00Z",
                 "updated_at": "2026-07-28T10:00:01Z",

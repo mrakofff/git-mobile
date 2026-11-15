@@ -22,7 +22,7 @@ nonisolated enum GitLabContentLink {
         }
 
         guard
-            scheme == "glab-mobile",
+            scheme == "git-mobile",
             components.host?
                 .lowercased() == "open",
             components.port == nil,
