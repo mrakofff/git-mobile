@@ -96,63 +96,170 @@ struct SignedInShellView: View {
         GitLabDeepLinkResolutionModel
     @State private var incomingRoute:
         GitLabNativeRoute?
-    private let issueLoader: any GitLabIssueLoading
-    private let mergeRequestLoader:
+    private let sessionProviders: SessionProviders
+
+    private var issueLoader: any GitLabIssueLoading {
+        sessionProviders.issueLoader
+    }
+
+    private var mergeRequestLoader:
         any GitLabMergeRequestLoading
             & GitLabMergeRequestApprovalLoading
             & GitLabMergeRequestDiffLoading
             & GitLabMergeRequestDiffSummaryLoading
-    private let mergeRequestApprovalService:
+    {
+        sessionProviders.mergeRequestLoader
+    }
+
+    private var mergeRequestApprovalService:
         any GitLabMergeRequestApprovalServing
-    private let mergeRequestMergeService:
+    {
+        sessionProviders.mergeRequestApprovalService
+    }
+
+    private var mergeRequestMergeService:
         any GitLabMergeRequestMergeServing
-    private let pipelineLoader:
+    {
+        sessionProviders.mergeRequestMergeService
+    }
+
+    private var pipelineLoader:
         any GitLabPipelineLoading
-    private let pipelineActionService:
+    {
+        sessionProviders.pipelineLoader
+    }
+
+    private var pipelineActionService:
         any GitLabPipelineActionServing
-    private let jobTraceLoader:
+    {
+        sessionProviders.pipelineActionService
+    }
+
+    private var jobTraceLoader:
         any GitLabJobTraceLoading
-    private let discussionLoader:
+    {
+        sessionProviders.jobTraceLoader
+    }
+
+    private var discussionLoader:
         any GitLabDiscussionLoading
-    private let discussionMutator:
+    {
+        sessionProviders.discussionLoader
+    }
+
+    private var discussionMutator:
         any GitLabDiscussionMutating
-    private let reactionService:
+    {
+        sessionProviders.discussionMutator
+    }
+
+    private var reactionService:
         any GitLabEmojiReactionLoading
             & GitLabEmojiReactionMutating
-    private let resourceEditService:
+    {
+        sessionProviders.reactionService
+    }
+
+    private var resourceEditService:
         any GitLabResourceEditing
-    private let issueStatusService:
+    {
+        sessionProviders.resourceEditService
+    }
+
+    private var issueStatusService:
         any GitLabIssueStatusServing
-    private let issueCreationService:
+    {
+        sessionProviders.issueStatusService
+    }
+
+    private var issueCreationService:
         any GitLabIssueCreationServing
-    private let mergeRequestCreationService:
+    {
+        sessionProviders.issueCreationService
+    }
+
+    private var mergeRequestCreationService:
         any GitLabMergeRequestCreationServing
-    private let mentionService:
+    {
+        sessionProviders.mergeRequestCreationService
+    }
+
+    private var mentionService:
         any GitLabMentionSearching
-    private let searchLoader: any GitLabSearchLoading
-    private let projectLoader:
+    {
+        sessionProviders.mentionService
+    }
+
+    private var searchLoader: any GitLabSearchLoading {
+        sessionProviders.searchLoader
+    }
+
+    private var projectLoader:
         any GitLabProjectLoading
             & GitLabProjectResolving
-    private let projectStarringService:
+    {
+        sessionProviders.projectLoader
+    }
+
+    private var projectStarringService:
         any GitLabProjectStarringServing
-    private let userService:
+    {
+        sessionProviders.projectStarringService
+    }
+
+    private var userService:
         any GitLabUserServing
-    private let commitLoader:
+    {
+        sessionProviders.userService
+    }
+
+    private var commitLoader:
         any GitLabCommitLoading
-    private let projectOverviewLoader:
+    {
+        sessionProviders.commitLoader
+    }
+
+    private var projectOverviewLoader:
         any GitLabProjectOverviewLoading
-    private let repositoryLoader:
+    {
+        sessionProviders.projectOverviewLoader
+    }
+
+    private var repositoryLoader:
         any GitLabRepositoryLoading
-    private let markdownRenderer:
+    {
+        sessionProviders.repositoryLoader
+    }
+
+    private var markdownRenderer:
         any GitLabMarkdownRendering
-    private let markdownImageLoader:
+    {
+        sessionProviders.markdownRenderer
+    }
+
+    private var markdownImageLoader:
         any GitLabMarkdownImageLoading
-    private let markdownMediaLoader:
+    {
+        sessionProviders.markdownImageLoader
+    }
+
+    private var markdownMediaLoader:
         any GitLabMarkdownMediaLoading
-    private let avatarImageLoader:
+    {
+        sessionProviders.markdownMediaLoader
+    }
+
+    private var avatarImageLoader:
         any GitLabAvatarImageLoading
-    private let diffRenderer:
+    {
+        sessionProviders.avatarImageLoader
+    }
+
+    private var diffRenderer:
         any GitLabDiffRendering
+    {
+        sessionProviders.diffRenderer
+    }
 
     init(
         session: GitLabStoredSession,
@@ -162,6 +269,13 @@ struct SignedInShellView: View {
         todoNotificationManager:
             GitLabTodoNotificationManager
     ) {
+        let provider = GitLabProvider(
+            session: session,
+            appSession: appSession,
+            todoNotificationManager:
+                todoNotificationManager
+        )
+        self.sessionProviders = provider.providers
         self.session = session
         self.appSession = appSession
         self.incomingLinkModel =
@@ -170,205 +284,16 @@ struct SignedInShellView: View {
             todoNotificationManager
         let accountID = GitLabAccountID(session: session)
         self.accountID = accountID
-
-        let transport = URLSessionGitLabHTTPTransport()
-        let client = GitLabSessionClient(
-            session: session,
-            transport: transport,
-            tokenExchanger: GitLabOAuthTokenClient(
-                transport: transport
-            ),
-            credentialStore: appSession.credentialStore,
-            responseCache: appSession.responseCache,
-            sessionDidRefresh: { refreshedSession in
-                await appSession.synchronizeRefreshedSession(
-                    refreshedSession,
-                    for: accountID
-                )
-            }
-        )
-        let issueLoader = LiveGitLabIssueLoader(
-            client: client
-        )
+        let providers = provider.providers
+        let issueLoader = providers.issueLoader
         let mergeRequestLoader =
-            LiveGitLabMergeRequestLoader(
-                client: client
-            )
-        let mergeRequestApprovalService =
-            LiveGitLabMergeRequestApprovalService(
-                client: client
-            )
-        let mergeRequestMergeService =
-            LiveGitLabMergeRequestMergeService(
-                client: client
-            )
-        let pipelineLoader =
-            LiveGitLabPipelineLoader(
-                client: client
-            )
-        let pipelineActionService =
-            LiveGitLabPipelineActionService(
-                client: client
-            )
-        let jobTraceLoader:
-            any GitLabJobTraceLoading
-        if
-            let jobTraceStore =
-                appSession.jobTraceStore
-                as? any
-                    GitLabJobTraceImportStoring
-        {
-            jobTraceLoader =
-                LiveGitLabJobTraceLoader(
-                    session: client,
-                    store: jobTraceStore
-                )
-        } else {
-            jobTraceLoader =
-                UnavailableGitLabJobTraceLoader()
-        }
-        let projectLoader = LiveGitLabProjectLoader(
-            client: client
-        )
-        let projectStarringService =
-            LiveGitLabProjectStarringService(
-                client: client
-            )
-        let userService = LiveGitLabUserService(
-            client: client
-        )
-        let commitLoader = LiveGitLabCommitLoader(
-            client: client
-        )
-        let projectOverviewLoader =
-            LiveGitLabProjectOverviewLoader(
-                client: client
-            )
-        let repositoryLoader =
-            LiveGitLabRepositoryLoader(
-                client: client
-            )
-        let discussionLoader =
-            LiveGitLabDiscussionService(
-                client: client
-            )
-        let reactionService =
-            LiveGitLabEmojiReactionService(
-                client: client
-            )
-        let resourceEditService =
-            LiveGitLabResourceEditService(
-                client: client
-            )
-        let issueStatusService =
-            LiveGitLabIssueStatusService(
-                client: client,
-                apiAccess:
-                    session.apiAccess
-            )
-        let issueCreationService =
-            LiveGitLabIssueCreationService(
-                client: client
-            )
-        let mergeRequestCreationService =
-            LiveGitLabMergeRequestCreationService(
-                client: client
-            )
-        let mentionService =
-            LiveGitLabMentionService(
-                client: client
-            )
-        let searchLoader = LiveGitLabSearchLoader(
-            client: client
-        )
-        let todoService = LiveGitLabTodoLoader(
-            client: client
-        )
-        let inboxLoader = LiveGitLabInboxLoader(
-            client: client
-        )
-        self.issueLoader = issueLoader
-        self.mergeRequestLoader = mergeRequestLoader
-        self.mergeRequestApprovalService =
-            mergeRequestApprovalService
-        self.mergeRequestMergeService =
-            mergeRequestMergeService
-        self.pipelineLoader = pipelineLoader
-        self.pipelineActionService =
-            pipelineActionService
-        self.jobTraceLoader =
-            jobTraceLoader
-        self.discussionLoader = discussionLoader
-        discussionMutator = discussionLoader
-        self.reactionService =
-            reactionService
-        self.resourceEditService =
-            resourceEditService
-        self.issueStatusService =
-            issueStatusService
-        self.issueCreationService =
-            issueCreationService
-        self.mergeRequestCreationService =
-            mergeRequestCreationService
-        self.mentionService =
-            mentionService
-        self.searchLoader = searchLoader
-        self.projectLoader = projectLoader
-        self.projectStarringService =
-            projectStarringService
-        self.userService = userService
-        self.commitLoader = commitLoader
-        self.projectOverviewLoader =
-            projectOverviewLoader
-        self.repositoryLoader =
-            repositoryLoader
-        markdownRenderer = GitLabMarkdownRenderer(
-            rendererVersion: 3
-        )
-        diffRenderer = GitLabDiffRenderer()
-        let imageRequestPolicy =
-            GitLabMarkdownImageRequestPolicy(
-                host: session.host,
-                authorization:
-                    session.credential
-                        .authorization
-            )
-        let imageTransport =
-            URLSessionGitLabMarkdownImageTransport(
-                requestPolicy: imageRequestPolicy
-            )
-        markdownImageLoader =
-            GitLabMarkdownImageLoader(
-                accountID: accountID,
-                requestPolicy:
-                    imageRequestPolicy,
-                transport: imageTransport
-            )
-        markdownMediaLoader =
-            GitLabMarkdownMediaLoader(
-                accountID: accountID,
-                requestPolicy: imageRequestPolicy
-            )
-        let avatarBackingLoader =
-            GitLabMarkdownImageLoader(
-                accountID: accountID,
-                requestPolicy: imageRequestPolicy,
-                transport: imageTransport,
-                persistentResponseCache:
-                    appSession.avatarResponseCache,
-                persistentCachePolicy: .profile,
-                persistentCacheVariant: "avatar",
-                maximumImageCount: 64
-            )
-        avatarImageLoader = GitLabAvatarImageLoader(
-            accountID: accountID,
-            imageLoader: avatarBackingLoader
-        )
+            providers.mergeRequestLoader
+        let projectLoader = providers.projectLoader
+        let todoService = providers.todoLoader
+
         _homeDashboardModel = State(
             initialValue: HomeDashboardModel(
-                loader: LiveHomeDashboardLoader(
-                    client: client
-                )
+                loader: providers.homeDashboardLoader
             )
         )
         _assignedIssuesModel = State(
@@ -408,10 +333,7 @@ struct SignedInShellView: View {
         )
         _homePipelinesModel = State(
             initialValue: HomePipelinesModel(
-                loader:
-                    LiveGitLabHomePipelinesLoader(
-                        client: client
-                    ),
+                loader: providers.homePipelinesLoader,
                 isAccountCurrent: {
                     appSession.activeAccountID
                         == accountID
@@ -448,15 +370,12 @@ struct SignedInShellView: View {
             initialValue:
                 GitLabGlobalSearchModel(
                     accountID: accountID,
-                    loader:
-                        LiveGitLabSearchLoader(
-                            client: client
-                        )
+                    loader: providers.searchLoader
                 )
         )
         _inboxModel = State(
             initialValue: GitLabInboxModel(
-                loader: inboxLoader
+                loader: providers.inboxLoader
             )
         )
         _deepLinkResolutionModel = State(

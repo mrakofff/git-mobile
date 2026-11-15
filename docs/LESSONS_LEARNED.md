@@ -31,3 +31,4 @@
 - When scripting string replacements with interpolation placeholders, check quotes: a placeholder inside a literal must expand to `\(...)` not the identifier, or users see raw symbol names at runtime.
 - Bundle display names live in both Info.plist and pbxproj INFOPLIST_KEY; Info.plist wins, keep both in sync during rebranding.
 - Xcode projects with fileSystemSynchronizedGroups pick up new files automatically — no pbxproj edits needed for new sources or bundled resources.
+- When replacing stored properties with computed wrappers via one big Edit, check for leftover duplicates below the replaced block — redeclaration errors surface only at build.
