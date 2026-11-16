@@ -81,6 +81,17 @@ nonisolated enum GitHubCredential:
     }
 }
 
+/// SPIKE: lets the GitHub adapter pull the PAT out of the GitLab
+/// credential envelope it rides in.
+nonisolated extension GitLabCredential {
+    var spikePersonalAccessToken: String? {
+        if case let .personalAccessToken(token) = authorization {
+            return token
+        }
+        return nil
+    }
+}
+
 /// Spike-scoped stored session for GitHub accounts. Kept separate from
 /// `GitLabStoredSession` on purpose: it encodes GitHub's real contract
 /// (no OAuth metadata, no scope validation) instead of pretending the
@@ -102,5 +113,84 @@ nonisolated struct GitHubStoredSession:
         self.host = host
         self.user = user
         self.credential = credential
+    }
+
+    /// SPIKE: the credential store, account index, and `AppSession`
+    /// still speak `GitLabStoredSession`, so the GitHub session rides
+    /// in that container with `providerID: "github"`. Decoding throws
+    /// when the PAT is empty — the only validation GitHub offers.
+    /// A dedicated GitHub storage path is Phase C work.
+    func spikeGitLabStoredSession() throws(GitLabStoredSessionError) -> GitLabStoredSession {
+        let gitLabHost: GitLabHost
+        do {
+            gitLabHost = try GitLabHost(host.siteURL.absoluteString)
+        } catch {
+            throw .unexpectedProvider
+        }
+
+        let credential: GitLabCredential
+        do {
+            credential = try GitLabCredential.personalAccessToken(
+                credentialToken
+            )
+        } catch {
+            throw .unexpectedCredential
+        }
+
+        do {
+            return try GitLabStoredSession(
+                host: gitLabHost,
+                user: GitLabUserSummary(
+                    id: user.id,
+                    username: user.login,
+                    name: user.name ?? "",
+                    avatarURL: user.avatarURL
+                ),
+                providerID: GitHubProvider.manifest.id,
+                oauthApplicationID: nil,
+                personalAccessTokenMetadata: nil,
+                credential: credential
+            )
+        } catch {
+            throw .unexpectedCredential
+        }
+    }
+
+    static func spikeInit(
+        from session: GitLabStoredSession
+    ) throws(GitLabStoredSessionError) -> Self {
+        guard session.providerID == GitHubProvider.manifest.id else {
+            throw .unexpectedProvider
+        }
+        guard let token = session.credential.spikePersonalAccessToken else {
+            throw .unexpectedCredential
+        }
+
+        let host: GitHubHost
+        do {
+            host = try GitHubHost(
+                session.host.siteURL.absoluteString
+            )
+        } catch {
+            throw .unexpectedProvider
+        }
+
+        return Self(
+            host: host,
+            user: GitHubUserSummary(
+                id: session.user.id,
+                login: session.user.username,
+                name: session.user.name,
+                avatarURL: session.user.avatarURL
+            ),
+            credential: .personalAccessToken(token)
+        )
+    }
+
+    var credentialToken: String {
+        switch credential {
+        case let .personalAccessToken(token):
+            token
+        }
     }
 }

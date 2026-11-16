@@ -47,7 +47,10 @@ struct PersonalAccessTokenSignInView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     introduction
-                    instanceCard
+                    providerCard
+                    if model.provider == .gitlab {
+                        instanceCard
+                    }
                     tokenCard
 
                     if let failure = model.failure {
@@ -88,7 +91,7 @@ struct PersonalAccessTokenSignInView: View {
                 .foregroundStyle(Color.glabBrandWarm)
                 .accessibilityHidden(true)
 
-            Text("Connect your GitLab account")
+            Text("Connect your account")
                 .font(.glabTitle2.bold())
 
             Text(
@@ -102,6 +105,32 @@ struct PersonalAccessTokenSignInView: View {
                 vertical: true
             )
         }
+    }
+
+    private var providerCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Label("Provider", systemImage: "person.crop.circle")
+                .font(.glabHeadline)
+
+            // SPIKE: the GitHub option exercises the read-only spike
+            // horizon (repos, files, commits); every other capability
+            // surfaces "unavailable" stubs for now.
+            Picker("Provider", selection: $model.provider) {
+                Text("GitLab").tag(PatSignInProvider.gitlab)
+                Text("GitHub").tag(PatSignInProvider.github)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("signIn.providerPicker")
+
+            if model.provider == .github {
+                Text(
+                    "Read-only preview: browse repositories, files, and commits."
+                )
+                .font(.glabFootnote)
+                .foregroundStyle(.secondary)
+            }
+        }
+        .signInCard()
     }
 
     private var instanceCard: some View {
@@ -187,19 +216,30 @@ struct PersonalAccessTokenSignInView: View {
 
             Divider()
 
-            VStack(alignment: .leading, spacing: 10) {
-                scopeRow(
-                    scope: "api",
-                    detail: "Full access, including completing Todos",
-                    symbol: "checkmark.shield.fill",
-                    color: .green
-                )
-                scopeRow(
-                    scope: "read_api",
-                    detail: "Browse-only; changes are disabled",
-                    symbol: "eye.fill",
-                    color: .secondary
-                )
+            if model.provider == .github {
+                VStack(alignment: .leading, spacing: 10) {
+                    scopeRow(
+                        scope: "repo (classic) or Contents: read (fine-grained)",
+                        detail: "Read-only repository access for the spike",
+                        symbol: "eye.fill",
+                        color: .secondary
+                    )
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    scopeRow(
+                        scope: "api",
+                        detail: "Full access, including completing Todos",
+                        symbol: "checkmark.shield.fill",
+                        color: .green
+                    )
+                    scopeRow(
+                        scope: "read_api",
+                        detail: "Browse-only; changes are disabled",
+                        symbol: "eye.fill",
+                        color: .secondary
+                    )
+                }
             }
 
             if let setupURL = model.personalAccessTokenSetupURL {
@@ -274,7 +314,7 @@ struct PersonalAccessTokenSignInView: View {
             startSignIn()
         } label: {
             ZStack {
-                Text("Connect GitLab")
+                Text(model.provider == .github ? "Connect GitHub" : "Connect GitLab")
                     .opacity(model.isSubmitting ? 0 : 1)
 
                 if model.isSubmitting {
@@ -290,7 +330,9 @@ struct PersonalAccessTokenSignInView: View {
         .tint(Color.glabAccent)
         .disabled(!model.canSubmit)
         .accessibilityLabel(
-            model.isSubmitting ? "Connecting to GitLab" : "Connect GitLab"
+            model.isSubmitting
+                ? "Connecting"
+                : (model.provider == .github ? "Connect GitHub" : "Connect GitLab")
         )
         .accessibilityIdentifier("signIn.submit")
     }

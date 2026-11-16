@@ -36,6 +36,9 @@ nonisolated enum GitLabStoredSessionError:
     case missingPersonalAccessTokenMetadata
     case unexpectedPersonalAccessTokenMetadata
     case insufficientPersonalAccessTokenScope
+    case unknownProvider
+    case unexpectedProvider
+    case unexpectedCredential
 
     var description: String {
         switch self {
@@ -49,6 +52,12 @@ nonisolated enum GitLabStoredSessionError:
             "An OAuth session cannot include personal access token metadata."
         case .insufficientPersonalAccessTokenScope:
             "A personal access token session requires the api or read_api scope."
+        case .unknownProvider:
+            "The session names a provider that is not registered."
+        case .unexpectedProvider:
+            "The session belongs to a different provider than expected."
+        case .unexpectedCredential:
+            "The session credential kind does not match the provider."
         }
     }
 }
@@ -63,13 +72,20 @@ nonisolated struct GitLabStoredSession:
     private enum CodingKeys: String, CodingKey {
         case host
         case user
+        case providerID
         case oauthApplicationID
         case personalAccessTokenMetadata
         case credential
     }
 
+    /// Identifies the provider that serves the session. Defaults to
+    /// GitLab so sessions persisted before the provider seam existed
+    /// keep restoring (decodeIfPresent, not a required key).
+    static let defaultProviderID = "gitlab"
+
     let host: GitLabHost
     let user: GitLabUserSummary
+    let providerID: String
     let oauthApplicationID: String?
     let personalAccessTokenMetadata: GitLabPersonalAccessTokenMetadata?
     let credential: GitLabCredential
@@ -95,7 +111,8 @@ nonisolated struct GitLabStoredSession:
     }
 
     var description: String {
-        "GitLabStoredSession(host: \(host.siteURL.absoluteString), "
+        "GitLabStoredSession(provider: \(providerID), "
+            + "host: \(host.siteURL.absoluteString), "
             + "username: \(user.username), "
             + "oauthApplicationID: \(oauthApplicationID ?? "none"), "
             + "apiAccess: \(apiAccess.rawValue), "
@@ -109,10 +126,25 @@ nonisolated struct GitLabStoredSession:
     init(
         host: GitLabHost,
         user: GitLabUserSummary,
+        providerID: String = Self.defaultProviderID,
         oauthApplicationID: String?,
         personalAccessTokenMetadata: GitLabPersonalAccessTokenMetadata?,
         credential: GitLabCredential
     ) throws(GitLabStoredSessionError) {
+        let normalizedProviderID = providerID.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        // SPIKE: the provider seam is verified with a second provider
+        // ("github") while every capability still speaks GitLab wire
+        // types; replacing this marker with a real provider split is
+        // Phase B/C work.
+        guard
+            normalizedProviderID == Self.defaultProviderID
+                || normalizedProviderID == GitHubProvider.manifest.id
+        else {
+            throw .unknownProvider
+        }
+
         let normalizedApplicationID = oauthApplicationID?
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -140,6 +172,7 @@ nonisolated struct GitLabStoredSession:
 
         self.host = host
         self.user = user
+        self.providerID = normalizedProviderID
         self.personalAccessTokenMetadata = personalAccessTokenMetadata
         self.credential = credential
     }
@@ -150,6 +183,7 @@ nonisolated struct GitLabStoredSession:
         try Self(
             host: host,
             user: user,
+            providerID: providerID,
             oauthApplicationID: oauthApplicationID,
             personalAccessTokenMetadata: personalAccessTokenMetadata,
             credential: credential
@@ -160,6 +194,10 @@ nonisolated struct GitLabStoredSession:
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let host = try container.decode(GitLabHost.self, forKey: .host)
         let user = try container.decode(GitLabUserSummary.self, forKey: .user)
+        let providerID = try container.decodeIfPresent(
+            String.self,
+            forKey: .providerID
+        ) ?? Self.defaultProviderID
         let oauthApplicationID = try container.decodeIfPresent(
             String.self,
             forKey: .oauthApplicationID
@@ -177,6 +215,7 @@ nonisolated struct GitLabStoredSession:
             try self.init(
                 host: host,
                 user: user,
+                providerID: providerID,
                 oauthApplicationID: oauthApplicationID,
                 personalAccessTokenMetadata: personalAccessTokenMetadata,
                 credential: credential
@@ -194,6 +233,7 @@ nonisolated struct GitLabStoredSession:
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(host, forKey: .host)
         try container.encode(user, forKey: .user)
+        try container.encode(providerID, forKey: .providerID)
         try container.encodeIfPresent(
             oauthApplicationID,
             forKey: .oauthApplicationID

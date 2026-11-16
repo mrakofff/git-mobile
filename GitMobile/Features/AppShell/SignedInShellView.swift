@@ -269,7 +269,7 @@ struct SignedInShellView: View {
         todoNotificationManager:
             GitLabTodoNotificationManager
     ) {
-        let provider = GitLabProvider(
+        let provider = Self.makeProvider(
             session: session,
             appSession: appSession,
             todoNotificationManager:
@@ -388,6 +388,33 @@ struct SignedInShellView: View {
                                 projectLoader
                         )
                 )
+        )
+    }
+
+    /// SPIKE: branches the composition root on the session's
+    /// tolerant-decoded `providerID`. GitHub sessions run the
+    /// read-only horizon (repo list, files, commits) with
+    /// "unavailable" stubs everywhere else.
+    private static func makeProvider(
+        session: GitLabStoredSession,
+        appSession: AppSession,
+        todoNotificationManager: GitLabTodoNotificationManager
+    ) -> any GitProvider {
+        if session.providerID == GitHubProvider.manifest.id {
+            let gitHubSession = try! GitHubStoredSession.spikeInit(
+                from: session
+            )
+            return GitHubProvider(
+                session: gitHubSession,
+                appSession: appSession
+            )
+        }
+
+        return GitLabProvider(
+            session: session,
+            appSession: appSession,
+            todoNotificationManager:
+                todoNotificationManager
         )
     }
 

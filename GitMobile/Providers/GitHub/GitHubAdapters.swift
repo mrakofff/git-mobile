@@ -143,6 +143,18 @@ nonisolated extension RepositoryTag {
 
 // MARK: - Error mapping
 
+/// SPIKE: maps unexpected (non-REST) failure modes — JSON decoding of
+/// wire payloads, URL building — into the session error the neutral
+/// protocol signatures speak.
+nonisolated private func mapGitHubAPIError(
+    _ error: any Error
+) -> GitLabAPIError {
+    if let restError = error as? GitHubRESTClientError {
+        return .github(restError)
+    }
+    return .transport
+}
+
 nonisolated extension GitLabSessionClientError {
     /// Maps a GitHub REST failure into the session error the
     /// neutral protocol signatures use.
@@ -319,7 +331,7 @@ nonisolated final class GitHubRepositoryPathResolver<
                 fullPath: repository.fullName
             )
             return repository.fullName
-        } catch let error as GitHubRESTClientError {
+        } catch {
             throw .github(error)
         }
     }
@@ -426,10 +438,8 @@ nonisolated struct GitHubProjectLoaderAdapter<
                     )
                 )
             }
-        } catch let error as GitHubRESTClientError {
-            throw .github(error)
         } catch {
-            throw .api(.transport)
+            throw .api(mapGitHubAPIError(error))
         }
 
         let repositories: [GitHubRepository]
@@ -500,7 +510,7 @@ nonisolated struct GitHubProjectLoaderAdapter<
                 fullPath: repository.fullName
             )
             return Project(repository)
-        } catch let error as GitHubRESTClientError {
+        } catch {
             throw .github(error)
         }
     }
@@ -591,10 +601,8 @@ nonisolated struct GitHubCommitLoaderAdapter<
                 )
                 page = (repositories, nil)
             }
-        } catch let error as GitHubRESTClientError {
-            throw .github(error)
         } catch {
-            throw .api(.transport)
+            throw .api(mapGitHubAPIError(error))
         }
 
         let commits = page.repositories
@@ -622,7 +630,7 @@ nonisolated struct GitHubCommitLoaderAdapter<
                     path: "repos/\(fullPath)/commits/\(route.commitSHA)"
                 )
             )
-        } catch let error as GitHubRESTClientError {
+        } catch {
             throw .github(error)
         }
 
@@ -716,10 +724,8 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
                     [GitHubContentEntry].self,
                     from: response.body
                 )
-        } catch let error as GitHubRESTClientError {
-            throw .github(error)
         } catch {
-            throw .api(.transport)
+            throw .api(mapGitHubAPIError(error))
         }
 
         return GitLabResourcePage(
@@ -757,7 +763,7 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
                 items: branches.map(RepositoryBranch.init),
                 nextPageURL: nil
             )
-        } catch let error as GitHubRESTClientError {
+        } catch {
             throw .github(error)
         }
     }
@@ -792,7 +798,7 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
                 )
             )
             return RepositoryBranch(branch)
-        } catch let error as GitHubRESTClientError {
+        } catch {
             throw .github(error)
         }
     }
@@ -818,7 +824,7 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
                 items: tags.map(RepositoryTag.init),
                 nextPageURL: nil
             )
-        } catch let error as GitHubRESTClientError {
+        } catch {
             throw .github(error)
         }
     }
@@ -900,7 +906,7 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
             throw error
         } catch {
             throw .session(
-                .api(Self.mapAPIError(error))
+                .api(mapGitHubAPIError(error))
             )
         }
     }
@@ -925,14 +931,6 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
         )
     }
 
-    private static func mapAPIError(
-        _ error: any Error
-    ) -> GitLabAPIError {
-        if let restError = error as? GitHubRESTClientError {
-            return .github(restError)
-        }
-        return .transport
-    }
 
     @concurrent
     func deleteFile(
