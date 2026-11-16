@@ -406,7 +406,7 @@ struct AccountView: View {
                     set: { appearanceStore.setAppearance($0) }
                 )
             ) {
-                ForEach(GlabAppearance.allCases, id: \.self) {
+                ForEach(AppearanceSetting.allCases, id: \.self) {
                     Text($0.title).tag($0)
                 }
             }
@@ -432,7 +432,7 @@ struct AccountView: View {
 
     private var appFooter: some View {
         Section {
-            GlabAppFooter()
+            AppFooter()
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
             .listRowBackground(Color.clear)

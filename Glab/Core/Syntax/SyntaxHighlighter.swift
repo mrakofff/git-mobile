@@ -4,7 +4,7 @@ import Highlighter
 import SwiftUI
 import UIKit
 
-nonisolated struct GitLabSyntaxLanguage:
+nonisolated struct SyntaxLanguage:
     Equatable,
     Hashable,
     Sendable
@@ -186,7 +186,7 @@ nonisolated struct GitLabSyntaxLanguage:
         )
 }
 
-nonisolated enum GitLabSyntaxTheme:
+nonisolated enum SyntaxTheme:
     Equatable,
     Hashable,
     Sendable
@@ -204,7 +204,7 @@ nonisolated enum GitLabSyntaxTheme:
     }
 }
 
-nonisolated struct GitLabSyntaxHighlightRequest:
+nonisolated struct SyntaxHighlightRequest:
     Sendable
 {
     fileprivate enum Source: Sendable {
@@ -213,8 +213,8 @@ nonisolated struct GitLabSyntaxHighlightRequest:
     }
 
     fileprivate let source: Source
-    let language: GitLabSyntaxLanguage
-    let theme: GitLabSyntaxTheme
+    let language: SyntaxLanguage
+    let theme: SyntaxTheme
 
     var renderedSource: String {
         switch source {
@@ -227,8 +227,8 @@ nonisolated struct GitLabSyntaxHighlightRequest:
 
     init(
         source: String,
-        language: GitLabSyntaxLanguage,
-        theme: GitLabSyntaxTheme
+        language: SyntaxLanguage,
+        theme: SyntaxTheme
     ) {
         self.source = .text(source)
         self.language = language
@@ -237,8 +237,8 @@ nonisolated struct GitLabSyntaxHighlightRequest:
 
     init(
         lines: [String],
-        language: GitLabSyntaxLanguage,
-        theme: GitLabSyntaxTheme
+        language: SyntaxLanguage,
+        theme: SyntaxTheme
     ) {
         source = .lines(lines)
         self.language = language
@@ -246,7 +246,7 @@ nonisolated struct GitLabSyntaxHighlightRequest:
     }
 }
 
-nonisolated struct GitLabHighlightedText:
+nonisolated struct HighlightedText:
     @unchecked Sendable
 {
     // The immutable defensive copy is the only attributed string that
@@ -260,16 +260,16 @@ nonisolated struct GitLabHighlightedText:
     }
 }
 
-nonisolated protocol GitLabSyntaxHighlighting:
+nonisolated protocol SyntaxHighlighting:
     Sendable
 {
     func highlight(
-        _ request: GitLabSyntaxHighlightRequest
-    ) async -> GitLabHighlightedText?
+        _ request: SyntaxHighlightRequest
+    ) async -> HighlightedText?
 }
 
-actor GitLabSyntaxHighlighter:
-    GitLabSyntaxHighlighting
+actor SyntaxHighlighter:
+    SyntaxHighlighting
 {
     static let maximumInputByteCount =
         1 * 1_024 * 1_024
@@ -279,12 +279,12 @@ actor GitLabSyntaxHighlighter:
         Hashable
     {
         let sourceDigest: Data
-        let language: GitLabSyntaxLanguage
-        let theme: GitLabSyntaxTheme
+        let language: SyntaxLanguage
+        let theme: SyntaxTheme
     }
 
     private struct CacheEntry {
-        let text: GitLabHighlightedText
+        let text: HighlightedText
         let sourceCost: Int
         var lastAccess: UInt64
     }
@@ -293,7 +293,7 @@ actor GitLabSyntaxHighlighter:
     private let maximumSourceCost: Int
     private var cache: [CacheKey: CacheEntry] = [:]
     private var highlighter: Highlighter?
-    private var currentTheme: GitLabSyntaxTheme?
+    private var currentTheme: SyntaxTheme?
     private var accessCounter: UInt64 = 0
 
     init(
@@ -308,8 +308,8 @@ actor GitLabSyntaxHighlighter:
     }
 
     func highlight(
-        _ request: GitLabSyntaxHighlightRequest
-    ) async -> GitLabHighlightedText? {
+        _ request: SyntaxHighlightRequest
+    ) async -> HighlightedText? {
         guard !Task.isCancelled else {
             return nil
         }
@@ -373,7 +373,7 @@ actor GitLabSyntaxHighlighter:
             .backgroundColor,
             range: fullRange
         )
-        let text = GitLabHighlightedText(mutable)
+        let text = HighlightedText(mutable)
         cache[key] = CacheEntry(
             text: text,
             sourceCost: sourceCost,
@@ -394,7 +394,7 @@ actor GitLabSyntaxHighlighter:
     }
 
     private func configuredHighlighter(
-        for theme: GitLabSyntaxTheme
+        for theme: SyntaxTheme
     ) -> Highlighter? {
         let instance: Highlighter
         if let highlighter {
@@ -422,7 +422,7 @@ actor GitLabSyntaxHighlighter:
 
     private func source(
         from requestSource:
-            GitLabSyntaxHighlightRequest.Source
+            SyntaxHighlightRequest.Source
     ) -> (String, Int)? {
         switch requestSource {
         case let .text(source):
@@ -477,26 +477,26 @@ actor GitLabSyntaxHighlighter:
     }
 }
 
-private struct GitLabSyntaxHighlighterEnvironmentKey:
+private struct SyntaxHighlighterEnvironmentKey:
     EnvironmentKey
 {
     static let defaultValue:
-        any GitLabSyntaxHighlighting =
-            GitLabSyntaxHighlighter()
+        any SyntaxHighlighting =
+            SyntaxHighlighter()
 }
 
 extension EnvironmentValues {
-    var gitLabSyntaxHighlighter:
-        any GitLabSyntaxHighlighting
+    var syntaxHighlighter:
+        any SyntaxHighlighting
     {
         get {
             self[
-                GitLabSyntaxHighlighterEnvironmentKey.self
+                SyntaxHighlighterEnvironmentKey.self
             ]
         }
         set {
             self[
-                GitLabSyntaxHighlighterEnvironmentKey.self
+                SyntaxHighlighterEnvironmentKey.self
             ] = newValue
         }
     }

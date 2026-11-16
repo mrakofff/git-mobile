@@ -1,6 +1,6 @@
 import SwiftUI
 
-nonisolated enum GitLabAppTab:
+nonisolated enum AppTab:
     String,
     CaseIterable,
     Equatable,
@@ -24,7 +24,7 @@ nonisolated enum GitLabAppTab:
                 .split(separator: "=", maxSplits: 1)
                 .last
                 .map(String.init)
-                .flatMap(GitLabAppTab.init(rawValue:))
+                .flatMap(AppTab.init(rawValue:))
         else {
             return nil
         }
@@ -69,8 +69,8 @@ struct SignedInShellView: View {
     @Environment(GitLabTodoNotificationRouteModel.self)
     private var todoNotificationRouteModel
     @State private var selectedTab =
-        GitLabAppTab.debugLaunchTab
-            ?? GitLabAppTab.defaultTab
+        AppTab.debugLaunchTab
+            ?? AppTab.defaultTab
     @State private var homeDashboardModel: HomeDashboardModel
     @State private var assignedIssuesModel: AssignedIssuesModel
     @State private var createdIssuesModel: IssuesModel
@@ -393,7 +393,7 @@ struct SignedInShellView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            Tab(value: GitLabAppTab.home) {
+            Tab(value: AppTab.home) {
                 HomeView(
                     session: session,
                     accountID: accountID,
@@ -462,14 +462,14 @@ struct SignedInShellView: View {
                 )
             } label: {
                 Label(
-                    GitLabAppTab.home.title,
+                    AppTab.home.title,
                     systemImage:
-                        GitLabAppTab.home.systemImage
+                        AppTab.home.systemImage
                 )
                 .accessibilityIdentifier("tab.home")
             }
 
-            Tab(value: GitLabAppTab.inbox) {
+            Tab(value: AppTab.inbox) {
                 TodosView(
                     model: todosModel,
                     screenTitle: "Inbox",
@@ -500,15 +500,15 @@ struct SignedInShellView: View {
                 )
             } label: {
                 Label(
-                    GitLabAppTab.inbox.title,
+                    AppTab.inbox.title,
                     systemImage:
-                        GitLabAppTab.inbox.systemImage
+                        AppTab.inbox.systemImage
                 )
                 .accessibilityIdentifier("tab.inbox")
             }
             .badge(todosModel.pendingBadgeCount ?? 0)
 
-            Tab(value: GitLabAppTab.search) {
+            Tab(value: AppTab.search) {
                 GitLabSearchTabView(
                     session: session,
                     accountID: accountID,
@@ -552,9 +552,9 @@ struct SignedInShellView: View {
                 )
             } label: {
                 Label(
-                    GitLabAppTab.search.title,
+                    AppTab.search.title,
                     systemImage:
-                        GitLabAppTab.search.systemImage
+                        AppTab.search.systemImage
                 )
                 .accessibilityIdentifier("tab.search")
             }

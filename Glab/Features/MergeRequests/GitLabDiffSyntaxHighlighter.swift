@@ -5,21 +5,21 @@ nonisolated struct GitLabDiffSyntaxHighlightRequest:
     Sendable
 {
     let document: GitLabParsedDiffDocument
-    let oldLanguage: GitLabSyntaxLanguage?
-    let newLanguage: GitLabSyntaxLanguage?
-    let theme: GitLabSyntaxTheme
+    let oldLanguage: SyntaxLanguage?
+    let newLanguage: SyntaxLanguage?
+    let theme: SyntaxTheme
 }
 
 nonisolated struct GitLabDiffHighlightedLine:
     Sendable
 {
-    private let source: GitLabHighlightedText
+    private let source: HighlightedText
     private let range: NSRange
     private let wordRanges:
         [(range: NSRange, kind: GitLabDiffLineKind)]?
 
     init(
-        source: GitLabHighlightedText,
+        source: HighlightedText,
         range: NSRange
     ) {
         self.source = source
@@ -30,7 +30,7 @@ nonisolated struct GitLabDiffHighlightedLine:
     /// Lines configured with word-level change ranges get background
     /// tints for added or removed tokens within the line.
     init(
-        source: GitLabHighlightedText,
+        source: HighlightedText,
         range: NSRange,
         wordRanges: [(
             range: NSRange,
@@ -43,7 +43,7 @@ nonisolated struct GitLabDiffHighlightedLine:
     }
 
     init(_ attributedString: NSAttributedString) {
-        source = GitLabHighlightedText(
+        source = HighlightedText(
             attributedString
         )
         range = NSRange(
@@ -108,7 +108,7 @@ nonisolated struct GitLabDiffSyntaxHighlighter:
 {
     static let maximumHunkCount = 100
     static let maximumProjectedSourceByteCount =
-        GitLabSyntaxHighlighter.maximumInputByteCount * 2
+        SyntaxHighlighter.maximumInputByteCount * 2
 
     private struct Projection: Sendable {
         let lines: [String]
@@ -116,11 +116,11 @@ nonisolated struct GitLabDiffSyntaxHighlighter:
     }
 
     private let syntaxHighlighter:
-        any GitLabSyntaxHighlighting
+        any SyntaxHighlighting
 
     init(
         syntaxHighlighter:
-            any GitLabSyntaxHighlighting
+            any SyntaxHighlighting
     ) {
         self.syntaxHighlighter = syntaxHighlighter
     }
@@ -375,8 +375,8 @@ nonisolated struct GitLabDiffSyntaxHighlighter:
 
     private func highlightedLines(
         _ projection: Projection,
-        language: GitLabSyntaxLanguage,
-        theme: GitLabSyntaxTheme
+        language: SyntaxLanguage,
+        theme: SyntaxTheme
     ) async throws -> [Int: GitLabDiffHighlightedLine] {
         guard !projection.lines.isEmpty else {
             return [:]
@@ -385,7 +385,7 @@ nonisolated struct GitLabDiffSyntaxHighlighter:
         guard
             let highlighted = await syntaxHighlighter
                 .highlight(
-                    GitLabSyntaxHighlightRequest(
+                    SyntaxHighlightRequest(
                         lines: projection.lines,
                         language: language,
                         theme: theme

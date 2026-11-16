@@ -18,11 +18,11 @@ nonisolated struct Project:
     let starCount: Int
     let lastActivityAt: Date
     let defaultBranch: String?
-    let visibility: GitLabProjectVisibility
-    let namespace: GitLabProjectNamespace?
-    let issuesAccessLevel: GitLabProjectFeatureAccessLevel?
+    let visibility: ProjectVisibility
+    let namespace: ProjectNamespace?
+    let issuesAccessLevel: ProjectFeatureAccessLevel?
     let mergeRequestsAccessLevel:
-        GitLabProjectFeatureAccessLevel?
+        ProjectFeatureAccessLevel?
     var projectDescription: String?
     var openIssuesCount: Int?
     var forksCount: Int?

@@ -113,119 +113,6 @@ nonisolated enum GitLabProjectListMode:
     }
 }
 
-nonisolated enum GitLabProjectVisibility:
-    Decodable,
-    Equatable,
-    Sendable
-{
-    case privateAccess
-    case internalAccess
-    case publicAccess
-    case unknown(String)
-
-    init(from decoder: any Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        let value = try container.decode(String.self)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
-
-        self = switch value {
-        case "private":
-            .privateAccess
-        case "internal":
-            .internalAccess
-        case "public":
-            .publicAccess
-        default:
-            .unknown(value)
-        }
-    }
-
-    var title: String {
-        switch self {
-        case .privateAccess:
-            "Private"
-        case .internalAccess:
-            "Internal"
-        case .publicAccess:
-            "Public"
-        case let .unknown(value):
-            value.isEmpty ? "Unknown" : value.capitalized
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .privateAccess:
-            "lock.fill"
-        case .internalAccess:
-            "shield.lefthalf.filled"
-        case .publicAccess:
-            "globe"
-        case .unknown:
-            "questionmark.circle"
-        }
-    }
-}
-
-nonisolated struct GitLabProjectNamespace:
-    Decodable,
-    Equatable,
-    Sendable
-{
-    let id: Int
-    let name: String
-    let path: String
-    let kind: String
-    let fullPath: String
-
-    private enum CodingKeys: String, CodingKey {
-        case id
-        case name
-        case path
-        case kind
-        case fullPath = "full_path"
-    }
-}
-
-nonisolated enum GitLabProjectFeatureAccessLevel:
-    Decodable,
-    Equatable,
-    Sendable
-{
-    case disabled
-    case privateAccess
-    case enabled
-    case unknown(String)
-
-    init(from decoder: any Decoder) throws {
-        let container =
-            try decoder.singleValueContainer()
-        let value = try container.decode(
-            String.self
-        )
-        .trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
-        .lowercased()
-
-        self = switch value {
-        case "disabled":
-            .disabled
-        case "private":
-            .privateAccess
-        case "enabled":
-            .enabled
-        default:
-            .unknown(value)
-        }
-    }
-
-    var isDisabled: Bool {
-        self == .disabled
-    }
-}
-
 nonisolated struct GitLabProject:
     Decodable,
     Equatable,
@@ -242,12 +129,12 @@ nonisolated struct GitLabProject:
     let starCount: Int
     let lastActivityAt: Date
     let defaultBranch: String?
-    let visibility: GitLabProjectVisibility
-    let namespace: GitLabProjectNamespace?
+    let visibility: ProjectVisibility
+    let namespace: ProjectNamespace?
     let issuesAccessLevel:
-        GitLabProjectFeatureAccessLevel?
+        ProjectFeatureAccessLevel?
     let mergeRequestsAccessLevel:
-        GitLabProjectFeatureAccessLevel?
+        ProjectFeatureAccessLevel?
     var projectDescription: String?
     var openIssuesCount: Int?
     var forksCount: Int?

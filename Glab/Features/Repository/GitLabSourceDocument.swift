@@ -97,7 +97,7 @@ nonisolated struct GitLabSourceDocument:
     let maximumRenderedColumnCount: Int
     let truncatedLineCount: Int
     let language: GitLabSourceLanguage
-    let syntaxLanguage: GitLabSyntaxLanguage?
+    let syntaxLanguage: SyntaxLanguage?
 
     var lineCount: Int {
         lines.count
@@ -165,7 +165,7 @@ nonisolated struct GitLabSourceDocument:
             fileName: fileName
         )
         syntaxLanguage = if truncatedLineCount == 0 {
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 fileName: fileName
             )
         } else {

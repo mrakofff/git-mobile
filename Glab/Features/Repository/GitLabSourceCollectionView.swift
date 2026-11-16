@@ -8,7 +8,7 @@ struct GitLabSourceCollectionView:
 
     @Environment(\.colorScheme)
     private var colorScheme
-    @Environment(\.gitLabSyntaxHighlighter)
+    @Environment(\.syntaxHighlighter)
     private var syntaxHighlighter
 
     func makeCoordinator() -> Coordinator {
@@ -74,7 +74,7 @@ struct GitLabSourceCollectionView:
         collectionView.delegate = nil
     }
 
-    private var syntaxTheme: GitLabSyntaxTheme {
+    private var syntaxTheme: SyntaxTheme {
         colorScheme == .dark ? .dark : .light
     }
 
@@ -91,10 +91,10 @@ struct GitLabSourceCollectionView:
         private var highlighter:
             GitLabSourceLineHighlighter
         private var syntaxHighlighter:
-            any GitLabSyntaxHighlighting
-        private var syntaxTheme: GitLabSyntaxTheme
+            any SyntaxHighlighting
+        private var syntaxTheme: SyntaxTheme
         private var highlightedSource:
-            GitLabHighlightedText?
+            HighlightedText?
         private var highlightedLineRanges:
             [NSRange] = []
         private var highlightingTask:
@@ -113,8 +113,8 @@ struct GitLabSourceCollectionView:
         init(
             document: GitLabSourceDocument,
             syntaxHighlighter:
-                any GitLabSyntaxHighlighting,
-            syntaxTheme: GitLabSyntaxTheme
+                any SyntaxHighlighting,
+            syntaxTheme: SyntaxTheme
         ) {
             self.document = document
             self.syntaxHighlighter =
@@ -195,8 +195,8 @@ struct GitLabSourceCollectionView:
         fileprivate func update(
             _ document: GitLabSourceDocument,
             syntaxHighlighter:
-                any GitLabSyntaxHighlighting,
-            syntaxTheme: GitLabSyntaxTheme
+                any SyntaxHighlighting,
+            syntaxTheme: SyntaxTheme
         ) {
             let didChangeDocument =
                 self.document != document
@@ -330,7 +330,7 @@ struct GitLabSourceCollectionView:
             highlightingTask = Task {
                 let result = await syntaxHighlighter
                     .highlight(
-                        GitLabSyntaxHighlightRequest(
+                        SyntaxHighlightRequest(
                             lines: lines,
                             language: language,
                             theme: syntaxTheme

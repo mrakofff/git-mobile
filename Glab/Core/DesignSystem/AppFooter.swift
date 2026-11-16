@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct GlabAppFooter: View {
+struct AppFooter: View {
     var body: some View {
         VStack(spacing: 6) {
             Text("v\(appVersion)")

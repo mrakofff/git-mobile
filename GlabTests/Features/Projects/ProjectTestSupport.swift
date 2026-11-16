@@ -19,8 +19,8 @@ nonisolated func makeTestProject(
         timeIntervalSince1970: 1_785_139_200
     ),
     defaultBranch: String? = "main",
-    visibility: GitLabProjectVisibility = .privateAccess,
-    namespace: GitLabProjectNamespace? = GitLabProjectNamespace(
+    visibility: ProjectVisibility = .privateAccess,
+    namespace: ProjectNamespace? = ProjectNamespace(
         id: 7,
         name: "Mobile",
         path: "mobile",
@@ -28,10 +28,10 @@ nonisolated func makeTestProject(
         fullPath: "mobile"
     ),
     issuesAccessLevel:
-        GitLabProjectFeatureAccessLevel? =
+        ProjectFeatureAccessLevel? =
             .enabled,
     mergeRequestsAccessLevel:
-        GitLabProjectFeatureAccessLevel? =
+        ProjectFeatureAccessLevel? =
             .enabled
 ) -> Project {
     Project(

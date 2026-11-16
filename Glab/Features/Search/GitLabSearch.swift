@@ -39,7 +39,7 @@ nonisolated struct GitLabProjectSearchResult:
     let description: String?
     let webURL: URL?
     let avatarURL: URL?
-    let visibility: GitLabProjectVisibility?
+    let visibility: ProjectVisibility?
     let starCount: Int?
     let lastActivityAt: Date?
 
@@ -51,7 +51,7 @@ nonisolated struct GitLabProjectSearchResult:
         description: String?,
         webURL: URL?,
         avatarURL: URL?,
-        visibility: GitLabProjectVisibility?,
+        visibility: ProjectVisibility?,
         starCount: Int?,
         lastActivityAt: Date?
     ) {

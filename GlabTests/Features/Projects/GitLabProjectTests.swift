@@ -42,25 +42,25 @@ struct GitLabProjectTests {
         arguments: [
             (
                 "disabled",
-                GitLabProjectFeatureAccessLevel
+                ProjectFeatureAccessLevel
                     .disabled,
                 true
             ),
             (
                 "private",
-                GitLabProjectFeatureAccessLevel
+                ProjectFeatureAccessLevel
                     .privateAccess,
                 false
             ),
             (
                 "enabled",
-                GitLabProjectFeatureAccessLevel
+                ProjectFeatureAccessLevel
                     .enabled,
                 false
             ),
             (
                 "restricted",
-                GitLabProjectFeatureAccessLevel
+                ProjectFeatureAccessLevel
                     .unknown("restricted"),
                 false
             ),
@@ -69,7 +69,7 @@ struct GitLabProjectTests {
     func mapsMergeRequestAccess(
         value: String,
         expected:
-            GitLabProjectFeatureAccessLevel,
+            ProjectFeatureAccessLevel,
         isDisabled: Bool
     ) throws {
         let project = try decodeProject(
@@ -91,25 +91,25 @@ struct GitLabProjectTests {
         arguments: [
             (
                 "disabled",
-                GitLabProjectFeatureAccessLevel
+                ProjectFeatureAccessLevel
                     .disabled,
                 true
             ),
             (
                 "private",
-                GitLabProjectFeatureAccessLevel
+                ProjectFeatureAccessLevel
                     .privateAccess,
                 false
             ),
             (
                 "enabled",
-                GitLabProjectFeatureAccessLevel
+                ProjectFeatureAccessLevel
                     .enabled,
                 false
             ),
             (
                 "restricted",
-                GitLabProjectFeatureAccessLevel
+                ProjectFeatureAccessLevel
                     .unknown("restricted"),
                 false
             ),
@@ -118,7 +118,7 @@ struct GitLabProjectTests {
     func mapsIssuesAccess(
         value: String,
         expected:
-            GitLabProjectFeatureAccessLevel,
+            ProjectFeatureAccessLevel,
         isDisabled: Bool
     ) throws {
         let project = try decodeProject(
@@ -152,34 +152,34 @@ struct GitLabProjectTests {
         arguments: [
             (
                 "private",
-                GitLabProjectVisibility.privateAccess,
+                ProjectVisibility.privateAccess,
                 "Private"
             ),
             (
                 "internal",
-                GitLabProjectVisibility.internalAccess,
+                ProjectVisibility.internalAccess,
                 "Internal"
             ),
             (
                 "public",
-                GitLabProjectVisibility.publicAccess,
+                ProjectVisibility.publicAccess,
                 "Public"
             ),
             (
                 "partner",
-                GitLabProjectVisibility.unknown("partner"),
+                ProjectVisibility.unknown("partner"),
                 "Partner"
             ),
             (
                 " ",
-                GitLabProjectVisibility.unknown(""),
+                ProjectVisibility.unknown(""),
                 "Unknown"
             ),
         ]
     )
     func mapsVisibility(
         value: String,
-        expected: GitLabProjectVisibility,
+        expected: ProjectVisibility,
         title: String
     ) throws {
         let project = try decodeProject(

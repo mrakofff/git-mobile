@@ -2,7 +2,7 @@ import SwiftUI
 
 /// User-selected app appearance: follow the system, or force one
 /// scheme. Stored in `UserDefaults` so the choice survives launches.
-nonisolated enum GlabAppearance: String, CaseIterable, Sendable {
+nonisolated enum AppearanceSetting: String, CaseIterable, Sendable {
     case system
     case light
     case dark
@@ -35,18 +35,19 @@ nonisolated enum GlabAppearance: String, CaseIterable, Sendable {
 @MainActor
 @Observable
 final class GlabAppearanceStore {
-    private(set) var appearance: GlabAppearance
+    private(set) var appearance: AppearanceSetting
 
     private let defaults: UserDefaults
     nonisolated private static let storageKey =
+        // Historical key: renaming it resets users' choices.
         "GlabAppearance"
 
     nonisolated static func storedAppearance(
         in defaults: UserDefaults = .standard
-    ) -> GlabAppearance {
+    ) -> AppearanceSetting {
         defaults
             .string(forKey: Self.storageKey)
-            .flatMap(GlabAppearance.init(rawValue:))
+            .flatMap(AppearanceSetting.init(rawValue:))
             ?? .default
     }
 
@@ -57,7 +58,7 @@ final class GlabAppearanceStore {
         )
     }
 
-    func setAppearance(_ appearance: GlabAppearance) {
+    func setAppearance(_ appearance: AppearanceSetting) {
         self.appearance = appearance
         defaults.set(
             appearance.rawValue,

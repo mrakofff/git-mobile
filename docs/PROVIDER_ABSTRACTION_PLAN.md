@@ -53,6 +53,37 @@ existing protocols rather than forking them.
   initializers on a neutral type must be marked `nonisolated` or
   they cannot be called from `@concurrent` adapter methods.
 
+## Phase D (done): neutral file/folder structure
+
+The repo now mirrors the provider seam on disk:
+
+- `Glab/Providers/GitLab/` holds the whole GitLab wire layer — `API/`,
+  `Authentication/`, `Session/`, `Cache/` (response caches + avatar
+  loader), the `GitLabProvider` assembly and `GitLabProjectAdapter` —
+  moved from `Core/` with file names intact (names tell the truth
+  inside a GitLab folder). `GlabTests` mirrors the layout.
+- `Glab/Core/` keeps only neutral layers: `Model` (`Project.swift`,
+  `ProjectTaxonomy.swift`), `DesignSystem`, `Markdown`, `Syntax`,
+  and `Providers/GitProvider.swift`.
+- Type renames for already-neutral content: `ProjectVisibility` /
+  `ProjectNamespace` / `ProjectFeatureAccessLevel` (extracted from the
+  wire DTO file into Core/Model), `AppTab`, `Theme`,
+  `AppearanceSetting`, `AppFooter`, and the Syntax family
+  (`SyntaxHighlighter`, `SyntaxLanguage`, …, env key
+  `.syntaxHighlighter`).
+- Policy: `Live*` / `*Endpoints*` files inside `Features/<vertical>/`
+  stay colocated until that vertical's Phase B migration — moving
+  them early is churn that the vertical migration would redo.
+- Deliberately untouched: asset/suffix string literals
+  (`GitLabLogo`, `glab*-colors`, `.glab-download-`, cache directory
+  name), the `UserDefaults` appearance key (`"GlabAppearance"` —
+  renamed keys reset user settings), vendor-named icon pipeline
+  (`GitLabIcons.json` / `sync-gitlab-icons.sh`), `Configuration/` +
+  build settings + scheme (target renaming is a separate decision).
+- Note: pbxproj uses file-system-synchronized root groups, so all of
+  these moves/renames needed zero project-file changes (`git mv`
+  only).
+
 ## Phase C: provider-neutral auth and accounts
 
 `GitLabStoredSession`/`GitLabCredential`/`GitLabHost` become provider

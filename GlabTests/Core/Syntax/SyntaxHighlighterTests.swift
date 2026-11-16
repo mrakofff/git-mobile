@@ -2,32 +2,32 @@ import Foundation
 import Testing
 @testable import Glab
 
-@Suite("GitLab syntax highlighting")
-struct GitLabSyntaxHighlighterTests {
+@Suite("Syntax highlighting")
+struct SyntaxHighlighterTests {
     @Test("Maps Markdown fence aliases without auto-detecting plain text")
     func markdownLanguageAliases() {
         #expect(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 markdownFence: " Swift "
             )?.identifier == "swift"
         )
         #expect(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 markdownFence: "{.js} line-numbers"
             )?.identifier == "javascript"
         )
         #expect(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 markdownFence: "objective-c"
             )?.identifier == "objectivec"
         )
         #expect(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 markdownFence: "plaintext"
             ) == nil
         )
         #expect(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 markdownFence: nil
             ) == nil
         )
@@ -36,32 +36,32 @@ struct GitLabSyntaxHighlighterTests {
     @Test("Maps exact filenames and common language extensions")
     func filenameLanguages() {
         #expect(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 fileName: "Dockerfile"
             )?.identifier == "dockerfile"
         )
         #expect(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 fileName: "Sources/main.mm"
             )?.identifier == "objectivec"
         )
         #expect(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 fileName: "schema.graphql"
             )?.identifier == "graphql"
         )
         #expect(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 fileName: "notes.txt"
             ) == nil
         )
         #expect(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 fileName: "Component.vue"
             )?.identifier == "xml"
         )
         #expect(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 fileName: "theme.sass"
             )?.identifier == "scss"
         )
@@ -69,7 +69,7 @@ struct GitLabSyntaxHighlighterTests {
 
     @Test("Uses bundled grammars for Vue and Sass source")
     func bundledGrammarAliases() async throws {
-        let highlighter = GitLabSyntaxHighlighter()
+        let highlighter = SyntaxHighlighter()
         let samples = [
             ("Component.vue", "<template><p>Hello</p></template>"),
             ("theme.sass", "$accent: #f00\n.button\n  color: $accent"),
@@ -77,12 +77,12 @@ struct GitLabSyntaxHighlighterTests {
 
         for (fileName, source) in samples {
             let language = try #require(
-                GitLabSyntaxLanguage(
+                SyntaxLanguage(
                     fileName: fileName
                 )
             )
             let result = await highlighter.highlight(
-                GitLabSyntaxHighlightRequest(
+                SyntaxHighlightRequest(
                     source: source,
                     language: language,
                     theme: .light
@@ -96,16 +96,16 @@ struct GitLabSyntaxHighlighterTests {
     func preservesSource() async throws {
         let source =
             "  let value = \"<tag> & text\"  \n\n"
-        let highlighter = GitLabSyntaxHighlighter()
+        let highlighter = SyntaxHighlighter()
         let language = try #require(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 markdownFence: "swift"
             )
         )
 
         let result = try #require(
             await highlighter.highlight(
-                GitLabSyntaxHighlightRequest(
+                SyntaxHighlightRequest(
                     source: source,
                     language: language,
                     theme: .light
@@ -146,16 +146,16 @@ struct GitLabSyntaxHighlighterTests {
 
     @Test("Joins rendered source lines without losing empty lines")
     func renderedLines() async throws {
-        let highlighter = GitLabSyntaxHighlighter()
+        let highlighter = SyntaxHighlighter()
         let language = try #require(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 fileName: "main.swift"
             )
         )
 
         let result = try #require(
             await highlighter.highlight(
-                GitLabSyntaxHighlightRequest(
+                SyntaxHighlightRequest(
                     lines: [
                         "let value = 1",
                         "",
@@ -175,19 +175,19 @@ struct GitLabSyntaxHighlighterTests {
 
     @Test("Bounds input and least-recently-used cache size")
     func boundedCache() async throws {
-        let highlighter = GitLabSyntaxHighlighter(
+        let highlighter = SyntaxHighlighter(
             maximumDocumentCount: 1,
             maximumSourceCost: 128
         )
         let language = try #require(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 markdownFence: "swift"
             )
         )
         for source in ["let first = 1", "let second = 2"] {
             _ = try #require(
                 await highlighter.highlight(
-                    GitLabSyntaxHighlightRequest(
+                    SyntaxHighlightRequest(
                         source: source,
                         language: language,
                         theme: .light
@@ -205,12 +205,12 @@ struct GitLabSyntaxHighlighterTests {
         let oversized = String(
             repeating: "x",
             count:
-                GitLabSyntaxHighlighter
+                SyntaxHighlighter
                 .maximumInputByteCount + 1
         )
         #expect(
             await highlighter.highlight(
-                GitLabSyntaxHighlightRequest(
+                SyntaxHighlightRequest(
                     source: oversized,
                     language: language,
                     theme: .light

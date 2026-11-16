@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-enum GlabTheme {
+enum Theme {
     static func configureUIKitAppearance() {
         let navigationAppearance =
             UINavigationBarAppearance()

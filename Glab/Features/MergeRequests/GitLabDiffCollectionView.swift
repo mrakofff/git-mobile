@@ -58,7 +58,7 @@ struct GitLabDiffCollectionView: UIViewRepresentable {
 
     @Environment(\.colorScheme)
     private var colorScheme
-    @Environment(\.gitLabSyntaxHighlighter)
+    @Environment(\.syntaxHighlighter)
     private var syntaxHighlighter
 
     init(
@@ -212,7 +212,7 @@ struct GitLabDiffCollectionView: UIViewRepresentable {
         uiView.delegate = nil
     }
 
-    private var syntaxTheme: GitLabSyntaxTheme {
+    private var syntaxTheme: SyntaxTheme {
         colorScheme == .dark ? .dark : .light
     }
 
@@ -230,9 +230,9 @@ struct GitLabDiffCollectionView: UIViewRepresentable {
         private var documentID:
             GitLabDiffDocumentID
         private var syntaxHighlighter:
-            any GitLabSyntaxHighlighting
+            any SyntaxHighlighting
         private var syntaxTheme:
-            GitLabSyntaxTheme
+            SyntaxTheme
         private var highlightedLines:
             [Int: GitLabDiffHighlightedLine] = [:]
         private var highlightingTask:
@@ -251,8 +251,8 @@ struct GitLabDiffCollectionView: UIViewRepresentable {
             documentID:
                 GitLabDiffDocumentID,
             syntaxHighlighter:
-                any GitLabSyntaxHighlighting,
-            syntaxTheme: GitLabSyntaxTheme,
+                any SyntaxHighlighting,
+            syntaxTheme: SyntaxTheme,
             discussionContext:
                 GitLabDiffDiscussionContext?,
             onSelectDiscussion:
@@ -345,8 +345,8 @@ struct GitLabDiffCollectionView: UIViewRepresentable {
             documentID:
                 GitLabDiffDocumentID,
             syntaxHighlighter:
-                any GitLabSyntaxHighlighting,
-            syntaxTheme: GitLabSyntaxTheme
+                any SyntaxHighlighting,
+            syntaxTheme: SyntaxTheme
         ) -> (
             didReplaceDocument: Bool,
             didChangeSyntaxTheme: Bool
@@ -375,10 +375,10 @@ struct GitLabDiffCollectionView: UIViewRepresentable {
 
         fileprivate func startHighlighting() {
             cancelHighlighting()
-            let oldLanguage = GitLabSyntaxLanguage(
+            let oldLanguage = SyntaxLanguage(
                 fileName: documentID.fileID.oldPath
             )
-            let newLanguage = GitLabSyntaxLanguage(
+            let newLanguage = SyntaxLanguage(
                 fileName: documentID.fileID.newPath
             )
             guard

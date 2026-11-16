@@ -267,9 +267,9 @@ struct GitLabDiffSyntaxHighlighterTests {
 
     private func language(
         _ fileName: String
-    ) throws -> GitLabSyntaxLanguage {
+    ) throws -> SyntaxLanguage {
         try #require(
-            GitLabSyntaxLanguage(
+            SyntaxLanguage(
                 fileName: fileName
             )
         )
@@ -287,18 +287,18 @@ private struct RecordedSyntaxRequest:
 {
     let source: String
     let language: String
-    let theme: GitLabSyntaxTheme
+    let theme: SyntaxTheme
 }
 
 private actor RecordingSyntaxHighlighter:
-    GitLabSyntaxHighlighting
+    SyntaxHighlighting
 {
     private(set) var requests:
         [RecordedSyntaxRequest] = []
 
     func highlight(
-        _ request: GitLabSyntaxHighlightRequest
-    ) async -> GitLabHighlightedText? {
+        _ request: SyntaxHighlightRequest
+    ) async -> HighlightedText? {
         let source = request.renderedSource
         requests.append(
             RecordedSyntaxRequest(
@@ -308,7 +308,7 @@ private actor RecordingSyntaxHighlighter:
                 theme: request.theme
             )
         )
-        return GitLabHighlightedText(
+        return HighlightedText(
             NSAttributedString(
                 string: source,
                 attributes: [
@@ -322,12 +322,12 @@ private actor RecordingSyntaxHighlighter:
 }
 
 private struct MismatchedSyntaxHighlighter:
-    GitLabSyntaxHighlighting
+    SyntaxHighlighting
 {
     func highlight(
-        _ request: GitLabSyntaxHighlightRequest
-    ) async -> GitLabHighlightedText? {
-        GitLabHighlightedText(
+        _ request: SyntaxHighlightRequest
+    ) async -> HighlightedText? {
+        HighlightedText(
             NSAttributedString(
                 string: "different source"
             )

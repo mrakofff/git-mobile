@@ -999,7 +999,7 @@ private struct GitLabMarkdownCodeView: View {
 
     @Environment(\.colorScheme)
     private var colorScheme
-    @Environment(\.gitLabSyntaxHighlighter)
+    @Environment(\.syntaxHighlighter)
     private var syntaxHighlighter
     @State private var highlightedCode:
         AttributedString?
@@ -1044,7 +1044,7 @@ private struct GitLabMarkdownCodeView: View {
         .task(id: highlightID) {
             highlightedCode = nil
             guard
-                let language = GitLabSyntaxLanguage(
+                let language = SyntaxLanguage(
                     markdownFence: code.language
                 )
             else {
@@ -1052,7 +1052,7 @@ private struct GitLabMarkdownCodeView: View {
             }
             let result = await syntaxHighlighter
                 .highlight(
-                    GitLabSyntaxHighlightRequest(
+                    SyntaxHighlightRequest(
                         source: code.text,
                         language: language,
                         theme: syntaxTheme
@@ -1070,7 +1070,7 @@ private struct GitLabMarkdownCodeView: View {
         }
     }
 
-    private var syntaxTheme: GitLabSyntaxTheme {
+    private var syntaxTheme: SyntaxTheme {
         colorScheme == .dark ? .dark : .light
     }
 
@@ -1091,7 +1091,7 @@ private struct GitLabMarkdownCodeHighlightID:
 {
     let source: String
     let language: String?
-    let theme: GitLabSyntaxTheme
+    let theme: SyntaxTheme
 }
 
 private struct GitLabMarkdownTableView: View {

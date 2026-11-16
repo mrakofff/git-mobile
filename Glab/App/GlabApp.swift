@@ -41,7 +41,7 @@ struct GlabApp: App {
         GitLabTodoNotificationDelegate
 
     init() {
-        GlabTheme.configureUIKitAppearance()
+        Theme.configureUIKitAppearance()
 
         let routeModel =
             GitLabTodoNotificationRouteModel()

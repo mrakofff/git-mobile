@@ -83,7 +83,7 @@ struct ProjectsModelTests {
             pathWithNamespace:
                 "platform-engineering/gitlab-core",
             visibility: .internalAccess,
-            namespace: GitLabProjectNamespace(
+            namespace: ProjectNamespace(
                 id: 1,
                 name: "Platform Engineering",
                 path: "platform-engineering",
