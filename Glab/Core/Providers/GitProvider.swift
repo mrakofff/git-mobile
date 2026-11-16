@@ -41,10 +41,8 @@ nonisolated struct SessionProviders: Sendable {
     let issueCreationService: any GitLabIssueCreationServing
     let mentionService: any GitLabMentionSearching
     let searchLoader: any GitLabSearchLoading
-    let projectLoader:
-        any GitLabProjectLoading & GitLabProjectResolving
-    let projectStarringService:
-        any GitLabProjectStarringServing
+    let projectLoader: any ProjectLoading & ProjectResolving
+    let projectStarringService: any ProjectStarringServing
     let userService: any GitLabUserServing
     let commitLoader: any GitLabCommitLoading
     let projectOverviewLoader: any GitLabProjectOverviewLoading
@@ -86,10 +84,10 @@ nonisolated struct SessionProviders: Sendable {
         issueCreationService: any GitLabIssueCreationServing,
         mentionService: any GitLabMentionSearching,
         searchLoader: any GitLabSearchLoading,
-        projectLoader: any GitLabProjectLoading
-            & GitLabProjectResolving,
+        projectLoader: any ProjectLoading
+            & ProjectResolving,
         projectStarringService: any
-            GitLabProjectStarringServing,
+            ProjectStarringServing,
         userService: any GitLabUserServing,
         commitLoader: any GitLabCommitLoading,
         projectOverviewLoader: any

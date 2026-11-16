@@ -234,7 +234,7 @@ nonisolated struct GitLabRepositoryFileRoute:
         self.blobID = blobID
     }
 
-    init?(readmeIn project: GitLabProject) {
+    init?(readmeIn project: Project) {
         guard
             let projectURL = project.safeWebURL,
             let readmeURL = project.safeReadmeURL,

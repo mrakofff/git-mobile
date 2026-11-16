@@ -96,11 +96,11 @@ struct GitLabProjectDetailModelTests {
 }
 
 private actor ProjectDetailLoader:
-    GitLabProjectResolving
+    ProjectResolving
 {
     let result:
         Result<
-            GitLabProject,
+            Project,
             GitLabSessionClientError
         >
     private(set) var paths: [String] = []
@@ -108,7 +108,7 @@ private actor ProjectDetailLoader:
     init(
         result:
             Result<
-                GitLabProject,
+                Project,
                 GitLabSessionClientError
             >
     ) {
@@ -118,7 +118,7 @@ private actor ProjectDetailLoader:
     func loadProject(
         pathWithNamespace: String
     ) async throws(GitLabSessionClientError)
-        -> GitLabProject
+        -> Project
     {
         paths.append(pathWithNamespace)
         return try result.get()

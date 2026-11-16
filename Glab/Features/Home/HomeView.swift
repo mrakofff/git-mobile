@@ -87,10 +87,10 @@ struct HomeView: View {
     let mergeRequestCreationService:
         any GitLabMergeRequestCreationServing
     let projectLoader:
-        any GitLabProjectLoading
-            & GitLabProjectResolving
+        any ProjectLoading
+            & ProjectResolving
     let projectStarringService:
-        any GitLabProjectStarringServing
+        any ProjectStarringServing
     let userService:
         any GitLabUserServing
     let commitLoader:

@@ -56,9 +56,9 @@ struct GitLabProjectDetailView: View {
 
     init(
         route: GitLabProjectRoute,
-        loader: any GitLabProjectResolving,
+        loader: any ProjectResolving,
         starringService:
-            any GitLabProjectStarringServing,
+            any ProjectStarringServing,
         apiAccess: GitLabAPIAccess,
         issueLoader:
             any GitLabIssueLoading,
@@ -288,7 +288,7 @@ struct GitLabProjectDetailView: View {
     }
 
     private func projectContent(
-        _ project: GitLabProject
+        _ project: Project
     ) -> some View {
         ScrollView {
             VStack(
@@ -385,7 +385,7 @@ struct GitLabProjectDetailView: View {
     }
 
     private var loadedProject:
-        GitLabProject?
+        Project?
     {
         guard
             case let .loaded(project) =
@@ -408,7 +408,7 @@ struct GitLabProjectDetailView: View {
     }
 
     private func projectActions(
-        _ project: GitLabProject
+        _ project: Project
     ) -> some View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
@@ -477,7 +477,7 @@ struct GitLabProjectDetailView: View {
 
     @ViewBuilder
     private func projectStarAction(
-        _ project: GitLabProject
+        _ project: Project
     ) -> some View {
         if apiAccess.canWrite {
             Button {
@@ -600,7 +600,7 @@ struct GitLabProjectDetailView: View {
     }
 
     private func projectTiles(
-        _ project: GitLabProject
+        _ project: Project
     ) -> some View {
         GitLabStatTileRow {
             if
@@ -749,7 +749,7 @@ struct GitLabProjectDetailView: View {
     }
 
     private func projectCodeSection(
-        _ project: GitLabProject
+        _ project: Project
     ) -> some View {
         GitLabDetailSection(title: "Code") {
             VStack(
@@ -847,7 +847,7 @@ struct GitLabProjectDetailView: View {
 
     @ViewBuilder
     private func projectRecentCommits(
-        _ project: GitLabProject
+        _ project: Project
     ) -> some View {
         switch overviewModel?.commits {
         case let .loaded(commits)
@@ -889,7 +889,7 @@ struct GitLabProjectDetailView: View {
 
     @ViewBuilder
     private func projectLatestPipelineRow(
-        _ project: GitLabProject
+        _ project: Project
     ) -> some View {
         if
             case let .loaded(pipeline?) =
@@ -956,7 +956,7 @@ struct GitLabProjectDetailView: View {
     }
 
     private func projectMenu(
-        _ project: GitLabProject
+        _ project: Project
     ) -> some View {
         Menu {
             if let url = project.safeWebURL {
@@ -1007,7 +1007,7 @@ struct GitLabProjectDetailView: View {
     }
 
     private func projectIssuesDestination(
-        _ project: GitLabProject
+        _ project: Project
     ) -> some View {
         GitLabProjectIssuesView(
             project: project,
@@ -1027,7 +1027,7 @@ struct GitLabProjectDetailView: View {
     }
 
     private func projectMergeRequestsDestination(
-        _ project: GitLabProject
+        _ project: Project
     ) -> some View {
         GitLabProjectMergeRequestsView(
             project: project,
@@ -1051,7 +1051,7 @@ struct GitLabProjectDetailView: View {
     }
 
     private func projectPipelinesDestination(
-        _ project: GitLabProject
+        _ project: Project
     ) -> some View {
         GitLabProjectPipelinesView(
             project: project,
@@ -1130,7 +1130,7 @@ struct GitLabProjectDetailView: View {
     }
 
     private func toggleStar(
-        for project: GitLabProject
+        for project: Project
     ) async {
         let previousIsStarred =
             starModel.isStarred
@@ -1171,7 +1171,7 @@ struct GitLabProjectDetailView: View {
     }
 
     private func retryStarStatus(
-        for project: GitLabProject
+        for project: Project
     ) async {
         await starModel.refresh(
             project: project

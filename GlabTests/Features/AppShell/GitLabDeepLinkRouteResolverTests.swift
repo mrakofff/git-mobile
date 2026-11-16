@@ -128,13 +128,13 @@ struct GitLabDeepLinkRouteResolverTests {
 }
 
 private actor RecordingProjectResolver:
-    GitLabProjectResolving
+    ProjectResolving
 {
-    let project: GitLabProject
+    let project: Project
     private(set) var paths: [String] = []
 
     init(
-        project: GitLabProject =
+        project: Project =
             makeTestProject()
     ) {
         self.project = project
@@ -143,7 +143,7 @@ private actor RecordingProjectResolver:
     func loadProject(
         pathWithNamespace: String
     ) async throws(GitLabSessionClientError)
-        -> GitLabProject
+        -> Project
     {
         paths.append(pathWithNamespace)
         return project

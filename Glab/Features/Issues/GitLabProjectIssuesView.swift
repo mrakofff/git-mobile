@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct GitLabProjectIssuesView: View {
-    let project: GitLabProject
+    let project: Project
     let apiAccess: GitLabAPIAccess
     let loader: any GitLabIssueLoading
     let discussionLoader:
@@ -29,7 +29,7 @@ struct GitLabProjectIssuesView: View {
     @State private var creationRequestID = 0
 
     init(
-        project: GitLabProject,
+        project: Project,
         apiAccess: GitLabAPIAccess,
         loader: any GitLabIssueLoading,
         discussionLoader:

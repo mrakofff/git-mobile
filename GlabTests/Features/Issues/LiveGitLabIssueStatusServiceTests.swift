@@ -76,7 +76,7 @@ struct LiveGitLabIssueStatusServiceTests {
         ]
     )
     func rejectsInvalidProjectIdentity(
-        project: GitLabProject
+        project: Project
     ) async throws {
         let client =
             RecordingIssueStatusClient(
@@ -460,7 +460,7 @@ private nonisolated enum IssueStatusRequestKind:
 private actor RecordingIssueStatusClient:
     GitLabSessionRequestSending
 {
-    let project: GitLabProject
+    let project: Project
     let statusResponse:
         GitLabIssueStatusGraphQLResponse
     let updateResponse:
@@ -478,7 +478,7 @@ private actor RecordingIssueStatusClient:
         [GitLabAPIRequestAccess] = []
 
     init(
-        project: GitLabProject = makeTestProject(
+        project: Project = makeTestProject(
             pathWithNamespace: "group/project"
         ),
         statusResponse:
@@ -520,7 +520,8 @@ private actor RecordingIssueStatusClient:
             if let projectFailure {
                 throw projectFailure
             }
-            return project as! Response
+            return GitLabProject(project)
+                as! Response
         }
         if Response.self
             == GitLabIssueStatusGraphQLResponse

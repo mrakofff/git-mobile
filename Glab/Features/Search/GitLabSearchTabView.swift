@@ -9,10 +9,10 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
     let searchModel: GitLabGlobalSearchModel
     let searchLoader: any GitLabSearchLoading
     let projectLoader:
-        any GitLabProjectLoading
-            & GitLabProjectResolving
+        any ProjectLoading
+            & ProjectResolving
     let projectStarringService:
-        any GitLabProjectStarringServing
+        any ProjectStarringServing
     let userService: any GitLabUserServing
     let issueLoader: any GitLabIssueLoading
     let mergeRequestLoader:
@@ -61,10 +61,10 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
         searchModel: GitLabGlobalSearchModel,
         searchLoader: any GitLabSearchLoading,
         projectLoader:
-            any GitLabProjectLoading
-                & GitLabProjectResolving,
+            any ProjectLoading
+                & ProjectResolving,
         projectStarringService:
-            any GitLabProjectStarringServing,
+            any ProjectStarringServing,
         userService: any GitLabUserServing,
         issueLoader: any GitLabIssueLoading,
         mergeRequestLoader:
@@ -726,7 +726,7 @@ private enum SearchQuickLink: Hashable {
 }
 
 private struct SearchTabProjectRow: View {
-    let project: GitLabProject
+    let project: Project
 
     var body: some View {
         VStack(

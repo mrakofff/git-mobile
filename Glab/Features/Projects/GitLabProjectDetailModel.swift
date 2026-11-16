@@ -1,20 +1,20 @@
 typealias GitLabProjectDetailState =
-    GitLabResourceDetailState<GitLabProject>
+    GitLabResourceDetailState<Project>
 
 typealias GitLabProjectDetailModel =
     GitLabResourceDetailModel<
-        GitLabProject,
+        Project,
         GitLabProjectRoute
     >
 
 extension GitLabResourceDetailModel
 where
-    Resource == GitLabProject,
+    Resource == Project,
     Route == GitLabProjectRoute
 {
     convenience init(
         route: GitLabProjectRoute,
-        loader: any GitLabProjectResolving
+        loader: any ProjectResolving
     ) {
         self.init(
             route: route,
@@ -24,7 +24,7 @@ where
                 (route: GitLabProjectRoute)
                     async throws(
                         GitLabSessionClientError
-                    ) -> GitLabProject in
+                    ) -> Project in
                 try await loader.loadProject(
                     pathWithNamespace:
                         route.pathWithNamespace
@@ -38,7 +38,7 @@ where
                     onResponse:
                         @escaping @Sendable (
                             GitLabAPIResponseEvent<
-                                GitLabProject
+                                Project
                             >
                         ) async -> Void
                 ) async throws(

@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 struct GitLabProjectCommitsView: View {
-    let project: GitLabProject
+    let project: Project
     let loader: any GitLabCommitLoading
     let accountID: GitLabAccountID
     let appSession: AppSession
@@ -11,7 +11,7 @@ struct GitLabProjectCommitsView: View {
         GitLabCommitsModel
 
     init(
-        project: GitLabProject,
+        project: Project,
         loader: any GitLabCommitLoading,
         accountID: GitLabAccountID,
         appSession: AppSession

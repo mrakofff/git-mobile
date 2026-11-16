@@ -43,7 +43,7 @@ final class GitLabProjectOverviewModel {
         GitLabSessionClientError?
 
     @ObservationIgnored
-    private let project: GitLabProject
+    private let project: Project
     @ObservationIgnored
     private let overviewLoader:
         any GitLabProjectOverviewLoading
@@ -57,7 +57,7 @@ final class GitLabProjectOverviewModel {
     private var hasStarted = false
 
     init(
-        project: GitLabProject,
+        project: Project,
         overviewLoader:
             any GitLabProjectOverviewLoading,
         commitLoader: any GitLabCommitLoading,

@@ -6,13 +6,13 @@ nonisolated protocol GitLabIssueCreationServing:
     func loadProject(
         projectID: Int
     ) async throws(GitLabSessionClientError)
-        -> GitLabProject
+        -> Project
 
     func loadProjectsPage(
         search: String?,
         after nextPageURL: URL?
     ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabProject>
+        -> GitLabResourcePage<Project>
 
     func loadProjectsFirstPage(
         search: String?,
@@ -21,7 +21,7 @@ nonisolated protocol GitLabIssueCreationServing:
         onPage:
             @escaping @Sendable (
                 GitLabResourcePageEvent<
-                    GitLabProject
+                    Project
                 >
             ) async -> Void
     ) async throws(GitLabSessionClientError)
@@ -135,12 +135,14 @@ nonisolated struct LiveGitLabIssueCreationService:
     func loadProject(
         projectID: Int
     ) async throws(GitLabSessionClientError)
-        -> GitLabProject
+        -> Project
     {
-        try await client.send(
-            GitLabProjectEndpoints.project(
-                pathWithNamespace:
-                    String(projectID)
+        Project(
+            try await client.send(
+                GitLabProjectEndpoints.project(
+                    pathWithNamespace:
+                        String(projectID)
+                )
             )
         )
     }
@@ -150,15 +152,20 @@ nonisolated struct LiveGitLabIssueCreationService:
         search: String?,
         after nextPageURL: URL?
     ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabProject>
+        -> GitLabResourcePage<Project>
     {
-        try await loadPage(
+        let page = try await loadPage(
             initial:
                 GitLabProjectEndpoints
                 .issueCreationProjects(
                     search: search
                 ),
             after: nextPageURL
+        )
+        return GitLabResourcePage(
+            items: page.items.map(Project.init),
+            nextPageURL: page.nextPageURL,
+            totalCount: page.totalCount
         )
     }
 
@@ -170,7 +177,7 @@ nonisolated struct LiveGitLabIssueCreationService:
         onPage:
             @escaping @Sendable (
                 GitLabResourcePageEvent<
-                    GitLabProject
+                    Project
                 >
             ) async -> Void
     ) async throws(GitLabSessionClientError) {
@@ -180,9 +187,25 @@ nonisolated struct LiveGitLabIssueCreationService:
                     search: search
                 ),
             refreshBehavior:
-                refreshBehavior,
-            onPage: onPage
-        )
+                refreshBehavior
+        ) {
+            await onPage(
+                GitLabResourcePageEvent(
+                    page: GitLabResourcePage<Project>(
+                        items: $0.page.items.map(
+                            Project.init
+                        ),
+                        nextPageURL:
+                            $0.page.nextPageURL,
+                        totalCount:
+                            $0.page.totalCount
+                    ),
+                    source: $0.source,
+                    cacheStoredAt:
+                        $0.cacheStoredAt
+                )
+            )
+        }
     }
 
     @concurrent

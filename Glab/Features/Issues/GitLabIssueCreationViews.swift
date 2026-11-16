@@ -1168,7 +1168,7 @@ private struct GitLabIssueCreationProjectPicker:
 
     @Environment(\.dismiss) private var dismiss
     @State private var pendingProject:
-        GitLabProject?
+        Project?
     @State private var
         showsProjectChangeAlert = false
 
@@ -1342,7 +1342,7 @@ private struct GitLabIssueCreationProjectPicker:
     }
 
     private func projectRow(
-        _ project: GitLabProject
+        _ project: Project
     ) -> some View {
         HStack(spacing: 12) {
             Text(project.avatarMark)
@@ -1390,7 +1390,7 @@ private struct GitLabIssueCreationProjectPicker:
     }
 
     private func select(
-        _ project: GitLabProject
+        _ project: Project
     ) {
         let changesProject =
             model.selectedProject?.id
@@ -1409,7 +1409,7 @@ private struct GitLabIssueCreationProjectPicker:
     }
 
     private func choose(
-        _ project: GitLabProject
+        _ project: Project
     ) {
         model.selectProject(project)
         pendingProject = nil

@@ -66,11 +66,11 @@ nonisolated struct
     Sendable
 {
     private let projectLoader:
-        any GitLabProjectResolving
+        any ProjectResolving
 
     init(
         projectLoader:
-            any GitLabProjectResolving
+            any ProjectResolving
     ) {
         self.projectLoader = projectLoader
     }

@@ -87,7 +87,7 @@ nonisolated struct GitLabIssueCreationProjectSelection:
             pathWithNamespace
     }
 
-    init(project: GitLabProject) {
+    init(project: Project) {
         self.init(
             id: project.id,
             name: project.name,

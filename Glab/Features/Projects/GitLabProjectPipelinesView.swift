@@ -12,7 +12,7 @@ struct GitLabProjectPipelinesView: View {
         GitLabProjectPipelinesModel
 
     init(
-        project: GitLabProject,
+        project: Project,
         overviewLoader:
             any GitLabProjectOverviewLoading,
         pipelineLoader: any GitLabPipelineLoading,

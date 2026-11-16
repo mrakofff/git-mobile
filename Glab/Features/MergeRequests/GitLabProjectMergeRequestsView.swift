@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct GitLabProjectMergeRequestsView: View {
-    let project: GitLabProject
+    let project: Project
     let loader:
         any GitLabMergeRequestLoading
             & GitLabMergeRequestApprovalLoading
@@ -37,7 +37,7 @@ struct GitLabProjectMergeRequestsView: View {
         GitLabMergeRequestRoute?
 
     init(
-        project: GitLabProject,
+        project: Project,
         loader:
             any GitLabMergeRequestLoading
                 & GitLabMergeRequestApprovalLoading

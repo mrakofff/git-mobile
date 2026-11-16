@@ -31,7 +31,7 @@ struct LiveGitLabProjectStarringServiceTests {
             )
 
         let isStarred = try await service.isStarred(
-            makeTestProject()
+            GitLabProject(makeTestProject())
         )
 
         #expect(isStarred)
@@ -63,7 +63,7 @@ struct LiveGitLabProjectStarringServiceTests {
             )
 
         let isStarred = try await service.isStarred(
-            makeTestProject()
+            GitLabProject(makeTestProject())
         )
 
         #expect(!isStarred)
@@ -81,7 +81,7 @@ struct LiveGitLabProjectStarringServiceTests {
         )
         let client = ProjectStarringClient(
             mutationResult:
-                .success(updatedProject)
+                .success(GitLabProject(updatedProject))
         )
         let service =
             LiveGitLabProjectStarringService(
@@ -90,10 +90,10 @@ struct LiveGitLabProjectStarringServiceTests {
 
         let result = try await service.setStarred(
             isStarred,
-            for: makeTestProject()
+            for: GitLabProject(makeTestProject())
         )
 
-        #expect(result == updatedProject)
+        #expect(result == GitLabProject(updatedProject))
         #expect(
             await client.mutationPaths
                 == [
@@ -131,7 +131,7 @@ struct LiveGitLabProjectStarringServiceTests {
         await #expect {
             try await service.setStarred(
                 true,
-                for: makeTestProject()
+                for: GitLabProject(makeTestProject())
             )
         } throws: { error in
             error as? GitLabSessionClientError
@@ -164,7 +164,7 @@ struct LiveGitLabProjectStarringServiceTests {
             ],
             mutationResult:
                 .failure(.api(.invalidResponse)),
-            projectResult: .success(updatedProject)
+            projectResult: .success(GitLabProject(updatedProject))
         )
         let service =
             LiveGitLabProjectStarringService(
@@ -173,10 +173,10 @@ struct LiveGitLabProjectStarringServiceTests {
 
         let result = try await service.setStarred(
             isStarred,
-            for: makeTestProject()
+            for: GitLabProject(makeTestProject())
         )
 
-        #expect(result == updatedProject)
+        #expect(result == GitLabProject(updatedProject))
         #expect(
             await client.mutationPaths
                 == [
@@ -220,7 +220,7 @@ private actor ProjectStarringClient:
             Result<
                 GitLabProject,
                 GitLabSessionClientError
-            > = .success(makeTestProject()),
+            > = .success(GitLabProject(makeTestProject())),
         projectResult:
             Result<
                 GitLabProject,
@@ -278,7 +278,9 @@ private actor ProjectStarringClient:
         }
         let responsePage = pages.removeFirst()
         let projects = responsePage.ids.map {
-            makeTestProject(id: $0)
+            GitLabProject(
+                makeTestProject(id: $0)
+            )
         }
         return GitLabAPIResponse(
             value: projects as! Response,

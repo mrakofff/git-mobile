@@ -2,32 +2,29 @@ import Foundation
 
 typealias ProjectsModel =
     GitLabPaginatedResourceModel<
-        GitLabProject,
+        Project,
         Int
     >
 
 extension GitLabPaginatedResourceModel
 where
-    Item == GitLabProject,
+    Item == Project,
     Identity == Int
 {
     convenience init(
         mode: GitLabProjectListMode,
-        loader: any GitLabProjectLoading
+        loader: any ProjectLoading
     ) {
         self.init(
             loadPage: {
                 (nextPageURL: URL?) async throws(
                     GitLabSessionClientError
-                ) -> GitLabResourcePage<GitLabProject> in
+                ) -> GitLabResourcePage<Project> in
                 let page = try await loader.loadProjectsPage(
                     for: mode,
                     after: nextPageURL
                 )
-                return GitLabResourcePage(
-                    items: page.projects,
-                    nextPageURL: page.nextPageURL
-                )
+                return page
             },
             loadFirstPage: {
                 (
@@ -36,7 +33,7 @@ where
                     onPage:
                         @escaping @Sendable (
                             GitLabResourcePageEvent<
-                                GitLabProject
+                                Project
                             >
                         ) async -> Void
                 ) async throws(
@@ -64,11 +61,11 @@ where
         )
     }
 
-    var projects: [GitLabProject] {
+    var projects: [Project] {
         items
     }
 
-    var displayedProjects: [GitLabProject] {
+    var displayedProjects: [Project] {
         displayedItems
     }
 }

@@ -149,10 +149,15 @@ nonisolated struct GitLabProvider: GitProvider {
                     client: client
                 ),
             searchLoader: searchLoader,
-            projectLoader: projectLoader,
+            projectLoader: GitLabProjectLoaderAdapter(
+                loader: projectLoader
+            ),
             projectStarringService:
-                LiveGitLabProjectStarringService(
-                    client: client
+                GitLabProjectStarringAdapter(
+                    service:
+                        LiveGitLabProjectStarringService(
+                            client: client
+                        )
                 ),
             userService: LiveGitLabUserService(
                 client: client

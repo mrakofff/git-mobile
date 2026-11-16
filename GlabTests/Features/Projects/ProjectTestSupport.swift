@@ -33,8 +33,8 @@ nonisolated func makeTestProject(
     mergeRequestsAccessLevel:
         GitLabProjectFeatureAccessLevel? =
             .enabled
-) -> GitLabProject {
-    GitLabProject(
+) -> Project {
+    Project(
         id: id,
         name: name,
         nameWithNamespace: nameWithNamespace,

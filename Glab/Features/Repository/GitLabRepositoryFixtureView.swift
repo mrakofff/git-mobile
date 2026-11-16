@@ -55,7 +55,7 @@
         GitLabRepositoryLoading,
         Sendable
     {
-        static let project = GitLabProject(
+        static let project = Project(
             id: 42,
             name: "glab-ios",
             nameWithNamespace:

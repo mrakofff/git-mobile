@@ -109,7 +109,7 @@ nonisolated struct GitLabProjectStarChange:
     Equatable,
     Sendable
 {
-    let project: GitLabProject
+    let project: Project
     let isStarred: Bool
 }
 
@@ -127,7 +127,7 @@ final class GitLabProjectStarModel {
 
     @ObservationIgnored
     private let service:
-        any GitLabProjectStarringServing
+        any ProjectStarringServing
     @ObservationIgnored
     private let stateStore:
         GitLabProjectStarStateStore
@@ -143,7 +143,7 @@ final class GitLabProjectStarModel {
         projectPathWithNamespace: String,
         initialIsStarred: Bool? = nil,
         service:
-            any GitLabProjectStarringServing,
+            any ProjectStarringServing,
         stateStore:
             GitLabProjectStarStateStore,
         isAccountCurrent:
@@ -214,7 +214,7 @@ final class GitLabProjectStarModel {
     }
 
     func loadIfNeeded(
-        project: GitLabProject
+        project: Project
     ) async {
         guard
             apiAccess.canWrite,
@@ -231,7 +231,7 @@ final class GitLabProjectStarModel {
     }
 
     func refresh(
-        project: GitLabProject
+        project: Project
     ) async {
         guard
             apiAccess.canWrite,
@@ -247,7 +247,7 @@ final class GitLabProjectStarModel {
     }
 
     func toggle(
-        project: GitLabProject
+        project: Project
     ) async -> GitLabProjectStarChange? {
         guard !isMutating else {
             return nil
@@ -320,7 +320,7 @@ final class GitLabProjectStarModel {
     }
 
     private func load(
-        project: GitLabProject,
+        project: Project,
         showsLoading: Bool
     ) async {
         let previousState = state

@@ -31,6 +31,28 @@ into a "neutral" name — the wire type stays GitLab-shaped, the adapter
 maps. Capability additions (e.g. checks/CI differences) extend the
 existing protocols rather than forking them.
 
+### Increment 1 (done): neutral `Project` for the projects vertical
+
+- `Glab/Core/Model/Project.swift` — neutral view-facing `Project`
+  struct plus `ProjectLoading` / `ProjectResolving` /
+  `ProjectStarringServing` capabilities (default methods mirror the
+  wire protocols: single-page fallbacks for the first-page and
+  event-carrying loaders).
+- `Glab/Core/Providers/GitLabProjectAdapter.swift` — field-for-field
+  `Project(GitLabProject)` and `GitLabProject(Project)` mappers;
+  `GitLabProjectLoaderAdapter` / `GitLabProjectStarringAdapter` wrap
+  the Live wire loaders.
+- `SessionProviders` now exposes `projectLoader` /
+  `projectStarringService` as the neutral capabilities; every projects-
+  vertical consumer (models, views, issue creation, search, home,
+  deep-link resolver, tests) sees only the neutral type.
+- Live wire services (`LiveGitLabProjectLoader`,
+  `GitLabProjectPage`, starring/status wire services) stay untouched;
+  the adapters map at the composition root.
+- Note: with `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, extension
+  initializers on a neutral type must be marked `nonisolated` or
+  they cannot be called from `@concurrent` adapter methods.
+
 ## Phase C: provider-neutral auth and accounts
 
 `GitLabStoredSession`/`GitLabCredential`/`GitLabHost` become provider

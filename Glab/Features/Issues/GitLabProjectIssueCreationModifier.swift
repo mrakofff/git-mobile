@@ -4,7 +4,7 @@ private struct
     GitLabProjectIssueCreationModifier:
     ViewModifier
 {
-    let project: GitLabProject?
+    let project: Project?
     let apiAccess: GitLabAPIAccess
     let isAvailable: Bool
     let service:
@@ -145,7 +145,7 @@ private struct
 
 extension View {
     func gitLabProjectIssueCreation(
-        project: GitLabProject?,
+        project: Project?,
         apiAccess: GitLabAPIAccess,
         isAvailable: Bool = true,
         service:

@@ -144,7 +144,7 @@ final class GitLabIssueCreationModel:
 
     private(set) var projectsModel:
         GitLabPaginatedResourceModel<
-            GitLabProject,
+            Project,
             Int
         >
     private(set) var labelsModel:
@@ -205,7 +205,7 @@ final class GitLabIssueCreationModel:
         draftStore:
             any GitLabIssueCreationDraftStoring,
         fixedProject:
-            GitLabProject? = nil,
+            Project? = nil,
         searchDebounce: Duration =
             .milliseconds(250),
         isAccountCurrent:
@@ -471,7 +471,7 @@ final class GitLabIssueCreationModel:
     }
 
     func selectProject(
-        _ project: GitLabProject
+        _ project: Project
     ) {
         guard !isProjectSelectionLocked else {
             return
@@ -1340,7 +1340,7 @@ final class GitLabIssueCreationModel:
             any GitLabIssueCreationServing,
         search: String?
     ) -> GitLabPaginatedResourceModel<
-        GitLabProject,
+        Project,
         Int
     > {
         GitLabPaginatedResourceModel(
@@ -1350,7 +1350,7 @@ final class GitLabIssueCreationModel:
                 ) async throws(
                     GitLabSessionClientError
                 ) -> GitLabResourcePage<
-                    GitLabProject
+                    Project
                 > in
                 try await service
                     .loadProjectsPage(
@@ -1365,7 +1365,7 @@ final class GitLabIssueCreationModel:
                     onPage:
                         @escaping @Sendable (
                             GitLabResourcePageEvent<
-                                GitLabProject
+                                Project
                             >
                         ) async -> Void
                 ) async throws(

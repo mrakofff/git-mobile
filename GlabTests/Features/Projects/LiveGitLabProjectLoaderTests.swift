@@ -14,7 +14,7 @@ struct LiveGitLabProjectLoaderTests {
             )
         )
         let client = RecordingProjectClient(
-            project: project,
+            project: GitLabProject(project),
             returnedNextPageURL: nextPageURL
         )
         let loader = LiveGitLabProjectLoader(
@@ -55,14 +55,14 @@ struct LiveGitLabProjectLoaderTests {
             await projectEvents.append($0)
         }
 
-        #expect(recent.projects == [project])
+        #expect(recent.projects == [GitLabProject(project)])
         #expect(recent.nextPageURL == nextPageURL)
-        #expect(starred.projects == [project])
-        #expect(nextPage.projects == [project])
-        #expect(resolvedProject == project)
+        #expect(starred.projects == [GitLabProject(project)])
+        #expect(nextPage.projects == [GitLabProject(project)])
+        #expect(resolvedProject == GitLabProject(project))
         #expect(
             await cachedPages.events
-                .map(\.page.items) == [[project]]
+                .map(\.page.items) == [[GitLabProject(project)]]
         )
         #expect(
             await cachedPages.events
@@ -97,7 +97,7 @@ struct LiveGitLabProjectLoaderTests {
         )
         #expect(
             await projectEvents.events
-                .map(\.value) == [project]
+                .map(\.value) == [GitLabProject(project)]
         )
         #expect(
             await projectEvents.events
@@ -250,16 +250,12 @@ private extension LiveGitLabProjectLoaderTests {
     actor ProjectResponseEventCollector {
         private(set) var events:
             [
-                GitLabAPIResponseEvent<
-                    GitLabProject
-                >
+                GitLabAPIResponseEvent<GitLabProject>
             ] = []
 
         func append(
             _ event:
-                GitLabAPIResponseEvent<
-                    GitLabProject
-                >
+                GitLabAPIResponseEvent<GitLabProject>
         ) {
             events.append(event)
         }

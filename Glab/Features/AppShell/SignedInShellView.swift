@@ -195,14 +195,14 @@ struct SignedInShellView: View {
     }
 
     private var projectLoader:
-        any GitLabProjectLoading
-            & GitLabProjectResolving
+        any ProjectLoading
+            & ProjectResolving
     {
         sessionProviders.projectLoader
     }
 
     private var projectStarringService:
-        any GitLabProjectStarringServing
+        any ProjectStarringServing
     {
         sessionProviders.projectStarringService
     }

@@ -6,12 +6,12 @@ nonisolated struct GitLabProjectRoute:
     Sendable
 {
     let pathWithNamespace: String
-    let initialProject: GitLabProject?
+    let initialProject: Project?
     let initialIsStarred: Bool?
 
     init(
         pathWithNamespace: String,
-        initialProject: GitLabProject? = nil,
+        initialProject: Project? = nil,
         initialIsStarred: Bool? = nil
     ) {
         self.pathWithNamespace =

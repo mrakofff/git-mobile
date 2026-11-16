@@ -908,7 +908,7 @@ private struct CreationModelContext {
             RecordingIssueCreationDraftStore =
                 RecordingIssueCreationDraftStore(),
         fixedProject:
-            GitLabProject? = nil,
+            Project? = nil,
         searchDebounce: Duration =
             .milliseconds(250)
     ) throws {
@@ -1006,10 +1006,10 @@ private actor RecordingIssueCreationService:
 {
     private let projectResult:
         Result<
-            GitLabProject,
+            Project,
             GitLabSessionClientError
         >
-    private let projects: [GitLabProject]
+    private let projects: [Project]
     private let labels: [GitLabProjectLabel]
     private let labelNext:
         [GitLabProjectLabel]
@@ -1043,10 +1043,10 @@ private actor RecordingIssueCreationService:
     init(
         projectResult:
             Result<
-                GitLabProject,
+                Project,
                 GitLabSessionClientError
             > = .success(makeTestProject()),
-        projects: [GitLabProject] = [
+        projects: [Project] = [
             makeTestProject(),
         ],
         labels: [GitLabProjectLabel] = [],
@@ -1078,7 +1078,7 @@ private actor RecordingIssueCreationService:
     func loadProject(
         projectID: Int
     ) throws(GitLabSessionClientError)
-        -> GitLabProject
+        -> Project
     {
         resolvedProjectIDs.append(projectID)
         return try projectResult.get()
@@ -1087,7 +1087,7 @@ private actor RecordingIssueCreationService:
     func loadProjectsPage(
         search: String?,
         after nextPageURL: URL?
-    ) -> GitLabResourcePage<GitLabProject> {
+    ) -> GitLabResourcePage<Project> {
         projectSearches.append(search)
         return GitLabResourcePage(
             items: projects,
@@ -1102,7 +1102,7 @@ private actor RecordingIssueCreationService:
         onPage:
             @escaping @Sendable (
                 GitLabResourcePageEvent<
-                    GitLabProject
+                    Project
                 >
             ) async -> Void
     ) async {

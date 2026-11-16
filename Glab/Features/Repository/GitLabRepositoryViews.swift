@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 struct GitLabRepositoryView: View {
-    let project: GitLabProject
+    let project: Project
     let loader: any GitLabRepositoryLoading
     let commitLoader: any GitLabCommitLoading
     let apiAccess: GitLabAPIAccess
@@ -14,7 +14,7 @@ struct GitLabRepositoryView: View {
         false
 
     init(
-        project: GitLabProject,
+        project: Project,
         loader: any GitLabRepositoryLoading,
         commitLoader: any GitLabCommitLoading,
         apiAccess: GitLabAPIAccess,
@@ -73,7 +73,7 @@ struct GitLabRepositoryView: View {
 private struct GitLabRepositoryDirectoryView:
     View
 {
-    let project: GitLabProject
+    let project: Project
     let ref: String
     let path: String
     let isRoot: Bool
@@ -93,7 +93,7 @@ private struct GitLabRepositoryDirectoryView:
     @State private var searchText = ""
 
     init(
-        project: GitLabProject,
+        project: Project,
         ref: String,
         path: String,
         isRoot: Bool,

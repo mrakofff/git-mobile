@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Work section
 
 struct GitLabProjectWorkSection: View {
-    let project: GitLabProject
+    let project: Project
     let overviewModel: GitLabProjectOverviewModel?
     let repositoryLoader: any GitLabRepositoryBrowsing
     let issueLoader: any GitLabIssueLoading
@@ -464,7 +464,7 @@ struct GitLabProjectComingSoonView: View {
 // MARK: - Branches list
 
 struct GitLabProjectBranchListView: View {
-    let project: GitLabProject
+    let project: Project
     let loader: any GitLabRepositoryBrowsing
     let accountID: GitLabAccountID
     let appSession: AppSession
@@ -473,7 +473,7 @@ struct GitLabProjectBranchListView: View {
         GitLabRepositoryBranchesModel
 
     init(
-        project: GitLabProject,
+        project: Project,
         loader: any GitLabRepositoryBrowsing,
         accountID: GitLabAccountID,
         appSession: AppSession
@@ -656,7 +656,7 @@ private struct GitLabProjectBranchRow: View {
 // MARK: - Tags list
 
 struct GitLabProjectTagsView: View {
-    let project: GitLabProject
+    let project: Project
     let loader: any GitLabRepositoryBrowsing
     let accountID: GitLabAccountID
     let appSession: AppSession
@@ -665,7 +665,7 @@ struct GitLabProjectTagsView: View {
         GitLabRepositoryTagsModel
 
     init(
-        project: GitLabProject,
+        project: Project,
         loader: any GitLabRepositoryBrowsing,
         accountID: GitLabAccountID,
         appSession: AppSession

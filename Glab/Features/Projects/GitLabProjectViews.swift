@@ -11,7 +11,7 @@ struct ProjectsView: View {
 
     init(
         mode: GitLabProjectListMode,
-        loader: any GitLabProjectLoading,
+        loader: any ProjectLoading,
         accountID: GitLabAccountID,
         appSession: AppSession,
         projectStarChange:
@@ -188,7 +188,7 @@ struct ProjectsView: View {
     }
 
     private func projectRow(
-        _ project: GitLabProject
+        _ project: Project
     ) -> some View {
         NavigationLink(
             value: GitLabNativeRoute.project(
@@ -210,7 +210,7 @@ struct ProjectsView: View {
     }
 
     private func initialStarState(
-        for project: GitLabProject
+        for project: Project
     ) -> Bool? {
         if mode == .starred {
             return true
@@ -265,7 +265,7 @@ struct ProjectsView: View {
 }
 
 private struct GitLabProjectRow: View {
-    let project: GitLabProject
+    let project: Project
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -437,7 +437,7 @@ private struct GitLabProjectRow: View {
 }
 
 private struct GitLabProjectAvatar: View {
-    let project: GitLabProject
+    let project: Project
 
     var body: some View {
         AsyncImage(url: project.safeAvatarURL) {

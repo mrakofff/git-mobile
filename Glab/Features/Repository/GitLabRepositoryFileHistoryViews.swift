@@ -481,7 +481,7 @@ final class GitLabCommitLogModel {
 }
 
 struct GitLabCommitLogView: View {
-    let project: GitLabProject
+    let project: Project
     let commitLoader: any GitLabCommitLoading
     let repositoryLoader: any GitLabRepositoryBrowsing
     let accountID: GitLabAccountID
@@ -490,7 +490,7 @@ struct GitLabCommitLogView: View {
     @State private var model: GitLabCommitLogModel
 
     init(
-        project: GitLabProject,
+        project: Project,
         commitLoader: any GitLabCommitLoading,
         repositoryLoader: any GitLabRepositoryBrowsing,
         accountID: GitLabAccountID,

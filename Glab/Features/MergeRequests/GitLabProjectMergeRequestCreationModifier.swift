@@ -6,7 +6,7 @@ import SwiftUI
 struct GitLabProjectMergeRequestCreationModifier:
     ViewModifier
 {
-    let project: GitLabProject
+    let project: Project
     let apiAccess: GitLabAPIAccess
     let branchLoader: any GitLabRepositoryBrowsing
     let creationService:
@@ -78,7 +78,7 @@ struct GitLabProjectMergeRequestCreationModifier:
 
 extension View {
     func gitLabProjectMergeRequestCreation(
-        project: GitLabProject,
+        project: Project,
         apiAccess: GitLabAPIAccess,
         branchLoader: any GitLabRepositoryBrowsing,
         creationService:

@@ -317,7 +317,7 @@ private struct StarModelContext {
         ],
         mutationResults: [
             Result<
-                GitLabProject,
+                Project,
                 GitLabSessionClientError
             >
         ] = [],
@@ -351,7 +351,7 @@ private struct StarModelContext {
 }
 
 private actor RecordingProjectStarringService:
-    GitLabProjectStarringServing
+    ProjectStarringServing
 {
     private var statusResults: [
         Result<
@@ -361,7 +361,7 @@ private actor RecordingProjectStarringService:
     ]
     private var mutationResults: [
         Result<
-            GitLabProject,
+            Project,
             GitLabSessionClientError
         >
     ]
@@ -379,7 +379,7 @@ private actor RecordingProjectStarringService:
         ],
         mutationResults: [
             Result<
-                GitLabProject,
+                Project,
                 GitLabSessionClientError
             >
         ]
@@ -389,7 +389,7 @@ private actor RecordingProjectStarringService:
     }
 
     func isStarred(
-        _ project: GitLabProject
+        _ project: Project
     ) async throws(GitLabSessionClientError) -> Bool {
         statusRequests.append(project.id)
         guard !statusResults.isEmpty else {
@@ -400,9 +400,9 @@ private actor RecordingProjectStarringService:
 
     func setStarred(
         _ isStarred: Bool,
-        for project: GitLabProject
+        for project: Project
     ) async throws(GitLabSessionClientError)
-        -> GitLabProject
+        -> Project
     {
         mutationRequests.append(
             ProjectStarMutationRequest(

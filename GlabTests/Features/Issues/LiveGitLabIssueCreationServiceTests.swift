@@ -55,7 +55,7 @@ struct LiveGitLabIssueCreationServiceTests {
             )
         let projectEvents =
             CreationPageEventCollector<
-                GitLabProject
+                Project
             >()
         let labelEvents =
             CreationPageEventCollector<
@@ -327,7 +327,7 @@ private nonisolated func record<Response>(
 private actor RecordingCreationClient:
     GitLabPaginatedSessionRequestSending
 {
-    let project: GitLabProject
+    let project: Project
     let label: GitLabProjectLabel
     let member: GitLabProjectMember
     let issueResult:
@@ -349,7 +349,7 @@ private actor RecordingCreationClient:
     private(set) var sendCount = 0
 
     init(
-        project: GitLabProject = makeTestProject(),
+        project: Project = makeTestProject(),
         label: GitLabProjectLabel =
             GitLabProjectLabel(
                 id: 1,
@@ -396,7 +396,7 @@ private actor RecordingCreationClient:
         } else if Response.self
             == GitLabProject.self
         {
-            value = project
+            value = GitLabProject(project)
         } else {
             throw .api(.invalidResponse)
         }
@@ -426,7 +426,7 @@ private actor RecordingCreationClient:
 
         let value: Any
         if Response.self == [GitLabProject].self {
-            value = [project]
+            value = [GitLabProject(project)]
         } else if
             Response.self
                 == [GitLabProjectLabel].self

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct GitLabProjectSummaryCard: View {
-    let project: GitLabProject
+    let project: Project
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {

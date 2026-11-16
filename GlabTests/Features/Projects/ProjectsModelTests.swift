@@ -32,14 +32,14 @@ struct ProjectsModelTests {
         let loader = StubProjectLoader(
             pageResults: [
                 .success(
-                    GitLabProjectPage(
-                        projects: [first, second],
+                    GitLabResourcePage(
+                        items: [first, second],
                         nextPageURL: nextPageURL
                     )
                 ),
                 .success(
-                    GitLabProjectPage(
-                        projects: [
+                    GitLabResourcePage(
+                        items: [
                             duplicateSecond,
                             third,
                         ],
@@ -101,8 +101,8 @@ struct ProjectsModelTests {
         let loader = StubProjectLoader(
             pageResults: [
                 .success(
-                    GitLabProjectPage(
-                        projects: [core, app],
+                    GitLabResourcePage(
+                        items: [core, app],
                         nextPageURL: nil
                     )
                 ),
@@ -136,8 +136,8 @@ struct ProjectsModelTests {
         let loader = StubProjectLoader(
             pageResults: [
                 .success(
-                    GitLabProjectPage(
-                        projects: [project],
+                    GitLabResourcePage(
+                        items: [project],
                         nextPageURL: nil
                     )
                 ),
@@ -199,16 +199,19 @@ struct ProjectsModelTests {
     }
 }
 
-private actor StubProjectLoader: GitLabProjectLoading {
+private actor StubProjectLoader: ProjectLoading {
     private var pageResults: [
-        Result<GitLabProjectPage, GitLabSessionClientError>
+        Result<GitLabResourcePage<Project>, GitLabSessionClientError>
     ]
     private(set) var pageModes: [GitLabProjectListMode] = []
     private(set) var pageRequestURLs: [URL?] = []
 
     init(
         pageResults: [
-            Result<GitLabProjectPage, GitLabSessionClientError>
+            Result<
+                GitLabResourcePage<Project>,
+                GitLabSessionClientError
+            >
         ]
     ) {
         self.pageResults = pageResults
@@ -218,7 +221,7 @@ private actor StubProjectLoader: GitLabProjectLoading {
         for mode: GitLabProjectListMode,
         after nextPageURL: URL?
     ) async throws(GitLabSessionClientError)
-        -> GitLabProjectPage
+        -> GitLabResourcePage<Project>
     {
         pageModes.append(mode)
         pageRequestURLs.append(nextPageURL)
@@ -229,4 +232,3 @@ private actor StubProjectLoader: GitLabProjectLoading {
         return try pageResults.removeFirst().get()
     }
 }
-
