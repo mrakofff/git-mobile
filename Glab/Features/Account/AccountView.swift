@@ -12,6 +12,8 @@ struct AccountView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(GitLabTodoNotificationManager.self)
     private var todoNotificationManager
+    @Environment(GlabAppearanceStore.self)
+    private var appearanceStore
     @State private var showsAddAccount = false
     @State private var pendingRemoval:
         GitLabAccountSummary?
@@ -40,6 +42,7 @@ struct AccountView: View {
                 accountsSection
                 notificationsSection
                 accountSection
+                appearanceSection
                 privacySection
                 removeCurrentAccountSection
 
@@ -391,6 +394,25 @@ struct AccountView: View {
                     )
                 )
                 .listRowBackground(Color.clear)
+        }
+    }
+
+    private var appearanceSection: some View {
+        Section("Appearance") {
+            Picker(
+                "Appearance",
+                selection: Binding(
+                    get: { appearanceStore.appearance },
+                    set: { appearanceStore.setAppearance($0) }
+                )
+            ) {
+                ForEach(GlabAppearance.allCases, id: \.self) {
+                    Text($0.title).tag($0)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .accessibilityIdentifier("account.appearancePicker")
         }
     }
 

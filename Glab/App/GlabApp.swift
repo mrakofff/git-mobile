@@ -36,6 +36,7 @@ struct GlabApp: App {
         GitLabTodoNotificationManager()
     @State private var todoNotificationRouteModel:
         GitLabTodoNotificationRouteModel
+    @State private var appearanceStore = GlabAppearanceStore()
     private let todoNotificationDelegate:
         GitLabTodoNotificationDelegate
 
@@ -60,6 +61,10 @@ struct GlabApp: App {
         WindowGroup {
             rootContent
                 .glabAppTheme()
+                .environment(appearanceStore)
+                .preferredColorScheme(
+                    appearanceStore.appearance.colorScheme
+                )
                 .environment(appSession)
                 .environment(
                     todoNotificationManager
