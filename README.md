@@ -24,13 +24,13 @@ endorsed by, sponsored by, or approved by GitLab Inc.
 
 ## Build locally
 
-Open `Glab.xcodeproj`, select the `Glab` scheme and an iPhone Simulator, then
+Open `GitMobile.xcodeproj`, select the `GitMobile` scheme and an iPhone Simulator, then
 run the app.
 
 ```sh
 xcodebuild \
-  -project Glab.xcodeproj \
-  -scheme Glab \
+  -project GitMobile.xcodeproj \
+  -scheme GitMobile \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
   build
 ```

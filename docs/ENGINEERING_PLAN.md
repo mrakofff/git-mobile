@@ -61,7 +61,7 @@ GlabApp / composition root
                   |
                   +--> Core protocols and domain values
 
-GlabTests --> Features + Core through fakes/stubbed transport
+GitMobileTests --> Features + Core through fakes/stubbed transport
 ```
 
 Feature code must not depend directly on a singleton network client, Keychain,
@@ -72,8 +72,8 @@ or `UIApplication`.
 Start with one application target and one unit-test target:
 
 ```text
-Glab.xcodeproj
-Glab/
+GitMobile.xcodeproj
+GitMobile/
   App/
   Core/
     API/
@@ -87,7 +87,7 @@ Glab/
     Issues/
     MergeRequests/
     Projects/
-GlabTests/
+GitMobileTests/
   Core/
   Features/
 docs/
@@ -149,13 +149,13 @@ Run:
 
 ```sh
 xcodebuild build \
-  -project Glab.xcodeproj \
-  -scheme Glab \
+  -project GitMobile.xcodeproj \
+  -scheme GitMobile \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5'
 
 xcodebuild test \
-  -project Glab.xcodeproj \
-  -scheme Glab \
+  -project GitMobile.xcodeproj \
+  -scheme GitMobile \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5'
 ```
 

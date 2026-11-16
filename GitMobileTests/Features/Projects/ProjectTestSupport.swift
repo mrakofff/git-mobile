@@ -1,0 +1,55 @@
+import Foundation
+@testable import GitMobile
+
+nonisolated func makeTestProject(
+    id: Int = 42,
+    name: String = "Git Mobile",
+    nameWithNamespace: String = "Mobile / Git Mobile",
+    pathWithNamespace: String = "mobile/glab-ios",
+    webURL: URL? = URL(
+        string: "https://gitlab.example.com/mobile/glab-ios"
+    ),
+    readmeURL: URL? = URL(
+        string:
+            "https://gitlab.example.com/mobile/glab-ios/-/blob/main/README.md"
+    ),
+    avatarURL: URL? = nil,
+    starCount: Int = 17,
+    lastActivityAt: Date = Date(
+        timeIntervalSince1970: 1_785_139_200
+    ),
+    defaultBranch: String? = "main",
+    visibility: ProjectVisibility = .privateAccess,
+    namespace: ProjectNamespace? = ProjectNamespace(
+        id: 7,
+        name: "Mobile",
+        path: "mobile",
+        kind: "group",
+        fullPath: "mobile"
+    ),
+    issuesAccessLevel:
+        ProjectFeatureAccessLevel? =
+            .enabled,
+    mergeRequestsAccessLevel:
+        ProjectFeatureAccessLevel? =
+            .enabled
+) -> Project {
+    Project(
+        id: id,
+        name: name,
+        nameWithNamespace: nameWithNamespace,
+        pathWithNamespace: pathWithNamespace,
+        webURL: webURL,
+        readmeURL: readmeURL,
+        avatarURL: avatarURL,
+        starCount: starCount,
+        lastActivityAt: lastActivityAt,
+        defaultBranch: defaultBranch,
+        visibility: visibility,
+        namespace: namespace,
+        issuesAccessLevel:
+            issuesAccessLevel,
+        mergeRequestsAccessLevel:
+            mergeRequestsAccessLevel
+    )
+}

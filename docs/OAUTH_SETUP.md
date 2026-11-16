@@ -29,7 +29,7 @@ Todos. GitLab's `read_api` scope cannot perform that write operation.
 ## GitLab.com
 
 Git Mobile's public GitLab.com Application ID is committed as the
-`GLAB_GITLAB_COM_OAUTH_APPLICATION_ID` user-defined build setting for both
+`GITLAB_COM_OAUTH_APPLICATION_ID` user-defined build setting for both
 Debug and Release. It identifies the registered public/native application; it
 is not a credential. Do not add the corresponding client secret to the project
 or app bundle.
@@ -38,9 +38,9 @@ Developers can temporarily override the Application ID for a local build:
 
 ```sh
 xcodebuild \
-  -project Glab.xcodeproj \
-  -scheme Glab \
-  GLAB_GITLAB_COM_OAUTH_APPLICATION_ID=<application-id>
+  -project GitMobile.xcodeproj \
+  -scheme GitMobile \
+  GITLAB_COM_OAUTH_APPLICATION_ID=<application-id>
 ```
 
 The value is expanded into the app's Info.plist at build time. An Xcode scheme

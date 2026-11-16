@@ -8,10 +8,10 @@ follows in phases, one release each.
 
 ## Phase A (done): provider seam at the composition root
 
-- `Glab/Core/Providers/GitProvider.swift` defines `ProviderManifest`,
+- `GitMobile/Core/Providers/GitProvider.swift` defines `ProviderManifest`,
   `SessionProviders` (the session-scoped set of existing loading /
   serving / rendering protocols) and the `GitProvider` protocol.
-- `Glab/Core/Providers/GitLabProvider.swift` owns the whole assembly
+- `GitMobile/Core/Providers/GitLabProvider.swift` owns the whole assembly
   (session client, Live loaders, renderers) that used to be
   hand-rolled in `SignedInShellView.init`.
 - A future provider implements `GitProvider` and the composition root
@@ -33,12 +33,12 @@ existing protocols rather than forking them.
 
 ### Increment 1 (done): neutral `Project` for the projects vertical
 
-- `Glab/Core/Model/Project.swift` — neutral view-facing `Project`
+- `GitMobile/Core/Model/Project.swift` — neutral view-facing `Project`
   struct plus `ProjectLoading` / `ProjectResolving` /
   `ProjectStarringServing` capabilities (default methods mirror the
   wire protocols: single-page fallbacks for the first-page and
   event-carrying loaders).
-- `Glab/Core/Providers/GitLabProjectAdapter.swift` — field-for-field
+- `GitMobile/Core/Providers/GitLabProjectAdapter.swift` — field-for-field
   `Project(GitLabProject)` and `GitLabProject(Project)` mappers;
   `GitLabProjectLoaderAdapter` / `GitLabProjectStarringAdapter` wrap
   the Live wire loaders.
@@ -57,12 +57,12 @@ existing protocols rather than forking them.
 
 The repo now mirrors the provider seam on disk:
 
-- `Glab/Providers/GitLab/` holds the whole GitLab wire layer — `API/`,
+- `GitMobile/Providers/GitLab/` holds the whole GitLab wire layer — `API/`,
   `Authentication/`, `Session/`, `Cache/` (response caches + avatar
   loader), the `GitLabProvider` assembly and `GitLabProjectAdapter` —
   moved from `Core/` with file names intact (names tell the truth
-  inside a GitLab folder). `GlabTests` mirrors the layout.
-- `Glab/Core/` keeps only neutral layers: `Model` (`Project.swift`,
+  inside a GitLab folder). `GitMobileTests` mirrors the layout.
+- `GitMobile/Core/` keeps only neutral layers: `Model` (`Project.swift`,
   `ProjectTaxonomy.swift`), `DesignSystem`, `Markdown`, `Syntax`,
   and `Providers/GitProvider.swift`.
 - Type renames for already-neutral content: `ProjectVisibility` /

@@ -5,7 +5,7 @@ set -euo pipefail
 script_directory="${0:A:h}"
 repository_root="${script_directory:h}"
 manifest_path="${repository_root}/Configuration/GitLabIcons.json"
-asset_catalog="${repository_root}/Glab/Resources/Assets.xcassets"
+asset_catalog="${repository_root}/GitMobile/Resources/Assets.xcassets"
 
 for command_name in curl jq; do
     if ! command -v "${command_name}" >/dev/null 2>&1; then

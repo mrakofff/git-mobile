@@ -910,7 +910,7 @@ Completed July 29, 2026:
   management suites pass.
 - The complete serialized iPhone 17 Pro Simulator suite passes with 939
   logical tests, 1,231 executions, zero failures, and zero skips. Result:
-  `.deriveddata/Glab/Logs/Test/Test-Glab-2026.07.29_05-17-32--0400.xcresult`.
+  `.deriveddata/GitMobile/Logs/Test/Test-Glab-2026.07.29_05-17-32--0400.xcresult`.
 - Debug and Release Simulator builds pass using only
   `.deriveddata/Glab`; Release static analysis reports no issue.
 - Deterministic Simulator flows pass for basic and detailed approvals,

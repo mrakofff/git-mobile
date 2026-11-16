@@ -908,7 +908,7 @@ additional material issues:
 - Read-only live verification navigated metadata and member APIs only. No live
   mutation, issue creation, state transition, label creation, assignment,
   review request, human mention, notification, or pipeline action was sent.
-- `Configuration/Glab-Info.plist`, the source privacy manifest, and both
+- `Configuration/GitMobile-Info.plist`, the source privacy manifest, and both
   bundled Release copies passed `plutil` validation. The privacy manifest is
   present in the Release app.
 - Configured token values are absent from tracked files and the Release

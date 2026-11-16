@@ -753,7 +753,7 @@ Date: 2026-07-28
 - The normally signed serialized suite passed on iOS 26.5 using the iPhone 17
   Pro Simulator: 695 tests, 695 passed, 0 failed, and 0 skipped. The recorded
   result is
-  `.deriveddata/Glab/Logs/Test/Test-Glab-2026.07.28_17-11-28--0400.xcresult`.
+  `.deriveddata/GitMobile/Logs/Test/Test-Glab-2026.07.28_17-11-28--0400.xcresult`.
 - The final Debug Simulator performance run recorded approximately 0.696 ms
   small parse, 25.077 ms medium parse, 204.150 ms large parse, and 0.033 ms
   warm-cache p95. Task work recorded approximately 0.037 ms small indexing,

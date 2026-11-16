@@ -414,7 +414,7 @@ were not used.
 - Dark appearance, light appearance, Increase Contrast, default text, and
   accessibility-extra-large text were inspected in the Simulator. The compact
   action retained its 44-point target and did not overlap readiness content.
-- The complete `GlabTests` matrix ran once. P3-12 passed in that run. Eight
+- The complete `GitMobileTests` matrix ran once. P3-12 passed in that run. Eight
   unrelated timing-sensitive tests reported failures while all performance
   suites and the rest of the app's tests competed concurrently for the same
   Simulator process. Only those failed tests were rerun, individually and
@@ -423,7 +423,7 @@ were not used.
   aggregate-run limitation and a passing result for every test in the matrix
   without repeating the complete suite.
 - A Release Simulator build and Xcode static analysis completed successfully.
-- `Configuration/Glab-Info.plist` and `Glab/PrivacyInfo.xcprivacy` passed
+- `Configuration/GitMobile-Info.plist` and `GitMobile/PrivacyInfo.xcprivacy` passed
   `plutil` validation.
 - `git diff --check` passed. Credential scans found no embedded GitLab token
   values; tracked documentation contains environment-variable names only.

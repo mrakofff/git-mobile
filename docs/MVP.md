@@ -105,7 +105,7 @@ Acceptance:
 
 Deliver:
 
-- Create the `Glab` SwiftUI iOS app and `GlabTests` unit-test target.
+- Create the `GitMobile` SwiftUI iOS app and `GitMobileTests` unit-test target.
 - Target iOS 26 or newer so the UI can use native Liquid Glass APIs without a
   compatibility implementation.
 - Add a minimal dependency-free app entry point and testable folder structure.
