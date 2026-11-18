@@ -393,8 +393,6 @@ struct GitLabLogoMark: View {
                 width: 26,
                 height: 26
             )
-            .scaleEffect(2.5)
-            .clipped()
             .accessibilityHidden(true)
     }
 }

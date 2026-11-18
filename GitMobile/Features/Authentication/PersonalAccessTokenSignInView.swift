@@ -6,6 +6,7 @@ struct PersonalAccessTokenSignInScene: View {
 
     init(
         appSession: AppSession,
+        provider: PatSignInProvider = .gitlab,
         showsCancelButton: Bool = false
     ) {
         let authenticator = GitLabPersonalAccessTokenAuthenticator(
@@ -15,7 +16,8 @@ struct PersonalAccessTokenSignInScene: View {
         _model = State(
             initialValue: PersonalAccessTokenSignInModel(
                 authenticator: authenticator,
-                appSession: appSession
+                appSession: appSession,
+                provider: provider
             )
         )
     }
@@ -45,9 +47,8 @@ struct PersonalAccessTokenSignInView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 18) {
                     introduction
-                    providerCard
                     if model.provider == .gitlab {
                         instanceCard
                     }
@@ -85,52 +86,55 @@ struct PersonalAccessTokenSignInView: View {
     }
 
     private var introduction: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: "chevron.left.forwardslash.chevron.right")
-                .font(.system(size: 34, weight: .semibold))
-                .foregroundStyle(Color.glabBrandWarm)
+        HStack(alignment: .top, spacing: 14) {
+            providerLogo
                 .accessibilityHidden(true)
 
-            Text("Connect your account")
-                .font(.glabTitle2.bold())
+            VStack(alignment: .leading, spacing: 6) {
+                Text(
+                    model.provider == .github
+                        ? "Connect your GitHub account"
+                        : "Connect your GitLab account"
+                )
+                .font(.glabTitle3.bold())
 
-            Text(
-                "Use a personal access token when web sign-in is unavailable "
-                    + "or your GitLab administrator has not registered \(GitLabAppBranding.appName)."
-            )
-            .font(.glabBody)
-            .foregroundStyle(.secondary)
-            .fixedSize(
-                horizontal: false,
-                vertical: true
-            )
+                Text(introductionCopy)
+                    .font(.glabSubheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(
+                        horizontal: false,
+                        vertical: true
+                    )
+            }
         }
     }
 
-    private var providerCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Label("Provider", systemImage: "person.crop.circle")
-                .font(.glabHeadline)
-
-            // SPIKE: the GitHub option exercises the read-only spike
-            // horizon (repos, files, commits); every other capability
-            // surfaces "unavailable" stubs for now.
-            Picker("Provider", selection: $model.provider) {
-                Text("GitLab").tag(PatSignInProvider.gitlab)
-                Text("GitHub").tag(PatSignInProvider.github)
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("signIn.providerPicker")
-
+    private var providerLogo: some View {
+        Group {
             if model.provider == .github {
-                Text(
-                    "Read-only preview: browse repositories, files, and commits."
-                )
-                .font(.glabFootnote)
-                .foregroundStyle(.secondary)
+                Image("GitHubMark")
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                Image("GitLabLogo")
+                    .resizable()
+                    .scaledToFit()
             }
         }
-        .signInCard()
+        .frame(width: 40, height: 40)
+        .clipShape(.rect(cornerRadius: 10))
+    }
+
+    private var introductionCopy: String {
+        // SPIKE: the GitHub option exercises the read-only spike
+        // horizon (repos, files, commits); every other capability
+        // surfaces "unavailable" stubs for now.
+        if model.provider == .github {
+            "Read-only preview: browse repositories, files, and commits."
+        } else {
+            "Use a personal access token when web sign-in is unavailable "
+                + "or your GitLab administrator has not registered \(GitLabAppBranding.appName)."
+        }
     }
 
     private var instanceCard: some View {

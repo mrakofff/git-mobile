@@ -125,11 +125,13 @@ final class PersonalAccessTokenSignInModel {
             GitHubPersonalAccessTokenAuthenticator(
                 transport: URLSessionGitLabHTTPTransport()
             ),
-        appSession: AppSession
+        appSession: AppSession,
+        provider: PatSignInProvider = .gitlab
     ) {
         self.authenticator = authenticator
         self.gitHubAuthenticator = gitHubAuthenticator
         self.appSession = appSession
+        self.provider = provider
     }
 
     func signIn() async {

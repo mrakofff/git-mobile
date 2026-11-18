@@ -380,3 +380,10 @@ research above with what the construction itself surfaced.
 - 2026-11-16: commit diff ships in the spike (files[].patch) even
   though not in the original v1 scope — it fell out of the commit
   adapter for free.
+- 2026-11-17: sign-in landing redesigned (user decision): provider
+  pills with logos (GitLab / GitHub) + a collapsed "Other ways to sign
+  in" disclosure for self-managed/PAT. GitHub carries no web sign-in
+  yet — its pill opens the PAT sheet with GitHub preselected
+  (`PersonalAccessTokenSignInScene(provider:)`); the in-sheet provider
+  segment is gone, the sheet is provider-scoped. Real GitHub OAuth is
+  filed as LSD-772 and the pill will switch to it when that lands.
