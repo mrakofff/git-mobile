@@ -10,6 +10,10 @@
 #
 # Requires a newer Ruby than the macOS system one (brew install ruby).
 
+# Opt out of fastlane's anonymous analytics: no network posts and no
+# ~/.fastlane writes — runs must only create files inside the repo.
+opt_out_usage
+
 default_platform(:ios)
 
 # Lane actions resolve paths from fastlane/, not the repo root — keep
@@ -17,6 +21,11 @@ default_platform(:ios)
 PROJECT_ROOT = File.expand_path("..", __dir__)
 PROJECT_PATH = File.join(PROJECT_ROOT, "GitMobile.xcodeproj")
 INFO_PLIST_PATH = File.join(PROJECT_ROOT, "Configuration", "GitMobile-Info.plist")
+
+# Keep everything a run creates inside the repo: spaceship (the ASC
+# client) would otherwise store session cookies in ~/.fastlane. The
+# directory is gitignored and provisioned lazily by spaceship itself.
+ENV["SPACESHIP_COOKIE_PATH"] = File.join(PROJECT_ROOT, "fastlane", "local")
 
 platform :ios do
   # Bumps both version numbers directly in project.pbxproj.
@@ -82,7 +91,11 @@ platform :ios do
   desc "Upload a TestFlight build"
   lane :beta do |options|
     UI.user_error!("Provide api_key_path: fastlane/asc_key.json") unless options[:api_key_path]
-    build_app(scheme: "GitMobile")
+    build_app(
+      scheme: "GitMobile",
+      derived_data_path: File.join(PROJECT_ROOT, ".deriveddata"),
+      output_directory: File.join(PROJECT_ROOT, "build")
+    )
     upload_to_testflight(
       api_key_path: options[:api_key_path],
       changelog: read_release_notes(get_version_number(target: "GitMobile")).lines.first.to_s.strip

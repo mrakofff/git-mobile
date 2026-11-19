@@ -1,2 +1,4 @@
 Gemfile.lock
 report.xml
+local/
+asc_key.json
