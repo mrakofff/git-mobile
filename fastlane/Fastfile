@@ -21,11 +21,9 @@ INFO_PLIST_PATH = File.join(PROJECT_ROOT, "Configuration", "GitMobile-Info.plist
 platform :ios do
   # Bumps both version numbers directly in project.pbxproj.
   # `fastlane bump` without arguments bumps the build number only.
-  # MARKETING_VERSION is edited through the xcodeproj gem: agvtool
-  # cannot read the version while Info.plist holds $(MARKETING_VERSION)
-  # placeholders. agvtool still handles CURRENT_PROJECT_VERSION; it
-  # also rewrites literal versions across Info.plist files it finds,
-  # so the placeholders are restored afterwards.
+  # increment_version_number rewrites the $(MARKETING_VERSION)
+  # placeholder in Info.plist with a literal, so the placeholder is
+  # restored afterwards.
   desc "Bump version numbers in the Xcode project"
   lane :bump do |options|
     bump_type = options[:type] # nil = build number only
@@ -33,31 +31,17 @@ platform :ios do
     increment_build_number(xcodeproj: PROJECT_PATH)
 
     if bump_type
-      require "xcodeproj"
-      project = Xcodeproj::Project.open(PROJECT_PATH)
-      version = major_minor_patch(project)
-      case bump_type
-      when "major"
-        version = [version[0] + 1, 0, 0]
-      when "minor"
-        version = [version[0], version[1] + 1, 0]
-      when "patch"
-        version = [version[0], version[1], version[2] + 1]
-      else
+      valid_types = %w[major minor patch]
+      unless valid_types.include?(bump_type)
         UI.user_error!("Unknown bump type: #{bump_type} (use major, minor or patch)")
       end
-      new_version = version.join(".")
-      project.targets.each do |target|
-        %w[Debug Release].each do |config_name|
-          target.build_configurations.each do |config|
-            config.build_settings["MARKETING_VERSION"] = new_version
-          end
-        end
-      end
-      project.save
-      restore_plist_placeholders
+      increment_version_number(
+        xcodeproj: PROJECT_PATH,
+        bump_type: bump_type
+      )
     end
 
+    restore_plist_placeholders
     version = get_version_number(target: "GitMobile")
     build = get_build_number
     UI.success("Version: #{version} (build #{build})")
@@ -103,16 +87,6 @@ platform :ios do
       api_key_path: options[:api_key_path],
       changelog: read_release_notes(get_version_number(target: "GitMobile")).lines.first.to_s.strip
     )
-  end
-
-  def major_minor_patch(project)
-    version = project.targets
-      .flat_map(&:build_configurations)
-      .map { |config| config.build_settings["MARKETING_VERSION"] }
-      .compact
-      .first
-    UI.user_error!("MARKETING_VERSION not set in the project") unless version
-    version.split(".").map(&:to_i)
   end
 
   def restore_plist_placeholders
