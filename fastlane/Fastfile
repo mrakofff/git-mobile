@@ -1,0 +1,132 @@
+# fastlane/Fastfile — release and versioning lanes.
+#
+# Versioning model (iOS standard):
+#   MARKETING_VERSION        CFBundleShortVersionString (SemVer, App Store)
+#   CURRENT_PROJECT_VERSION  CFBundleVersion (monotonic build number)
+#
+# Run through bundler so the toolchain stays pinned:
+#   bundle exec fastlane bump patch|minor|major
+#   bundle exec fastlane release_copy   (bump + version bump commit)
+#
+# Requires a newer Ruby than the macOS system one (brew install ruby).
+
+default_platform(:ios)
+
+# Lane actions resolve paths from fastlane/, not the repo root — keep
+# every path anchored here.
+PROJECT_ROOT = File.expand_path("..", __dir__)
+PROJECT_PATH = File.join(PROJECT_ROOT, "GitMobile.xcodeproj")
+INFO_PLIST_PATH = File.join(PROJECT_ROOT, "Configuration", "GitMobile-Info.plist")
+
+platform :ios do
+  # Bumps both version numbers directly in project.pbxproj.
+  # `fastlane bump` without arguments bumps the build number only.
+  # MARKETING_VERSION is edited through the xcodeproj gem: agvtool
+  # cannot read the version while Info.plist holds $(MARKETING_VERSION)
+  # placeholders. agvtool still handles CURRENT_PROJECT_VERSION; it
+  # also rewrites literal versions across Info.plist files it finds,
+  # so the placeholders are restored afterwards.
+  desc "Bump version numbers in the Xcode project"
+  lane :bump do |options|
+    bump_type = options[:type] # nil = build number only
+
+    increment_build_number(xcodeproj: PROJECT_PATH)
+
+    if bump_type
+      require "xcodeproj"
+      project = Xcodeproj::Project.open(PROJECT_PATH)
+      version = major_minor_patch(project)
+      case bump_type
+      when "major"
+        version = [version[0] + 1, 0, 0]
+      when "minor"
+        version = [version[0], version[1] + 1, 0]
+      when "patch"
+        version = [version[0], version[1], version[2] + 1]
+      else
+        UI.user_error!("Unknown bump type: #{bump_type} (use major, minor or patch)")
+      end
+      new_version = version.join(".")
+      project.targets.each do |target|
+        %w[Debug Release].each do |config_name|
+          target.build_configurations.each do |config|
+            config.build_settings["MARKETING_VERSION"] = new_version
+          end
+        end
+      end
+      project.save
+      restore_plist_placeholders
+    end
+
+    version = get_version_number(target: "GitMobile")
+    build = get_build_number
+    UI.success("Version: #{version} (build #{build})")
+  end
+
+  # Version-bump commit: bumps the numbers and records the release in
+  # CHANGELOG.md, leaving the commit for you to review before it lands.
+  # Notes come from fastlane/release_notes/<version>.md (optional).
+  desc "Bump version numbers and prepare the release commit"
+  lane :release_copy do |options|
+    bump_type = options[:type] || "patch"
+    bump(type: bump_type)
+
+    version = get_version_number(target: "GitMobile")
+    build = get_build_number
+
+    changelog_path = File.join(PROJECT_ROOT, "CHANGELOG.md")
+    header = File.exist?(changelog_path) ? "" : "# Changelog\n\n"
+    entry =(
+      "## #{version} (#{Date.today.iso8601})\n\n" \
+      "Build #{build}\n\n" +
+      read_release_notes(version) +
+      "\n"
+    )
+    File.write(changelog_path, header + entry)
+
+    Dir.chdir(PROJECT_ROOT) do
+      sh("git add GitMobile.xcodeproj/project.pbxproj CHANGELOG.md")
+      sh("git commit -m 'chore: release #{version} (build #{build})'")
+    end
+    UI.success("Committed release #{version} (build #{build}) — review and push manually.")
+  end
+
+  # App Store upload lane, ready for when the subscription ships:
+  #   bundle exec fastlane beta         → TestFlight
+  #   bundle exec fastlane release      → App Store review submission
+  # Needs ASC API key in fastlane/asc_key.json (never commit it).
+  desc "Upload a TestFlight build"
+  lane :beta do |options|
+    UI.user_error!("Provide api_key_path: fastlane/asc_key.json") unless options[:api_key_path]
+    build_app(scheme: "GitMobile")
+    upload_to_testflight(
+      api_key_path: options[:api_key_path],
+      changelog: read_release_notes(get_version_number(target: "GitMobile")).lines.first.to_s.strip
+    )
+  end
+
+  def major_minor_patch(project)
+    version = project.targets
+      .flat_map(&:build_configurations)
+      .map { |config| config.build_settings["MARKETING_VERSION"] }
+      .compact
+      .first
+    UI.user_error!("MARKETING_VERSION not set in the project") unless version
+    version.split(".").map(&:to_i)
+  end
+
+  def restore_plist_placeholders
+    text = File.read(INFO_PLIST_PATH)
+    restored = text
+      .gsub(%r{<key>CFBundleShortVersionString</key>\s*<string>[^<]*</string>},
+            "<key>CFBundleShortVersionString</key>\n\t<string>$(MARKETING_VERSION)</string>")
+      .gsub(%r{<key>CFBundleVersion</key>\s*<string>[^<]*</string>},
+            "<key>CFBundleVersion</key>\n\t<string>$(CURRENT_PROJECT_VERSION)</string>")
+    File.write(INFO_PLIST_PATH, restored) if restored != text
+  end
+
+  def read_release_notes(version)
+    notes_path = File.join(PROJECT_ROOT, "fastlane", "release_notes", "#{version}.md")
+    File.exist?(notes_path) ? File.read(notes_path).strip : "Bug fixes and improvements."
+  end
+end

@@ -37,3 +37,7 @@
 
 - User-visible строки («GitLab could not find…», «Open in GitLab», «Your GitLab session…») часто попадают в файлы с `GitLab`-именованием, но принимают и сессии других провайдеров (github). Правило: строка НЕ упомянает «GitLab», если она показывается через общий error-pipe (GitLabAPIError/AppSession/GeneralAlerts). Провайдер-специфичные строки — только рядом с GitLab-only фичами (MR approval rules, pipelines).
 - Тесты матчатся на точные user-visible строки (GitLabMergeRequestApprovalManagementModelTests:545) — при смене copy сначала `grep -rn "<old copy>" GitMobileTests`.
+
+## Fastlane против $(...)-плейсхолдеров
+- `agvtool`/`increment_version_number` не могут прочитать версию, когда Info.plist держит `$(MARKETING_VERSION)` — бамп молча не применяется и fastlane рапортует success. SemVer-бамп делать через `xcodeproj` gem (`build_settings["MARKETING_VERSION"] = ...`), `increment_build_number` работает, плейсхолдеры после agvtool восстанавливать.
+- Все пути в Fastfile резолвятся от `fastlane/`, не от корня репо — якорить через `File.expand_path("..", __dir__)`; `git add` с относительными путями молча ничего не добавляет из-под `fastlane/`.
