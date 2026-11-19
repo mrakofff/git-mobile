@@ -41,3 +41,4 @@
 ## Fastlane против $(...)-плейсхолдеров
 - Info.plist с `$(MARKETING_VERSION)`-плейсхолдером: `increment_version_number` требует абсолютный `xcodeproj:`-путь (относительный от `fastlane/` падает в agvtool-фолбэк и молча не бампает при success), а agvtool-действия перезаписывают плейсхолдеры литералами — после каждого bump восстанавливать.
 - Все пути в Fastfile резолвятся от `fastlane/`, не от корня репо — якорить через `File.expand_path("..", __dir__)`; `git add` с относительными путями молча ничего не добавляет из-под `fastlane/`.
+- Fastlane по умолчанию пишет вне репо: аналитика → `~/.fastlane/.did_show_opt_info` (`opt_out_usage` в шапке Fastfile), spaceship-куки ASC → `~/.fastlane/spaceship` (`SPACESHIP_COOKIE_PATH` на репо-каталог), `build_app` → `~/Library/Developer/Xcode/DerivedData` (`derived_data_path`). Внутри репо всегда `fastlane/report.xml`.
