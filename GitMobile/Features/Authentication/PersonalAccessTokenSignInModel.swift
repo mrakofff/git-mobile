@@ -46,11 +46,6 @@ final class PersonalAccessTokenSignInModel {
             }
         }
     }
-    var usesCustomInstance = false {
-        didSet {
-            clearFailureWhenChanged(from: oldValue, to: usesCustomInstance)
-        }
-    }
     var customInstanceURL = "" {
         didSet {
             clearFailureWhenChanged(from: oldValue, to: customInstanceURL)
@@ -65,6 +60,14 @@ final class PersonalAccessTokenSignInModel {
     private(set) var isSubmitting = false
     private(set) var failure: PersonalAccessTokenSignInFailure?
 
+    /// Blank instance URL means the cloud; a filled host selects a
+    /// self-managed instance.
+    var isGitLabDotCom: Bool {
+        customInstanceURL.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        ).isEmpty
+    }
+
     var canSubmit: Bool {
         guard !isSubmitting else {
             return false
@@ -73,17 +76,17 @@ final class PersonalAccessTokenSignInModel {
         let hasToken = !token.trimmingCharacters(
             in: .whitespacesAndNewlines
         ).isEmpty
-        let hasInstance = provider == .github
-            || !usesCustomInstance
-            || !customInstanceURL.trimmingCharacters(
-                in: .whitespacesAndNewlines
-            ).isEmpty
 
-        return hasToken && hasInstance
+        return hasToken
     }
 
     var instanceURL: String {
-        usesCustomInstance ? customInstanceURL : Self.gitLabDotComURL
+        isGitLabDotCom ? Self.gitLabDotComURL : customInstanceURL
+    }
+
+    var hostDisplayURL: String {
+        (try? GitLabHost(instanceURL))?.siteURL.absoluteString
+            ?? Self.gitLabDotComURL
     }
 
     var personalAccessTokenSetupURL: URL? {

@@ -86,7 +86,7 @@ struct GitLabIssueCreationView: View {
                 ) {
                     if focusedField == .description {
                         Spacer()
-                        GitLabKeyboardDismissButton {
+                        KeyboardDismissButton {
                             focusedField = nil
                         }
                     }
@@ -194,7 +194,7 @@ struct GitLabIssueCreationView: View {
                     ? "square.stack"
                     : "square.stack.fill"
             )
-            .foregroundStyle(Color.glabAccent)
+            .foregroundStyle(Color.accentColor)
             .frame(width: 24)
 
             VStack(
@@ -214,7 +214,7 @@ struct GitLabIssueCreationView: View {
                         .pathWithNamespace
                 {
                     Text(path)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(
                             .secondary
                         )
@@ -594,7 +594,7 @@ struct GitLabIssueCreationView: View {
                     systemImage: "lock"
                 )
             }
-            .tint(Color.glabAccent)
+            .tint(Color.accentColor)
             .accessibilityHint(
                 "Limits visibility according to GitLab project permissions."
             )
@@ -610,7 +610,7 @@ struct GitLabIssueCreationView: View {
                     systemImage: "calendar"
                 )
             }
-            .tint(Color.glabAccent)
+            .tint(Color.accentColor)
             .accessibilityIdentifier(
                 "issueCreation.dueDateToggle"
             )
@@ -636,7 +636,7 @@ struct GitLabIssueCreationView: View {
     ) -> some View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
-                .foregroundStyle(Color.glabAccent)
+                .foregroundStyle(Color.accentColor)
                 .frame(width: 24)
             Text(title)
             Spacer()
@@ -685,8 +685,8 @@ struct GitLabIssueCreationView: View {
                 "Read-only — Create disabled",
                 systemImage: "eye.fill"
             )
-            .font(.glabCallout)
-            .foregroundStyle(Color.glabAccent)
+            .font(.appCallout)
+            .foregroundStyle(Color.accentColor)
             .accessibilityLabel(
                 "Read-only account. You can compose and keep a local draft, but Create is disabled."
             )
@@ -754,9 +754,9 @@ struct GitLabIssueCreationView: View {
                 spacing: 3
             ) {
                 Text(title)
-                    .font(.glabCallout.weight(.semibold))
+                    .font(.appCallout.weight(.semibold))
                 Text(message)
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
 
                 if let action {
@@ -765,7 +765,7 @@ struct GitLabIssueCreationView: View {
                     ) {
                         perform(action)
                     }
-                    .font(.glabCaption.weight(.semibold))
+                    .font(.appCaption.weight(.semibold))
                     .padding(.top, 3)
                 }
             }
@@ -885,7 +885,7 @@ private struct GitLabIssueCreationStatusPicker:
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        GlabList {
+        PlainList {
             choice(
                 title: "Default status",
                 subtitle:
@@ -937,7 +937,7 @@ private struct GitLabIssueCreationStatusPicker:
         Button(action: action) {
             HStack(spacing: 12) {
                 Image(systemName: systemImage)
-                    .foregroundStyle(Color.glabAccent)
+                    .foregroundStyle(Color.accentColor)
                     .frame(width: 24)
                 VStack(
                     alignment: .leading,
@@ -950,7 +950,7 @@ private struct GitLabIssueCreationStatusPicker:
                         !subtitle.isEmpty
                     {
                         Text(subtitle)
-                            .font(.glabCaption)
+                            .font(.appCaption)
                             .foregroundStyle(
                                 .secondary
                             )
@@ -961,7 +961,7 @@ private struct GitLabIssueCreationStatusPicker:
                 if isSelected {
                     Image(systemName: "checkmark")
                         .fontWeight(.semibold)
-                        .foregroundStyle(Color.glabAccent)
+                        .foregroundStyle(Color.accentColor)
                 }
             }
             .contentShape(.rect)
@@ -983,7 +983,7 @@ private struct GitLabIssueCreationMilestonePicker:
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        GlabList {
+        PlainList {
             option(
                 title: "No milestone",
                 subtitle: nil,
@@ -1051,7 +1051,7 @@ private struct GitLabIssueCreationIterationPicker:
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        GlabList {
+        PlainList {
             option(
                 title: "No iteration",
                 subtitle: nil,
@@ -1122,7 +1122,7 @@ private struct GitLabIssueFieldOptionButton: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 Image(systemName: systemImage)
-                    .foregroundStyle(Color.glabAccent)
+                    .foregroundStyle(Color.accentColor)
                     .frame(width: 24)
                 VStack(
                     alignment: .leading,
@@ -1135,7 +1135,7 @@ private struct GitLabIssueFieldOptionButton: View {
                         !subtitle.isEmpty
                     {
                         Text(subtitle)
-                            .font(.glabCaption)
+                            .font(.appCaption)
                             .foregroundStyle(
                                 .secondary
                             )
@@ -1145,7 +1145,7 @@ private struct GitLabIssueFieldOptionButton: View {
                 if isSelected {
                     Image(systemName: "checkmark")
                         .fontWeight(.semibold)
-                        .foregroundStyle(Color.glabAccent)
+                        .foregroundStyle(Color.accentColor)
                 }
             }
             .contentShape(.rect)
@@ -1182,7 +1182,7 @@ private struct GitLabIssueCreationProjectPicker:
                 edge: .top,
                 spacing: 0
             ) {
-                GitLabSearchField(
+                SearchField(
                     text:
                         $model
                         .projectSearchText,
@@ -1245,7 +1245,7 @@ private struct GitLabIssueCreationProjectPicker:
             projectsModel.isLoadingInitial
                 || !projectsModel.hasLoaded
         {
-            GitLabLoadingStateView(
+            LoadingStateView(
                 message: "Loading projects"
             )
             .accessibilityIdentifier(
@@ -1256,7 +1256,7 @@ private struct GitLabIssueCreationProjectPicker:
             let error =
                 projectsModel.loadError
         {
-            GitLabRetryStateView(
+            RetryStateView(
                 error: error
             ) {
                 Task {
@@ -1279,7 +1279,7 @@ private struct GitLabIssueCreationProjectPicker:
                 "issueCreation.projects.empty"
             )
         } else {
-            GlabList {
+            PlainList {
                 ForEach(
                     projectsModel.items
                 ) { project in
@@ -1320,7 +1320,7 @@ private struct GitLabIssueCreationProjectPicker:
                         projectsModel
                         .loadError
                 {
-                    GitLabInlineRetryRow(
+                    InlineRetryRow(
                         title:
                             "Couldn’t load more projects",
                         error: error,
@@ -1346,11 +1346,11 @@ private struct GitLabIssueCreationProjectPicker:
     ) -> some View {
         HStack(spacing: 12) {
             Text(project.avatarMark)
-                .font(.glabCaption.weight(.bold))
-                .foregroundStyle(Color.glabAccent)
+                .font(.appCaption.weight(.bold))
+                .foregroundStyle(Color.accentColor)
                 .frame(width: 36, height: 36)
                 .background(
-                    Color.glabAccent.opacity(0.12),
+                    Color.accentColor.opacity(0.12),
                     in: .rect(
                         cornerRadius: 9
                     )
@@ -1365,7 +1365,7 @@ private struct GitLabIssueCreationProjectPicker:
                 Text(
                     project.pathWithNamespace
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             }
@@ -1380,7 +1380,7 @@ private struct GitLabIssueCreationProjectPicker:
                     systemName: "checkmark"
                 )
                 .fontWeight(.semibold)
-                .foregroundStyle(Color.glabAccent)
+                .foregroundStyle(Color.accentColor)
             }
         }
         .contentShape(.rect)
@@ -1480,7 +1480,7 @@ private struct GitLabIssueCreationLabelList:
                 edge: .top,
                 spacing: 0
             ) {
-                GitLabSearchField(
+                SearchField(
                     text:
                         $labelsModel
                         .searchText,
@@ -1507,14 +1507,14 @@ private struct GitLabIssueCreationLabelList:
             labelsModel.isLoadingInitial,
             labelsModel.items.isEmpty
         {
-            GitLabLoadingStateView(
+            LoadingStateView(
                 message: "Loading labels"
             )
         } else if
             labelsModel.items.isEmpty,
             let error = labelsModel.loadError
         {
-            GitLabRetryStateView(error: error) {
+            RetryStateView(error: error) {
                 Task {
                     await labelsModel.refresh()
                 }
@@ -1526,7 +1526,7 @@ private struct GitLabIssueCreationLabelList:
                 text: labelsModel.searchText
             )
         } else {
-            GlabList {
+            PlainList {
                 ForEach(
                     labelsModel.displayedItems
                 ) { label in
@@ -1539,7 +1539,7 @@ private struct GitLabIssueCreationLabelList:
                                     "tag.fill"
                             )
                             .foregroundStyle(
-                                Color.glabAccent
+                                Color.accentColor
                             )
                             Text(label.name)
                                 .foregroundStyle(
@@ -1561,7 +1561,7 @@ private struct GitLabIssueCreationLabelList:
                                     .semibold
                                 )
                                 .foregroundStyle(
-                                    Color.glabAccent
+                                    Color.accentColor
                                 )
                             }
                         }
@@ -1659,7 +1659,7 @@ private struct GitLabIssueCreationAssigneeList:
                 edge: .top,
                 spacing: 0
             ) {
-                GitLabSearchField(
+                SearchField(
                     text:
                         $membersModel
                         .searchText,
@@ -1677,7 +1677,7 @@ private struct GitLabIssueCreationAssigneeList:
                     Text(
                         "Multiple assignees require GitLab Premium or Ultimate."
                     )
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
                     .frame(
                         maxWidth: .infinity,
@@ -1707,14 +1707,14 @@ private struct GitLabIssueCreationAssigneeList:
             membersModel.isLoadingInitial,
             membersModel.items.isEmpty
         {
-            GitLabLoadingStateView(
+            LoadingStateView(
                 message: "Loading members"
             )
         } else if
             membersModel.items.isEmpty,
             let error = membersModel.loadError
         {
-            GitLabRetryStateView(error: error) {
+            RetryStateView(error: error) {
                 Task {
                     await membersModel.refresh()
                 }
@@ -1726,7 +1726,7 @@ private struct GitLabIssueCreationAssigneeList:
                 text: membersModel.searchText
             )
         } else {
-            GlabList {
+            PlainList {
                 ForEach(
                     model
                         .displayedAssignableMembers
@@ -1766,7 +1766,7 @@ private struct GitLabIssueCreationAssigneeList:
                                 Text(
                                     "@\(member.username)"
                                 )
-                                .font(.glabCaption)
+                                .font(.appCaption)
                                 .foregroundStyle(
                                     .secondary
                                 )
@@ -1787,7 +1787,7 @@ private struct GitLabIssueCreationAssigneeList:
                                     .semibold
                                 )
                                 .foregroundStyle(
-                                    Color.glabAccent
+                                    Color.accentColor
                                 )
                             }
                         }
@@ -1855,7 +1855,7 @@ private func paginationFooter<Item>(
         model.didFailNextPage,
         let error = model.loadError
     {
-        GitLabInlineRetryRow(
+        InlineRetryRow(
             title:
                 "Couldn’t load more \(title)",
             error: error,

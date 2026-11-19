@@ -14,7 +14,7 @@ final class AppSession {
         var description: String {
             switch self {
             case .expiredOrRevoked:
-                "Your GitLab session expired or was revoked. Sign in again."
+                "Your session expired or was revoked. Sign in again."
             }
         }
     }
@@ -381,6 +381,7 @@ final class AppSession {
         commitRemoval(of: accountID)
 
         if !accounts.contains(where: { $0.id == accountID }) {
+            AccountAccentThemeStore.remove(for: accountID)
             await purgeCaches(
                 for: accountID,
                 cancelIfAccountReturns: true

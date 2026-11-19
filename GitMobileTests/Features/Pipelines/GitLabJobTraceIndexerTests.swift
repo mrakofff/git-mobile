@@ -341,7 +341,7 @@ private func withIndexWorkspace(
         .temporaryDirectory
         .appending(
             path:
-                "GlabTraceIndexerTests-"
+                "GitMobileTraceIndexerTests-"
                 + UUID().uuidString,
             directoryHint: .isDirectory
         )
@@ -436,7 +436,7 @@ private func indexFiles(
         .filter {
             $0.lastPathComponent
                 .hasPrefix(
-                    ".glab-index-"
+                    ".demo-index-"
                 )
         }
 }

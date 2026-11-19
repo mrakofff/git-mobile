@@ -136,7 +136,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
         @Bindable var searchModel = searchModel
 
         NavigationStack(path: $path) {
-            GlabList {
+            PlainList {
                 if searchModel.normalizedQuery.isEmpty {
                     recentProjectsSection
                     quickLinksSection
@@ -150,7 +150,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
                 }
             }
             .listStyle(.insetGrouped)
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
             .navigationTitle("Search")
             .navigationBarTitleDisplayMode(.large)
             .navigationDestination(
@@ -168,7 +168,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
                 spacing: 0
             ) {
                 VStack(spacing: 8) {
-                    GitLabSearchField(
+                    SearchField(
                         text: $searchModel.query,
                         prompt: "Search projects",
                         accessibilityIdentifier:
@@ -176,7 +176,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
                     )
                     scopeChips
                 }
-                .background(Color.glabCanvas)
+                .background(Color.appCanvas)
             }
             .ignoresSafeArea(
                 .keyboard,
@@ -244,7 +244,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
                 recentProjectsModel.items.isEmpty
             {
                 Text("No recent projects.")
-                    .font(.glabFootnote)
+                    .font(.appFootnote)
                     .foregroundStyle(.secondary)
                     .listRowBackground(Color.clear)
                     .accessibilityIdentifier(
@@ -429,7 +429,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
                             + " aren’t available"
                     )
                     .font(
-                        .glabCallout.weight(
+                        .appCallout.weight(
                             .semibold
                         )
                     )
@@ -438,7 +438,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
                             error: error
                         ).message
                     )
-                    .font(.glabCaption)
+                    .font(.appCaption)
                 }
             } icon: {
                 Image(
@@ -452,7 +452,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
                     + scope.rawValue
             )
         case let .failed(error):
-            GitLabInlineRetryRow(
+            InlineRetryRow(
                 title:
                     "Couldn’t search "
                     + scope.tabTitle.lowercased(),
@@ -491,7 +491,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
                 ) {
                     Text(user.displayName)
                         .font(
-                            .glabBody.weight(
+                            .appBody.weight(
                                 .semibold
                             )
                         )
@@ -499,7 +499,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
                         .lineLimit(2)
 
                     Text("@" + user.username)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(
                             .secondary
                         )
@@ -534,7 +534,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
             HStack {
                 Spacer()
                 ProgressView("Loading more…")
-                    .font(.glabFootnote)
+                    .font(.appFootnote)
                 Spacer()
             }
             .accessibilityIdentifier(
@@ -544,7 +544,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
         } else if
             let error = state.nextPageError
         {
-            GitLabInlineRetryRow(
+            InlineRetryRow(
                 title: "Couldn’t load more",
                 error: error,
                 accessibilityIdentifier:
@@ -741,7 +741,7 @@ private struct SearchTabProjectRow: View {
 
                 Text(project.name)
                     .font(
-                        .glabBody.weight(
+                        .appBody.weight(
                             .semibold
                         )
                     )
@@ -751,20 +751,20 @@ private struct SearchTabProjectRow: View {
                 Spacer(minLength: 8)
 
                 Text(
-                    GitLabRelativeTimeFormatter
+                    RelativeTimeFormatter
                         .string(
                             from:
                                 project
                                 .lastActivityAt
                         )
                 )
-                .font(.glabFootnote)
+                .font(.appFootnote)
                 .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
 
             Text(project.pathWithNamespace)
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
@@ -787,10 +787,10 @@ private struct SearchTabResultRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             GitLabIconView(result.gitLabIcon)
-            .foregroundStyle(Color.glabAccent)
+            .foregroundStyle(Color.accentColor)
             .frame(width: 34, height: 34)
             .background(
-                Color.glabAccent.opacity(0.12),
+                Color.accentColor.opacity(0.12),
                 in: .rect(cornerRadius: 9)
             )
             .accessibilityHidden(true)
@@ -801,13 +801,13 @@ private struct SearchTabResultRow: View {
             ) {
                 Text(result.title)
                     .font(
-                        .glabBody.weight(.semibold)
+                        .appBody.weight(.semibold)
                     )
                     .foregroundStyle(.primary)
                     .lineLimit(2)
 
                 Text(result.subtitle)
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
 
@@ -816,7 +816,7 @@ private struct SearchTabResultRow: View {
                         result.summaryPreview
                 {
                     Text(description)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(
                             .secondary
                         )
@@ -841,7 +841,7 @@ private struct SearchTabResultRow: View {
 
 private struct GroupsPlaceholderView: View {
     var body: some View {
-        GitLabEmptyStateView(
+        EmptyStateView(
             title: "Groups",
             message:
                 "Group browsing isn’t available yet. "
@@ -852,7 +852,7 @@ private struct GroupsPlaceholderView: View {
             maxWidth: .infinity,
             maxHeight: .infinity
         )
-        .background(Color.glabCanvas)
+        .background(Color.appCanvas)
         .navigationTitle("Groups")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -3,29 +3,29 @@ import SwiftUI
 struct AppFooter: View {
     var body: some View {
         VStack(spacing: 6) {
+            HStack(spacing: 4) {
+                Text("Made with ❤️ by")
+                    .font(.appCaption)
+                    .foregroundStyle(.secondary)
+
+                Link(destination: repositoryURL) {
+                    Text(repositoryOwner)
+                        .font(.appCaption.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .underline()
+                }
+                .accessibilityLabel("View \(appName) on GitHub")
+                .accessibilityIdentifier("app.githubLink")
+            }
+
             Text("v\(appVersion)")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
 
-            Text("Made with ❤️ by")
-                .font(.glabCaption)
-                .foregroundStyle(.secondary)
-
-            Link(destination: repositoryURL) {
-                Text(repositoryOwner)
-                    .font(.glabCaption.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .underline()
-            }
-            .accessibilityLabel("View \(appName) on GitHub")
-            .accessibilityIdentifier("app.githubLink")
-
-            Text(
-                "Unofficial client. Not affiliated with GitLab Inc."
-            )
-            .font(.glabCaption2)
-            .foregroundStyle(.tertiary)
-            .multilineTextAlignment(.center)
+            Text(ProviderDisclaimer.globalNotice())
+                .font(.appCaption2)
+                .foregroundStyle(.tertiary)
+                .multilineTextAlignment(.center)
         }
     }
 

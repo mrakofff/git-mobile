@@ -26,7 +26,7 @@ struct
             }
         }
         .background(
-            Color.glabRaisedSurface,
+            Color.appRaisedSurface,
             in: RoundedRectangle(
                 cornerRadius: 18,
                 style: .continuous
@@ -96,7 +96,7 @@ struct
 
                 Text(summaryTitle)
                     .font(
-                        .glabCallout.weight(
+                        .appCallout.weight(
                             .semibold
                         )
                     )
@@ -115,7 +115,7 @@ struct
                         : "chevron.down"
                 )
                 .font(
-                    .glabCaption.weight(
+                    .appCaption.weight(
                         .semibold
                     )
                 )
@@ -205,7 +205,7 @@ struct
                         "+\(approvingUsers.count - 3)"
                     )
                     .font(
-                        .glabCaption2.weight(
+                        .appCaption2.weight(
                             .semibold
                         )
                     )
@@ -249,7 +249,7 @@ struct
         ) {
             Text("Approved")
                 .font(
-                    .glabCaption.weight(
+                    .appCaption.weight(
                         .semibold
                     )
                 )
@@ -260,7 +260,7 @@ struct
                 != false
             {
                 Text("No approvals yet")
-                    .font(.glabCallout)
+                    .font(.appCallout)
                     .foregroundStyle(
                         .secondary
                     )
@@ -293,7 +293,7 @@ struct
                                     user.displayName
                                 )
                                 .font(
-                                    .glabCallout
+                                    .appCallout
                                         .weight(
                                             .medium
                                         )
@@ -312,7 +312,7 @@ struct
                                                     .shortened
                                             )
                                     )
-                                    .font(.glabCaption2)
+                                    .font(.appCaption2)
                                     .foregroundStyle(
                                         .secondary
                                     )
@@ -355,7 +355,7 @@ struct
                 ProgressView()
                     .controlSize(.small)
                 Text("Loading rules")
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(
                         .secondary
                     )
@@ -381,7 +381,7 @@ struct
                         .mergeRequest
                     )
                 }
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
             }
 
@@ -424,7 +424,7 @@ struct
                 ) {
                     Text(presentation.title)
                         .font(
-                            .glabCallout.weight(
+                            .appCallout.weight(
                                 .semibold
                             )
                         )
@@ -436,7 +436,7 @@ struct
                             .state
                             .systemImage
                     )
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(
                         presentation
                             .state.tint
@@ -505,14 +505,14 @@ struct
                         person.user
                             .displayName
                     )
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .lineLimit(1)
                     Spacer(minLength: 0)
                     Text(
                         person.state.title
                     )
                     .font(
-                        .glabCaption2.weight(
+                        .appCaption2.weight(
                             .medium
                         )
                     )
@@ -532,7 +532,7 @@ struct
                     .lockMessage
             {
                 Text(lockMessage)
-                    .font(.glabCaption2)
+                    .font(.appCaption2)
                     .foregroundStyle(
                         .secondary
                     )
@@ -550,7 +550,7 @@ struct
                 ProgressView()
                     .controlSize(.small)
                 Text(model.phase.title)
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(
                         .secondary
                     )
@@ -607,7 +607,7 @@ struct
                     "GitLab sign-in required",
                     systemImage: "lock.fill"
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.orange)
                 .accessibilityIdentifier(
                     "mergeRequests.approvals.reauthentication"
@@ -634,7 +634,7 @@ struct
             Text(
                 "Rules couldn’t be refreshed."
             )
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
 
             Spacer(minLength: 0)
@@ -671,7 +671,7 @@ struct
             systemImage:
                 "exclamationmark.circle"
         )
-        .font(.glabCaption)
+        .font(.appCaption)
         .foregroundStyle(.orange)
         .accessibilityIdentifier(
             "mergeRequests.approvals.failure"
@@ -810,7 +810,7 @@ private struct
                 edge: .top,
                 spacing: 0
             ) {
-                GitLabSearchField(
+                SearchField(
                     text: $searchText,
                     prompt:
                         "Search project members",
@@ -885,7 +885,7 @@ private struct
                 .isEmpty,
             model.isLoadingMembers
         {
-            GitLabLoadingStateView(
+            LoadingStateView(
                 message:
                     "Loading project members"
             )
@@ -896,7 +896,7 @@ private struct
                 model
                 .memberOptionsError
         {
-            GitLabRetryStateView(
+            RetryStateView(
                 error: error
             ) {
                 Task {
@@ -920,7 +920,7 @@ private struct
                     )
             )
         } else {
-            GlabList {
+            PlainList {
                 ForEach(
                     model.availableMembers
                 ) { member in
@@ -964,7 +964,7 @@ private struct
                                 Text(
                                     "@\(member.username)"
                                 )
-                                .font(.glabCaption)
+                                .font(.appCaption)
                                 .foregroundStyle(
                                     .secondary
                                 )
@@ -1022,7 +1022,7 @@ private struct
             .foregroundStyle(.orange)
 
             Text(failure.userMessage)
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(
                     .secondary
                 )

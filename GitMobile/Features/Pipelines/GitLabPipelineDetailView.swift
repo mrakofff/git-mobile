@@ -78,7 +78,7 @@ struct GitLabPipelineDetailView: View {
     }
 
     var body: some View {
-        GlabList {
+        PlainList {
             pipelineSection
             failureRows
             stageChipStrip
@@ -261,7 +261,7 @@ struct GitLabPipelineDetailView: View {
             }
         case let .failed(error):
             Section {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         "Couldn’t load pipeline details",
                     error: error,
@@ -310,7 +310,7 @@ struct GitLabPipelineDetailView: View {
                     )
                     Text(retry.title)
                         .font(
-                            .glabBody.weight(.semibold)
+                            .appBody.weight(.semibold)
                         )
                 }
                 .frame(maxWidth: .infinity)
@@ -369,7 +369,7 @@ struct GitLabPipelineDetailView: View {
             }
         case let .failed(error):
             Section {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         "Couldn’t load test report",
                     error: error,
@@ -415,7 +415,7 @@ struct GitLabPipelineDetailView: View {
                     HStack(spacing: 8) {
                         Text(suite.name)
                             .font(
-                                .glabBody.weight(
+                                .appBody.weight(
                                     .semibold
                                 )
                             )
@@ -425,7 +425,7 @@ struct GitLabPipelineDetailView: View {
                             Text(
                                 "\(suite.failedCount) failed"
                             )
-                            .font(.glabCaption)
+                            .font(.appCaption)
                             .foregroundStyle(.red)
                         }
                     }
@@ -440,7 +440,7 @@ struct GitLabPipelineDetailView: View {
                                 systemName:
                                     "xmark.octagon.fill"
                             )
-                            .font(.glabCaption)
+                            .font(.appCaption)
                             .foregroundStyle(.red)
                             .accessibilityHidden(
                                 true
@@ -451,7 +451,7 @@ struct GitLabPipelineDetailView: View {
                                 spacing: 1
                             ) {
                                 Text(testCase.name)
-                                    .font(.glabCaption)
+                                    .font(.appCaption)
                                     .lineLimit(2)
                                 if
                                     let className =
@@ -459,7 +459,7 @@ struct GitLabPipelineDetailView: View {
                                         .className
                                 {
                                     Text(className)
-                                        .font(.glabCaption)
+                                        .font(.appCaption)
                                         .foregroundStyle(
                                             .tertiary
                                         )
@@ -488,7 +488,7 @@ struct GitLabPipelineDetailView: View {
                     systemName:
                         "checkmark.circle.fill"
                 )
-                .font(.glabBody)
+                .font(.appBody)
                 .foregroundStyle(.green)
                 .accessibilityHidden(true)
 
@@ -497,7 +497,7 @@ struct GitLabPipelineDetailView: View {
                         + (report
                             .totalTime
                             .flatMap {
-                                GitLabDurationFormatter
+                                DurationFormatter
                                     .string(
                                         seconds: $0
                                     )
@@ -505,7 +505,7 @@ struct GitLabPipelineDetailView: View {
                             .map { " in \($0)" }
                             ?? "")
                 )
-                .font(.glabBody)
+                .font(.appBody)
             }
         } header: {
             Text("Tests")
@@ -541,7 +541,7 @@ struct GitLabPipelineDetailView: View {
             model.pipelineRefreshError
         {
             Section {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         "Couldn’t refresh pipeline details",
                     error: error,
@@ -561,7 +561,7 @@ struct GitLabPipelineDetailView: View {
             let error = model.jobs.loadError
         {
             Section {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         model.jobs.items.isEmpty
                         ? "Couldn’t load jobs"
@@ -585,7 +585,7 @@ struct GitLabPipelineDetailView: View {
                 model.triggerJobs.loadError
         {
             Section {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         model.triggerJobs.items
                         .isEmpty
@@ -628,7 +628,7 @@ struct GitLabPipelineDetailView: View {
                 == nil
         {
             Section {
-                GitLabEmptyStateView(
+                EmptyStateView(
                     title: "No jobs",
                     message:
                         "This pipeline has no jobs.",
@@ -660,7 +660,7 @@ struct GitLabPipelineDetailView: View {
             let error = model.jobs.loadError
         {
             Section {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         "Couldn’t load more jobs",
                     error: error,
@@ -683,7 +683,7 @@ struct GitLabPipelineDetailView: View {
                 model.triggerJobs.loadError
         {
             Section {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         "Couldn’t load more child pipelines",
                     error: error,
@@ -733,7 +733,7 @@ struct GitLabPipelineDetailView: View {
                 HStack(spacing: 8) {
                     Text(stage.name)
                         .font(
-                            .glabHeadline
+                            .appHeadline
                                 .weight(.semibold)
                         )
                         .foregroundStyle(.primary)
@@ -760,12 +760,12 @@ struct GitLabPipelineDetailView: View {
                             systemName: "hourglass"
                         )
                         .font(
-                            .glabCaption.weight(
+                            .appCaption.weight(
                                 .semibold
                             )
                         )
                         .foregroundStyle(
-                            Color.glabAccent
+                            Color.accentColor
                         )
                         .frame(width: 20)
                         .accessibilityHidden(true)
@@ -778,7 +778,7 @@ struct GitLabPipelineDetailView: View {
                             ? "chevron.up"
                             : "chevron.down"
                     )
-                    .font(.glabBody.weight(.bold))
+                    .font(.appBody.weight(.bold))
                     .foregroundStyle(.primary)
                     .frame(
                         width: 32,
@@ -1133,7 +1133,7 @@ struct GitLabPipelineDetailView: View {
         HStack {
             Spacer()
             ProgressView(title)
-                .font(.glabFootnote)
+                .font(.appFootnote)
             Spacer()
         }
     }

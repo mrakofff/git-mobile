@@ -46,7 +46,7 @@ actor FileGitLabJobTraceStore:
     private static let metadataMaximumByteCount =
         64 * 1_024
     private static let directoryName =
-        "GlabGitLabJobTraceCache"
+        "GitMobileGitLabJobTraceCache"
     private static let traceFileName = "trace.raw"
     private static let indexFileName = "lines.idx"
     private static let metadataFileName =

@@ -40,7 +40,6 @@ struct PersonalAccessTokenSignInView: View {
     let showsCancelButton: Bool
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var focusedField: Field?
     @State private var signInTask: Task<Void, Never>?
 
@@ -64,7 +63,7 @@ struct PersonalAccessTokenSignInView: View {
                 .padding(.top, 12)
                 .padding(.bottom, 32)
             }
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Sign in with a token")
             .navigationBarTitleDisplayMode(.inline)
@@ -96,10 +95,10 @@ struct PersonalAccessTokenSignInView: View {
                         ? "Connect your GitHub account"
                         : "Connect your GitLab account"
                 )
-                .font(.glabTitle3.bold())
+                .font(.appTitle3.bold())
 
                 Text(introductionCopy)
-                    .font(.glabSubheadline)
+                    .font(.appSubheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(
                         horizontal: false,
@@ -140,71 +139,40 @@ struct PersonalAccessTokenSignInView: View {
     private var instanceCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label("GitLab instance", systemImage: "server.rack")
-                .font(.glabHeadline)
+                .font(.appHeadline)
 
-            Group {
-                if dynamicTypeSize.isAccessibilitySize {
-                    instancePicker
-                        .pickerStyle(.menu)
-                        .frame(minHeight: 44)
-                } else {
-                    instancePicker
-                        .pickerStyle(.segmented)
-                }
+            TextField(
+                model.isGitLabDotCom ? "gitlab.com" : model.hostDisplayURL,
+                text: $model.customInstanceURL,
+                prompt: Text("gitlab.com")
+            )
+            .focused($focusedField, equals: .instanceURL)
+            .keyboardType(.URL)
+            .textContentType(.URL)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(.next)
+            .onSubmit {
+                focusedField = .token
             }
+            .accessibilityLabel("GitLab instance URL")
+            .accessibilityIdentifier("signIn.instanceURL")
 
-            if model.usesCustomInstance {
-                Divider()
-
-                TextField(
-                    "gitlab.example.com",
-                    text: $model.customInstanceURL
+            Text("Blank signs in to gitlab.com; a host selects a self-managed instance. HTTPS with a system-trusted certificate is required.")
+                .font(.appFootnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(
+                    horizontal: false,
+                    vertical: true
                 )
-                .focused($focusedField, equals: .instanceURL)
-                .keyboardType(.URL)
-                .textContentType(.URL)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.next)
-                .onSubmit {
-                    focusedField = .token
-                }
-                .accessibilityLabel("Self-managed GitLab URL")
-                .accessibilityIdentifier("signIn.instanceURL")
-
-                Text("HTTPS with a system-trusted certificate is required.")
-                    .font(.glabFootnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(
-                        horizontal: false,
-                        vertical: true
-                    )
-            } else {
-                Text("gitlab.com")
-                    .font(.glabSubheadline)
-                    .foregroundStyle(.secondary)
-            }
         }
         .signInCard()
-    }
-
-    private var instancePicker: some View {
-        Picker(
-            "Instance",
-            selection: $model.usesCustomInstance
-        ) {
-            Text("GitLab.com").tag(false)
-            Text("Self-managed").tag(true)
-        }
-        .accessibilityIdentifier(
-            "signIn.instancePicker"
-        )
     }
 
     private var tokenCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label("Access token / API key", systemImage: "key.fill")
-                .font(.glabHeadline)
+                .font(.appHeadline)
 
             SecureField("Personal access token", text: $model.token)
                 .focused($focusedField, equals: .token)
@@ -252,12 +220,12 @@ struct PersonalAccessTokenSignInView: View {
                         "Create a personal access token",
                         systemImage: "arrow.up.right"
                     )
-                    .font(.glabCallout.weight(.semibold))
+                    .font(.appCallout.weight(.semibold))
                 }
                 .accessibilityIdentifier("signIn.createToken")
-            } else if model.usesCustomInstance {
+            } else if !model.isGitLabDotCom {
                 Text("Enter a valid HTTPS instance to create a token there.")
-                    .font(.glabFootnote)
+                    .font(.appFootnote)
                     .foregroundStyle(.secondary)
             }
         }
@@ -280,7 +248,7 @@ struct PersonalAccessTokenSignInView: View {
                 Text(scope)
                     .font(.callout.monospaced().weight(.semibold))
                 Text(detail)
-                    .font(.glabFootnote)
+                    .font(.appFootnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(
                         horizontal: false,
@@ -295,7 +263,7 @@ struct PersonalAccessTokenSignInView: View {
     ) -> some View {
         Label {
             Text(failure.description)
-                .font(.glabCallout)
+                .font(.appCallout)
                 .fixedSize(
                     horizontal: false,
                     vertical: true
@@ -325,13 +293,13 @@ struct PersonalAccessTokenSignInView: View {
                     ProgressView()
                 }
             }
-            .font(.glabHeadline)
+            .font(.appHeadline)
             .frame(maxWidth: .infinity)
             .frame(minHeight: 30)
         }
         .buttonStyle(.glassProminent)
         .controlSize(.large)
-        .tint(Color.glabAccent)
+        .tint(Color.accentColor)
         .disabled(!model.canSubmit)
         .accessibilityLabel(
             model.isSubmitting
@@ -364,12 +332,13 @@ struct PersonalAccessTokenSignInView: View {
     }
 }
 
-private extension View {
+extension View {
+    /// Shared card style for the sign-in sheets (PAT, Device Flow).
     func signInCard() -> some View {
         padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                Color.glabRaisedSurface,
+                Color.appRaisedSurface,
                 in: .rect(cornerRadius: 20)
             )
     }

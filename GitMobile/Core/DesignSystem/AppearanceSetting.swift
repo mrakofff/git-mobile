@@ -34,19 +34,22 @@ nonisolated enum AppearanceSetting: String, CaseIterable, Sendable {
 
 @MainActor
 @Observable
-final class GlabAppearanceStore {
+final class AppAppearanceStore {
     private(set) var appearance: AppearanceSetting
 
     private let defaults: UserDefaults
-    nonisolated private static let storageKey =
-        // Historical key: renaming it resets users' choices.
-        "GlabAppearance"
+
+    /// The pre-rename key still receives the newest value so users
+    /// who set an appearance before the rename keep their choice.
+    nonisolated private static let legacyStorageKey = "GlabAppearance"
+    nonisolated private static let storageKey = "AppAppearance"
 
     nonisolated static func storedAppearance(
         in defaults: UserDefaults = .standard
     ) -> AppearanceSetting {
         defaults
             .string(forKey: Self.storageKey)
+            .or(defaults.string(forKey: Self.legacyStorageKey))
             .flatMap(AppearanceSetting.init(rawValue:))
             ?? .default
     }
@@ -64,5 +67,14 @@ final class GlabAppearanceStore {
             appearance.rawValue,
             forKey: Self.storageKey
         )
+        // Drop the pre-rename key once the value migrates over.
+        defaults.removeObject(forKey: Self.legacyStorageKey)
+    }
+}
+
+private extension Optional where Wrapped == String {
+    /// Returns the fallback when the receiver is nil.
+    nonisolated func or(_ fallback: String?) -> String? {
+        self ?? fallback
     }
 }

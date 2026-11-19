@@ -117,7 +117,7 @@ struct GitLabRequestConstructionTests {
         let endpoint = try GitLabAPIRequest<TestResponse>.post(
             requires: .write,
             path: ["projects"],
-            body: TestBody(title: "Glab", createdAt: Date(timeIntervalSince1970: 0))
+            body: TestBody(title: "Git Mobile", createdAt: Date(timeIntervalSince1970: 0))
         )
 
         let request = try GitLabRequestBuilder(
@@ -131,7 +131,7 @@ struct GitLabRequestConstructionTests {
 
         #expect(request.httpMethod == "POST")
         #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
-        #expect(json["title"] == "Glab")
+        #expect(json["title"] == "Git Mobile")
         #expect(json["createdAt"] == "1970-01-01T00:00:00Z")
     }
 

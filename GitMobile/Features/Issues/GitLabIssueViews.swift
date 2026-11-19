@@ -170,7 +170,7 @@ struct GitLabIssueListView: View {
 
         content
             .background(
-                Color.glabCanvas
+                Color.appCanvas
             )
             .navigationTitle(
                 configuration.title
@@ -187,7 +187,7 @@ struct GitLabIssueListView: View {
                 edge: .top,
                 spacing: 0
             ) {
-                GitLabSearchField(
+                SearchField(
                     text: $model.searchText,
                     prompt:
                         "Search loaded issues",
@@ -214,7 +214,7 @@ struct GitLabIssueListView: View {
     private var content: some View {
         if model.isLoadingInitial {
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message:
                         configuration
                         .loadingMessage
@@ -225,17 +225,17 @@ struct GitLabIssueListView: View {
             model.issues.isEmpty,
             let error = model.loadError
         {
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(error: error) {
+            ContentStateScrollView {
+                RetryStateView(error: error) {
                     Task {
                         await refresh()
                     }
                 }
             }
         } else if model.issues.isEmpty, model.hasLoaded {
-            GitLabContentStateScrollView {
+            ContentStateScrollView {
                 VStack(spacing: 18) {
-                    GitLabEmptyStateView(
+                    EmptyStateView(
                         title:
                             configuration
                             .emptyTitle,
@@ -266,9 +266,9 @@ struct GitLabIssueListView: View {
     }
 
     private var issueList: some View {
-        GlabList {
+        PlainList {
             if model.didFailRefresh, let error = model.loadError {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title: "Couldn’t refresh issues",
                     error: error,
                     accessibilityIdentifier:
@@ -320,7 +320,7 @@ struct GitLabIssueListView: View {
                 HStack {
                     Spacer()
                     ProgressView("Loading more…")
-                        .font(.glabFootnote)
+                        .font(.appFootnote)
                     Spacer()
                 }
                 .listRowBackground(Color.clear)
@@ -328,7 +328,7 @@ struct GitLabIssueListView: View {
                 model.didFailNextPage,
                 let error = model.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title: "Couldn’t load more issues",
                     error: error,
                     accessibilityIdentifier:
@@ -420,7 +420,7 @@ struct GitLabIssueRow: View {
             header
 
             Text(issue.title)
-                .font(.glabBody.weight(.semibold))
+                .font(.appBody.weight(.semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(
                     dynamicTypeSize.isAccessibilitySize
@@ -458,7 +458,7 @@ struct GitLabIssueRow: View {
     private var reference: some View {
         HStack(spacing: 6) {
             Text(referenceText)
-                .font(.glabCaption.weight(.medium))
+                .font(.appCaption.weight(.medium))
                 .foregroundStyle(.secondary)
                 .lineLimit(
                     dynamicTypeSize.isAccessibilitySize
@@ -468,7 +468,7 @@ struct GitLabIssueRow: View {
 
             if issue.confidential {
                 Image(systemName: "lock.fill")
-                    .font(.glabCaption2)
+                    .font(.appCaption2)
                     .foregroundStyle(.orange)
                     .accessibilityLabel("Confidential")
             }
@@ -486,7 +486,7 @@ struct GitLabIssueRow: View {
 
     private var updatedTime: some View {
         Text(
-            GitLabRelativeTimeFormatter.string(
+            RelativeTimeFormatter.string(
                 from: issue.updatedAt
             )
         )
@@ -517,12 +517,12 @@ struct GitLabIssueRow: View {
     @ViewBuilder
     private var labelPills: some View {
         ForEach(issue.labels.prefix(3), id: \.self) {
-            GitLabLabelPill(name: $0)
+            LabelPill(name: $0)
         }
 
         if issue.labels.count > 3 {
             Text("+\(issue.labels.count - 3)")
-                .font(.glabCaption2.weight(.semibold))
+                .font(.appCaption2.weight(.semibold))
                 .foregroundStyle(.secondary)
         }
     }
@@ -547,7 +547,7 @@ struct GitLabIssueRow: View {
 
     private var state: some View {
         GitLabIssueStateLabel(issue: issue)
-            .font(.glabCaption)
+            .font(.appCaption)
     }
 
     @ViewBuilder
@@ -559,7 +559,7 @@ struct GitLabIssueRow: View {
                     .joined(separator: ", "),
                 systemImage: "person.fill"
             )
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
             .lineLimit(
                 dynamicTypeSize.isAccessibilitySize
@@ -574,7 +574,7 @@ struct GitLabIssueRow: View {
             "\(issue.userNotesCount)",
             systemImage: "bubble.left"
         )
-        .font(.glabCaption)
+        .font(.appCaption)
         .foregroundStyle(.secondary)
     }
 
@@ -829,7 +829,7 @@ struct GitLabIssueDetailView: View {
 
     var body: some View {
         content
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
             .navigationTitle("Issue")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1058,13 +1058,13 @@ struct GitLabIssueDetailView: View {
         switch model.state {
         case .idle, .loading:
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message: "Loading issue"
                 )
                 .padding(20)
             }
         case let .failed(error):
-            GitLabRetryStateView(error: error) {
+            RetryStateView(error: error) {
                 Task {
                     await refresh()
                 }
@@ -1072,7 +1072,7 @@ struct GitLabIssueDetailView: View {
         case let .loaded(issue):
             VStack(spacing: 0) {
                 if let error = model.refreshError {
-                    GitLabInlineRetryRow(
+                    InlineRetryRow(
                         title:
                             "Couldn’t refresh issue",
                         error: error,
@@ -1659,7 +1659,7 @@ private struct GitLabIssueDetailContent: View {
 
     var body: some View {
         ScrollView {
-            GitLabDetailScrollContent {
+            DetailScrollContent {
                 header
 
                 GitLabEmojiReactionView(
@@ -1682,7 +1682,7 @@ private struct GitLabIssueDetailContent: View {
                         "This issue is confidential",
                         systemImage: "lock.fill"
                     )
-                    .font(.glabCallout.weight(.medium))
+                    .font(.appCallout.weight(.medium))
                     .foregroundStyle(.orange)
                 }
 
@@ -1728,7 +1728,7 @@ private struct GitLabIssueDetailContent: View {
         VStack(alignment: .leading, spacing: 10) {
             if let projectRoute
             {
-                GitLabProjectBreadcrumbButton(
+                ProjectBreadcrumbButton(
                     reference:
                         issue.references.full
                 ) {
@@ -1739,14 +1739,14 @@ private struct GitLabIssueDetailContent: View {
             } else {
                 Text(issue.references.full)
                     .font(
-                        .glabSubheadline
+                        .appSubheadline
                             .weight(.medium)
                     )
                     .foregroundStyle(.secondary)
             }
 
             Text(issue.title)
-                .font(.glabTitle2.bold())
+                .font(.appTitle2.bold())
                 .textSelection(.enabled)
 
             ViewThatFits(
@@ -1765,7 +1765,7 @@ private struct GitLabIssueDetailContent: View {
                     statusControl
                 }
             }
-            .font(.glabSubheadline.weight(.medium))
+            .font(.appSubheadline.weight(.medium))
         }
     }
 
@@ -1833,7 +1833,7 @@ private struct GitLabIssueDetailContent: View {
     }
 
     private var descriptionSection: some View {
-        GitLabDetailSection(title: "Description") {
+        DetailSection(title: "Description") {
             if
                 let request =
                     GitLabDescriptionMarkdownRequest
@@ -1852,18 +1852,18 @@ private struct GitLabIssueDetailContent: View {
                 )
             } else {
                 Text("No description provided.")
-                    .font(.glabBody)
+                    .font(.appBody)
                     .foregroundStyle(.secondary)
             }
         }
     }
 
     private var labelsSection: some View {
-        GitLabDetailSection(title: "Labels") {
+        DetailSection(title: "Labels") {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(issue.labels, id: \.self) {
-                        GitLabLabelPill(name: $0)
+                        LabelPill(name: $0)
                     }
                 }
             }
@@ -1871,9 +1871,9 @@ private struct GitLabIssueDetailContent: View {
     }
 
     private var peopleSection: some View {
-        GitLabDetailSection(title: "People") {
+        DetailSection(title: "People") {
             VStack(alignment: .leading, spacing: 14) {
-                GitLabAPIUserRow(
+                APIUserRow(
                     user: issue.author,
                     role: "Author"
                 )
@@ -1886,7 +1886,7 @@ private struct GitLabIssueDetailContent: View {
                     .foregroundStyle(.secondary)
                 } else {
                     ForEach(issue.assignees) {
-                        GitLabAPIUserRow(
+                        APIUserRow(
                             user: $0,
                             role: "Assignee"
                         )
@@ -1897,7 +1897,7 @@ private struct GitLabIssueDetailContent: View {
     }
 
     private var planningSection: some View {
-        GitLabDetailSection(title: "Planning") {
+        DetailSection(title: "Planning") {
             VStack(alignment: .leading, spacing: 10) {
                 if let milestone = issue.milestone {
                     LabeledContent(
@@ -1919,7 +1919,7 @@ private struct GitLabIssueDetailContent: View {
                     LabeledContent(
                         "Due",
                         value:
-                            GitLabIssueDateFormatter.dueDate(dueDate)
+                            IssueDateFormatter.dueDate(dueDate)
                             ?? dueDate
                     )
                 }
@@ -1928,7 +1928,7 @@ private struct GitLabIssueDetailContent: View {
     }
 
     private var timestampsSection: some View {
-        GitLabDetailSection(title: "Activity") {
+        DetailSection(title: "Activity") {
             VStack(alignment: .leading, spacing: 10) {
                 LabeledContent(
                     "Created",

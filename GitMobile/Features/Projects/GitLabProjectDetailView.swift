@@ -184,7 +184,7 @@ struct GitLabProjectDetailView: View {
                 }
             }
             .background(
-                Color.glabCanvas
+                Color.appCanvas
             )
             .task {
                 await load()
@@ -267,14 +267,14 @@ struct GitLabProjectDetailView: View {
         switch model.state {
         case .idle, .loading:
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message: "Loading project"
                 )
                 .padding(20)
             }
         case let .failed(error):
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(
+            ContentStateScrollView {
+                RetryStateView(
                     error: error
                 ) {
                     Task {
@@ -563,8 +563,8 @@ struct GitLabProjectDetailView: View {
                     : "star"),
             tint:
                 isStarred
-                ? Color.glabBrandWarm
-                : Color.glabAccent,
+                ? Color.appBrandWarm
+                : Color.accentColor,
             isLoading: isLoading
         )
     }
@@ -602,12 +602,12 @@ struct GitLabProjectDetailView: View {
     private func projectTiles(
         _ project: Project
     ) -> some View {
-        GitLabStatTileRow {
+        StatTileRow {
             if
                 project.issuesAccessLevel?
                     .isDisabled == true
             {
-                GitLabStatTile(
+                StatTile(
                     title: "Issues",
                     tint: .secondary,
                     value: "Off"
@@ -624,9 +624,9 @@ struct GitLabProjectDetailView: View {
                         project
                     )
                 } label: {
-                    GitLabStatTile(
+                    StatTile(
                         title: "Issues",
-                        tint: .glabAccent,
+                        tint: .accentColor,
                         value:
                             project.openIssuesCount
                             .map { $0.formatted() }
@@ -647,7 +647,7 @@ struct GitLabProjectDetailView: View {
                 project.mergeRequestsAccessLevel?
                     .isDisabled == true
             {
-                GitLabStatTile(
+                StatTile(
                     title: "MRs",
                     tint: .secondary,
                     value: "Off"
@@ -664,7 +664,7 @@ struct GitLabProjectDetailView: View {
                         project
                     )
                 } label: {
-                    GitLabStatTile(
+                    StatTile(
                         title: "MRs",
                         tint: .pink,
                         value: mergeRequestCountText
@@ -685,7 +685,7 @@ struct GitLabProjectDetailView: View {
                     project
                 )
             } label: {
-                GitLabStatTile(
+                StatTile(
                     title: "Pipelines",
                     tint: latestPipelineTint,
                     value: latestPipelineText
@@ -700,11 +700,11 @@ struct GitLabProjectDetailView: View {
                 "project.pipelines"
             )
 
-            GitLabStatTile(
+            StatTile(
                 title: "Activity",
                 tint: .orange,
                 value:
-                    GitLabRelativeTimeFormatter
+                    RelativeTimeFormatter
                     .string(
                         from: project.lastActivityAt
                     )
@@ -751,7 +751,7 @@ struct GitLabProjectDetailView: View {
     private func projectCodeSection(
         _ project: Project
     ) -> some View {
-        GitLabDetailSection(title: "Code") {
+        DetailSection(title: "Code") {
             VStack(
                 alignment: .leading,
                 spacing: 12
@@ -770,7 +770,7 @@ struct GitLabProjectDetailView: View {
                             branch: branch
                         )
                         Text("default")
-                            .font(.glabCaption)
+                            .font(.appCaption)
                             .foregroundStyle(
                                 .secondary
                             )
@@ -875,11 +875,11 @@ struct GitLabProjectDetailView: View {
             }
         case .loaded:
             Text("No commits yet")
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .foregroundStyle(.secondary)
         case .failed:
             Text("Couldn’t load commits")
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .foregroundStyle(.secondary)
         case .loading, nil:
             ProgressView()
@@ -939,15 +939,15 @@ struct GitLabProjectDetailView: View {
     ) -> some View {
         Label(title, systemImage: systemImage)
             .font(
-                .glabSubheadline.weight(.semibold)
+                .appSubheadline.weight(.semibold)
             )
-            .foregroundStyle(Color.glabAccent)
+            .foregroundStyle(Color.accentColor)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .glassEffect(
                 .regular
                     .tint(
-                        Color.glabAccent.opacity(0.12)
+                        Color.accentColor.opacity(0.12)
                     )
                     .interactive(),
                 in: .rect(cornerRadius: 14)
@@ -1283,7 +1283,7 @@ private struct GitLabProjectReadmeView: View {
                 route.fileName,
                 systemImage: "info.circle"
             )
-            .font(.glabHeadline)
+            .font(.appHeadline)
             .lineLimit(1)
             .truncationMode(.middle)
 
@@ -1299,12 +1299,12 @@ private struct GitLabProjectReadmeView: View {
                             : "Show All"
                     )
                     .font(
-                        .glabCallout.weight(
+                        .appCallout.weight(
                             .semibold
                         )
                     )
                     .foregroundStyle(
-                        Color.glabAccent
+                        Color.accentColor
                     )
                 }
                 .accessibilityIdentifier(
@@ -1367,7 +1367,7 @@ private struct GitLabProjectReadmeView: View {
                 Text("Loading README…")
                     .foregroundStyle(.secondary)
             }
-            .font(.glabCallout)
+            .font(.appCallout)
             .frame(
                 maxWidth: .infinity,
                 alignment: .leading
@@ -1386,7 +1386,7 @@ private struct GitLabProjectReadmeView: View {
                         ? "This README is too large to render. Open the raw file to read it."
                         : "This README format is available as a raw file."
                 )
-                .font(.glabCallout)
+                .font(.appCallout)
                 .foregroundStyle(.secondary)
             }
         case let .failed(error):
@@ -1400,13 +1400,13 @@ private struct GitLabProjectReadmeView: View {
                         "exclamationmark.triangle"
                 )
                 .font(
-                    .glabCallout.weight(
+                    .appCallout.weight(
                         .semibold
                     )
                 )
 
                 Text(error.description)
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
 
                 if error.canRetry {
@@ -1417,7 +1417,7 @@ private struct GitLabProjectReadmeView: View {
                         }
                     }
                     .font(
-                        .glabCallout.weight(
+                        .appCallout.weight(
                             .semibold
                         )
                     )
@@ -1456,7 +1456,7 @@ private struct GitLabProjectReadmeView: View {
                 LinearGradient(
                     colors: [
                         .clear,
-                        Color.glabCanvas,
+                        Color.appCanvas,
                     ],
                     startPoint: .top,
                     endPoint: .bottom

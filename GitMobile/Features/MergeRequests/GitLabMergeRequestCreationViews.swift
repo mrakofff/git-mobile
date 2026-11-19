@@ -117,18 +117,18 @@ struct GitLabMergeRequestCreationView: View {
             if branch.isEmpty {
                 Text(placeholder)
                     .foregroundStyle(
-                        Color.glabAccent
+                        Color.accentColor
                     )
             } else {
                 Text(branch)
                     .foregroundStyle(
-                        Color.glabAccent
+                        Color.accentColor
                     )
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
             Image(systemName: "chevron.right")
-                .font(.glabFootnote.weight(.semibold))
+                .font(.appFootnote.weight(.semibold))
                 .foregroundStyle(.tertiary)
         }
         .contentShape(.rect)
@@ -186,7 +186,7 @@ struct GitLabMergeRequestCreationView: View {
                     systemImage:
                         "exclamationmark.triangle.fill"
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .frame(
                     maxWidth: .infinity,
@@ -198,7 +198,7 @@ struct GitLabMergeRequestCreationView: View {
                     ProgressView()
                         .controlSize(.small)
                     Text("Creating merge request…")
-                        .font(.glabSubheadline)
+                        .font(.appSubheadline)
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity)
@@ -213,7 +213,7 @@ struct GitLabMergeRequestCreationView: View {
                     systemImage:
                         "arrow.triangle.pull"
                 )
-                .font(.glabCallout.weight(.semibold))
+                .font(.appCallout.weight(.semibold))
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)

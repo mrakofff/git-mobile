@@ -4,12 +4,14 @@ Git Mobile is an unofficial, native iPhone client for GitLab, built with
 SwiftUI. Forked from [Glab for iOS](https://github.com/smolcars/glab-ios)
 (MIT).
 
-GITLAB is a trademark of GitLab Inc. Git Mobile is not affiliated with,
-endorsed by, sponsored by, or approved by GitLab Inc.
+GITLAB is a trademark of GitLab Inc. GITHUB is a trademark of GitHub, Inc.
+Git Mobile is not affiliated with, endorsed by, sponsored by, or approved by
+GitLab Inc. or GitHub, Inc.
 
 ## Features
 
 - GitLab.com and self-managed GitLab support
+- GitHub (read-only preview) and self-managed GitHub Enterprise
 - OAuth and personal access token sign-in
 - Projects, issues, merge requests, commits, and pipelines
 - Todos, search, discussions, mentions, and reactions

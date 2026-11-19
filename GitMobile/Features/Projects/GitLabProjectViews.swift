@@ -35,7 +35,7 @@ struct ProjectsView: View {
 
         content
             .background(
-                Color.glabCanvas
+                Color.appCanvas
             )
             .navigationTitle(mode.title)
             .navigationBarTitleDisplayMode(.inline)
@@ -43,7 +43,7 @@ struct ProjectsView: View {
                 edge: .top,
                 spacing: 0
             ) {
-                GitLabSearchField(
+                SearchField(
                     text: $model.searchText,
                     prompt:
                         "Search loaded projects",
@@ -76,7 +76,7 @@ struct ProjectsView: View {
     private var content: some View {
         if model.isLoadingInitial {
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message:
                         "Loading \(mode.title.lowercased())"
                 )
@@ -86,8 +86,8 @@ struct ProjectsView: View {
             model.projects.isEmpty,
             let error = model.loadError
         {
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(
+            ContentStateScrollView {
+                RetryStateView(
                     error: error
                 ) {
                     Task {
@@ -99,8 +99,8 @@ struct ProjectsView: View {
             model.projects.isEmpty,
             model.hasLoaded
         {
-            GitLabContentStateScrollView {
-                GitLabEmptyStateView(
+            ContentStateScrollView {
+                EmptyStateView(
                     title: mode.emptyTitle,
                     message: mode.emptyMessage,
                     systemImage: mode.systemImage
@@ -112,12 +112,12 @@ struct ProjectsView: View {
     }
 
     private var projectList: some View {
-        GlabList {
+        PlainList {
             if
                 model.didFailRefresh,
                 let error = model.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title: "Couldn’t refresh projects",
                     error: error,
                     accessibilityIdentifier:
@@ -160,7 +160,7 @@ struct ProjectsView: View {
                 HStack {
                     Spacer()
                     ProgressView("Loading more…")
-                        .font(.glabFootnote)
+                        .font(.appFootnote)
                     Spacer()
                 }
                 .listRowBackground(Color.clear)
@@ -168,7 +168,7 @@ struct ProjectsView: View {
                 model.didFailNextPage,
                 let error = model.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title: "Couldn’t load more projects",
                     error: error,
                     accessibilityIdentifier:
@@ -314,7 +314,7 @@ private struct GitLabProjectRow: View {
 
     private var namespace: some View {
         Text(project.namespaceTitle)
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
             .lineLimit(
                 dynamicTypeSize.isAccessibilitySize
@@ -329,7 +329,7 @@ private struct GitLabProjectRow: View {
 
     private var name: some View {
         Text(project.name)
-            .font(.glabBody.weight(.semibold))
+            .font(.appBody.weight(.semibold))
             .foregroundStyle(.primary)
             .lineLimit(
                 dynamicTypeSize.isAccessibilitySize
@@ -344,7 +344,7 @@ private struct GitLabProjectRow: View {
 
     private var path: some View {
         Text(project.pathWithNamespace)
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
             .lineLimit(
                 dynamicTypeSize.isAccessibilitySize
@@ -371,7 +371,7 @@ private struct GitLabProjectRow: View {
                 activityMetadata
             }
         }
-        .font(.glabCaption2)
+        .font(.appCaption2)
         .foregroundStyle(.secondary)
     }
 
@@ -381,7 +381,7 @@ private struct GitLabProjectRow: View {
             starsMetadata
             activityMetadata
         }
-        .font(.glabCaption2)
+        .font(.appCaption2)
         .foregroundStyle(.secondary)
     }
 
@@ -403,7 +403,7 @@ private struct GitLabProjectRow: View {
     private var activityMetadata: some View {
         Text(
             "Activity "
-                + GitLabRelativeTimeFormatter.string(
+                + RelativeTimeFormatter.string(
                     from: project.lastActivityAt
                 )
         )
@@ -449,7 +449,7 @@ private struct GitLabProjectAvatar: View {
             fallback
         }
         .frame(width: 44, height: 44)
-        .background(Color.glabBrandWarm.opacity(0.12))
+        .background(Color.appBrandWarm.opacity(0.12))
         .clipShape(.rect(cornerRadius: 11))
         .overlay {
             RoundedRectangle(cornerRadius: 11)
@@ -463,8 +463,8 @@ private struct GitLabProjectAvatar: View {
 
     private var fallback: some View {
         Text(project.avatarMark)
-            .font(.glabCaption.weight(.bold))
-            .foregroundStyle(Color.glabBrandWarm)
+            .font(.appCaption.weight(.bold))
+            .foregroundStyle(Color.appBrandWarm)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

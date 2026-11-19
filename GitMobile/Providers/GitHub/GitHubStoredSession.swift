@@ -24,19 +24,22 @@ nonisolated struct GitHubUserSummary: Codable, Equatable, Sendable {
     }
 }
 
-/// Spike-scoped GitHub credential. PAT-only for the read-only horizon;
-/// OAuth comes with real Phase C work.
+/// Spike-scoped GitHub credential. Both token kinds ride the same
+/// read-only horizon; Device Flow sign-in stores the OAuth kind.
 nonisolated enum GitHubCredential:
     Codable,
     Equatable,
     Sendable
 {
     case personalAccessToken(String)
+    case oauth(String)
 
     var kind: String {
         switch self {
         case .personalAccessToken:
             "personalAccessToken"
+        case .oauth:
+            "oauth"
         }
     }
 
@@ -44,6 +47,8 @@ nonisolated enum GitHubCredential:
         switch self {
         case let .personalAccessToken(token):
             .personalAccessToken(token)
+        case let .oauth(token):
+            .oauth(token)
         }
     }
 
@@ -57,16 +62,19 @@ nonisolated enum GitHubCredential:
             keyedBy: CodingKeys.self
         )
         let kind = try container.decode(String.self, forKey: .kind)
-        guard kind == "personalAccessToken" else {
+        let token = try container.decode(String.self, forKey: .token)
+        switch kind {
+        case "personalAccessToken":
+            self = .personalAccessToken(token)
+        case "oauth":
+            self = .oauth(token)
+        default:
             throw DecodingError.dataCorruptedError(
                 forKey: .kind,
                 in: container,
                 debugDescription: "Unknown GitHub credential kind: \(kind)"
             )
         }
-        self = .personalAccessToken(
-            try container.decode(String.self, forKey: .token)
-        )
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -75,20 +83,39 @@ nonisolated enum GitHubCredential:
         )
         try container.encode(kind, forKey: .kind)
         switch self {
-        case let .personalAccessToken(token):
+        case let .personalAccessToken(token), let .oauth(token):
             try container.encode(token, forKey: .token)
         }
     }
 }
 
-/// SPIKE: lets the GitHub adapter pull the PAT out of the GitLab
-/// credential envelope it rides in.
-nonisolated extension GitLabCredential {
-    var spikePersonalAccessToken: String? {
-        if case let .personalAccessToken(token) = authorization {
-            return token
+/// SPIKE: lets the GitHub adapter pull the token out of the GitLab
+/// credential envelope it rides in, whichever kind signed in.
+nonisolated extension GitHubCredential {
+    func gitLabCredential() throws(GitLabCredentialError) -> GitLabCredential {
+        switch self {
+        case let .personalAccessToken(token):
+            try GitLabCredential.personalAccessToken(token)
+        case let .oauth(token):
+            try GitLabCredential.oauth(
+                accessToken: token,
+                refreshToken: nil,
+                expiresAt: nil
+            )
         }
-        return nil
+    }
+}
+
+/// SPIKE: lets the GitHub adapter read the stored GitLab-envelope
+/// credential back, whichever kind signed in.
+nonisolated extension GitLabCredential {
+    var spikeGitHubAuthorization: GitHubAuthorization? {
+        switch authorization {
+        case let .oauth(accessToken):
+            .oauth(accessToken)
+        case let .personalAccessToken(token):
+            .personalAccessToken(token)
+        }
     }
 }
 
@@ -118,7 +145,7 @@ nonisolated struct GitHubStoredSession:
     /// SPIKE: the credential store, account index, and `AppSession`
     /// still speak `GitLabStoredSession`, so the GitHub session rides
     /// in that container with `providerID: "github"`. Decoding throws
-    /// when the PAT is empty — the only validation GitHub offers.
+    /// when the token is empty — the only validation GitHub offers.
     /// A dedicated GitHub storage path is Phase C work.
     func spikeGitLabStoredSession() throws(GitLabStoredSessionError) -> GitLabStoredSession {
         let gitLabHost: GitLabHost
@@ -130,9 +157,7 @@ nonisolated struct GitHubStoredSession:
 
         let credential: GitLabCredential
         do {
-            credential = try GitLabCredential.personalAccessToken(
-                credentialToken
-            )
+            credential = try self.credential.gitLabCredential()
         } catch {
             throw .unexpectedCredential
         }
@@ -162,7 +187,7 @@ nonisolated struct GitHubStoredSession:
         guard session.providerID == GitHubProvider.manifest.id else {
             throw .unexpectedProvider
         }
-        guard let token = session.credential.spikePersonalAccessToken else {
+        guard let authorization = session.credential.spikeGitHubAuthorization else {
             throw .unexpectedCredential
         }
 
@@ -175,6 +200,14 @@ nonisolated struct GitHubStoredSession:
             throw .unexpectedProvider
         }
 
+        let credential: GitHubCredential
+        switch authorization {
+        case let .personalAccessToken(token):
+            credential = .personalAccessToken(token)
+        case let .oauth(token):
+            credential = .oauth(token)
+        }
+
         return Self(
             host: host,
             user: GitHubUserSummary(
@@ -183,13 +216,13 @@ nonisolated struct GitHubStoredSession:
                 name: session.user.name,
                 avatarURL: session.user.avatarURL
             ),
-            credential: .personalAccessToken(token)
+            credential: credential
         )
     }
 
     var credentialToken: String {
         switch credential {
-        case let .personalAccessToken(token):
+        case let .personalAccessToken(token), let .oauth(token):
             token
         }
     }

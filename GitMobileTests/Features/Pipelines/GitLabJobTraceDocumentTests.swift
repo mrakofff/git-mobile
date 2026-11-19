@@ -772,7 +772,7 @@ private func withTraceDescriptor(
         .temporaryDirectory
         .appending(
             path:
-                "GlabTraceDocumentTests-"
+                "GitMobileTraceDocumentTests-"
                 + UUID().uuidString,
             directoryHint: .isDirectory
         )

@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct GitLabSearchField: View {
+struct SearchField: View {
     @Binding private var text: String
 
     @FocusState private var isFocused: Bool
@@ -71,7 +71,7 @@ struct GitLabSearchField: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(
-            Color.glabCanvas
+            Color.appCanvas
         )
         .onSubmit {
             isFocused = false

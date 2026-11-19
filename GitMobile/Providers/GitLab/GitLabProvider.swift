@@ -7,7 +7,8 @@ import Foundation
 nonisolated struct GitLabProvider: GitProvider {
     static let manifest = ProviderManifest(
         id: "gitlab",
-        displayName: "GitLab"
+        displayName: "GitLab",
+        trademarkHolder: "GitLab Inc."
     )
 
     var manifest: ProviderManifest {

@@ -387,7 +387,7 @@ private extension GitLabResponseCacheTests {
     ) async throws {
         let rootDirectory = FileManager.default.temporaryDirectory
             .appending(
-                path: "GlabCacheTests-\(UUID().uuidString)",
+                path: "GitMobileCacheTests-\(UUID().uuidString)",
                 directoryHint: .isDirectory
             )
         defer {

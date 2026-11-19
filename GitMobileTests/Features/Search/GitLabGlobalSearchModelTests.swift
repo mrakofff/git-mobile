@@ -71,7 +71,7 @@ struct GitLabGlobalSearchModelTests {
         )
 
         let search = Task {
-            await model.search("glab")
+            await model.search("demo")
         }
         await gate.waitUntilExpectedStarted()
 
@@ -174,7 +174,7 @@ struct GitLabGlobalSearchModelTests {
             }
         )
 
-        await model.search("glab")
+        await model.search("demo")
 
         #expect(model.hasPartialResults)
         #expect(
@@ -231,7 +231,7 @@ struct GitLabGlobalSearchModelTests {
             }
         )
 
-        await model.search("glab")
+        await model.search("demo")
 
         #expect(
             model.authenticationFailure
@@ -271,7 +271,7 @@ struct GitLabGlobalSearchModelTests {
             }
         )
 
-        await model.search("glab")
+        await model.search("demo")
         #expect(model.allScopesFailed)
 
         await model.refresh()
@@ -296,7 +296,7 @@ struct GitLabGlobalSearchModelTests {
             URL(
                 string:
                     "https://gitlab.example.com/api/v4/search"
-                        + "?scope=projects&search=glab&page=2"
+                        + "?scope=projects&search=demo&page=2"
             )
         )
         let recorder = SearchRecorder()
@@ -342,7 +342,7 @@ struct GitLabGlobalSearchModelTests {
             }
         )
 
-        await model.search("glab")
+        await model.search("demo")
         await model.loadNextPage(
             for: .projects
         )
@@ -414,7 +414,7 @@ struct GitLabGlobalSearchModelTests {
                 page(for: scope)
             }
         )
-        await model.search("glab")
+        await model.search("demo")
 
         model.reconcileEditedResource(
             .issue(

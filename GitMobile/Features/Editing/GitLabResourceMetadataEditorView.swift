@@ -39,7 +39,7 @@ struct GitLabResourceMetadataEditorView: View {
 
     var body: some View {
         NavigationStack {
-            GlabList {
+            PlainList {
                 issueFieldsSection
                 statusSection
 
@@ -386,7 +386,7 @@ struct GitLabResourceMetadataEditorView: View {
                                 ? "questionmark.circle"
                                 : "exclamationmark.triangle"
                         )
-                        .font(.glabCallout)
+                        .font(.appCallout)
                         .foregroundStyle(.orange)
 
                         if
@@ -453,7 +453,7 @@ struct GitLabResourceMetadataEditorView: View {
                         ? "questionmark.circle"
                         : "exclamationmark.triangle"
                 )
-                .font(.glabCallout)
+                .font(.appCallout)
                 .foregroundStyle(.orange)
 
                 if model.requiresDeliveryCheck {
@@ -478,7 +478,7 @@ struct GitLabResourceMetadataEditorView: View {
                     spacing: 8
                 ) {
                     Text(error.description)
-                        .font(.glabCallout)
+                        .font(.appCallout)
                         .foregroundStyle(
                             .secondary
                         )
@@ -525,7 +525,7 @@ struct GitLabResourceMetadataEditorView: View {
             Text(title)
         } icon: {
             Image(systemName: systemImage)
-                .foregroundStyle(Color.glabAccent)
+                .foregroundStyle(Color.accentColor)
         }
     }
 
@@ -541,7 +541,7 @@ struct GitLabResourceMetadataEditorView: View {
             ) {
                 Text(title)
                 Text(value)
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(
                         .secondary
                     )
@@ -549,7 +549,7 @@ struct GitLabResourceMetadataEditorView: View {
             }
         } icon: {
             Image(systemName: systemImage)
-                .foregroundStyle(Color.glabAccent)
+                .foregroundStyle(Color.accentColor)
         }
     }
 
@@ -571,13 +571,13 @@ struct GitLabResourceMetadataEditorView: View {
                             separator: ", "
                         )
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             }
         } icon: {
             Image(systemName: systemImage)
-                .foregroundStyle(Color.glabAccent)
+                .foregroundStyle(Color.accentColor)
         }
     }
 
@@ -612,7 +612,7 @@ private struct GitLabMetadataLabelPicker: View {
     var body: some View {
         @Bindable var model = model
 
-        GlabList {
+        PlainList {
             if
                 !model
                     .selectedLabelNames
@@ -639,7 +639,7 @@ private struct GitLabMetadataLabelPicker: View {
                                         "checkmark.circle.fill"
                                 )
                                 .foregroundStyle(
-                                    Color.glabAccent
+                                    Color.accentColor
                                 )
                             }
                         }
@@ -721,7 +721,7 @@ private struct GitLabMetadataLabelPicker: View {
             edge: .top,
             spacing: 0
         ) {
-            GitLabSearchField(
+            SearchField(
                 text:
                     $model
                     .labelSearchText,
@@ -810,7 +810,7 @@ private struct GitLabMetadataMemberPicker: View {
     var body: some View {
         @Bindable var model = model
 
-        GlabList {
+        PlainList {
             if model.members.isEmpty,
                 !model.isLoadingOptions
             {
@@ -853,7 +853,7 @@ private struct GitLabMetadataMemberPicker: View {
             edge: .top,
             spacing: 0
         ) {
-            GitLabSearchField(
+            SearchField(
                 text:
                     $model
                     .memberSearchText,
@@ -867,7 +867,7 @@ private struct GitLabMetadataMemberPicker: View {
                 Text(
                     "Reviewers are separate from approval-rule approvers."
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
@@ -933,7 +933,7 @@ private func memberChoiceRow(
                 Text(member.name)
                     .foregroundStyle(.primary)
                 Text("@\(member.username)")
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
@@ -943,7 +943,7 @@ private func memberChoiceRow(
                     systemName:
                         "checkmark.circle.fill"
                 )
-                .foregroundStyle(Color.glabAccent)
+                .foregroundStyle(Color.accentColor)
             }
         }
         .contentShape(.rect)
@@ -984,7 +984,7 @@ private func choiceRow(
                     !subtitle.isEmpty
                 {
                     Text(subtitle)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(
                             .secondary
                         )
@@ -997,7 +997,7 @@ private func choiceRow(
                     systemName:
                         "checkmark.circle.fill"
                 )
-                .foregroundStyle(Color.glabAccent)
+                .foregroundStyle(Color.accentColor)
             }
         }
         .contentShape(.rect)

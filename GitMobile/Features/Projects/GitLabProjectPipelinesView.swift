@@ -40,7 +40,7 @@ struct GitLabProjectPipelinesView: View {
     }
 
     var body: some View {
-        GlabList {
+        PlainList {
             pipelineRows
         }
         .listStyle(.plain)
@@ -67,7 +67,7 @@ struct GitLabProjectPipelinesView: View {
             pipelines.didFailRefresh,
             let error = pipelines.loadError
         {
-            GitLabInlineRetryRow(
+            InlineRetryRow(
                 title:
                     "Couldn’t refresh pipelines",
                 error: error,
@@ -90,7 +90,7 @@ struct GitLabProjectPipelinesView: View {
             pipelines.items.isEmpty,
             let error = pipelines.loadError
         {
-            GitLabInlineRetryRow(
+            InlineRetryRow(
                 title:
                     "Couldn’t load pipelines",
                 error: error,
@@ -106,7 +106,7 @@ struct GitLabProjectPipelinesView: View {
             pipelines.items.isEmpty,
             pipelines.hasLoaded
         {
-            GitLabEmptyStateView(
+            EmptyStateView(
                 title: "No pipelines",
                 message:
                     "This project has no pipelines yet.",
@@ -164,7 +164,7 @@ struct GitLabProjectPipelinesView: View {
             pipelines.didFailNextPage,
             let error = pipelines.loadError
         {
-            GitLabInlineRetryRow(
+            InlineRetryRow(
                 title:
                     "Couldn’t load more pipelines",
                 error: error,
@@ -185,7 +185,7 @@ struct GitLabProjectPipelinesView: View {
         HStack {
             Spacer()
             ProgressView(title)
-                .font(.glabFootnote)
+                .font(.appFootnote)
             Spacer()
         }
         .listRowBackground(Color.clear)

@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct GitLabLoadingStateView: View {
+struct LoadingStateView: View {
     let message: String
 
     var body: some View {
@@ -38,7 +38,7 @@ struct GitLabLoadingStateView: View {
     }
 }
 
-private struct GitLabAccessibilityAnnouncementModifier:
+private struct AccessibilityAnnouncementModifier:
     ViewModifier
 {
     let message: String
@@ -63,14 +63,14 @@ extension View {
         _ message: String
     ) -> some View {
         modifier(
-            GitLabAccessibilityAnnouncementModifier(
+            AccessibilityAnnouncementModifier(
                 message: message
             )
         )
     }
 }
 
-struct GitLabEmptyStateView: View {
+struct EmptyStateView: View {
     let title: String
     let message: String
     private let icon: Icon
@@ -126,7 +126,7 @@ struct GitLabEmptyStateView: View {
     }
 }
 
-struct GitLabRetryStateView: View {
+struct RetryStateView: View {
     let presentation: GitLabRecoveryPresentation
     let retry: () -> Void
 
@@ -163,7 +163,7 @@ struct GitLabRetryStateView: View {
                 presentation.retryAvailability
                     != .unavailable
             {
-                GitLabRetryControl(
+                RetryControl(
                     availability:
                         presentation.retryAvailability,
                     action: retry
@@ -171,7 +171,7 @@ struct GitLabRetryStateView: View {
                     Image(systemName: "arrow.clockwise")
                 }
                 .buttonStyle(.glass)
-                .tint(Color.glabAccent)
+                .tint(Color.accentColor)
                 .frame(width: 44, height: 44)
                 .accessibilityLabel("Try Again")
                 .accessibilityIdentifier(
@@ -182,7 +182,7 @@ struct GitLabRetryStateView: View {
     }
 }
 
-struct GitLabRetryControl<Label: View>: View {
+struct RetryControl<Label: View>: View {
     let availability:
         GitLabRecoveryPresentation.RetryAvailability
     let action: () -> Void
@@ -256,7 +256,7 @@ private extension GitLabRecoveryPresentation.RetryAvailability {
     }
 }
 
-struct GitLabContentStateScrollView<Content: View>: View {
+struct ContentStateScrollView<Content: View>: View {
     private let content: Content
 
     init(
@@ -276,12 +276,12 @@ struct GitLabContentStateScrollView<Content: View>: View {
 }
 
 #Preview("Loading") {
-    GitLabLoadingStateView(message: "Loading GitLab")
+    LoadingStateView(message: "Loading GitLab")
         .padding()
 }
 
 #Preview("Empty") {
-    GitLabEmptyStateView(
+    EmptyStateView(
         title: "No Todos",
         message: "There is nothing requiring your attention.",
         systemImage: "checklist"
@@ -289,7 +289,7 @@ struct GitLabContentStateScrollView<Content: View>: View {
 }
 
 #Preview("Retry") {
-    GitLabRetryStateView(
+    RetryStateView(
         message: "Check your connection and try again.",
         retry: {}
     )

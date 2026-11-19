@@ -63,7 +63,7 @@ struct GitLabDiscussionComposerView: View {
                             systemImage:
                                 "arrow.up.circle"
                         )
-                        .font(.glabCallout)
+                        .font(.appCallout)
                         .foregroundStyle(
                             .secondary
                         )
@@ -85,7 +85,7 @@ struct GitLabDiscussionComposerView: View {
                 .interactively
             )
             .background(
-                Color.glabCanvas
+                Color.appCanvas
             )
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(
@@ -121,7 +121,7 @@ struct GitLabDiscussionComposerView: View {
                 ) {
                     if editorIsFocused {
                         Spacer()
-                        GitLabKeyboardDismissButton {
+                        KeyboardDismissButton {
                             editorIsFocused = false
                         }
                     }
@@ -187,7 +187,7 @@ struct GitLabDiscussionComposerView: View {
         ) {
             Text("Comment")
                 .font(
-                    .glabHeadline
+                    .appHeadline
                 )
 
             GitLabMentionTextEditor(
@@ -241,7 +241,7 @@ struct GitLabDiscussionComposerView: View {
                     )
                 }
                 .background(
-                    Color.glabRaisedSurface,
+                    Color.appRaisedSurface,
                     in: .rect(
                         cornerRadius: 16
                     )
@@ -261,7 +261,7 @@ struct GitLabDiscussionComposerView: View {
             Text(
                 "Markdown is supported. Your draft is saved on this device."
             )
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
         }
     }
@@ -352,13 +352,13 @@ private struct GitLabDiscussionComposerFailureView:
                 ) {
                     Text(title)
                         .font(
-                            .glabCallout
+                            .appCallout
                                 .weight(
                                     .semibold
                                 )
                         )
                     Text(message)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                 }
             } icon: {
                 Image(systemName: systemImage)

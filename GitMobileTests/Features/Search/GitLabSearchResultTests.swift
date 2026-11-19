@@ -12,9 +12,9 @@ struct GitLabSearchResultTests {
               "id": 42,
               "name": "Git Mobile",
               "name_with_namespace": "Mobile / Git Mobile",
-              "path_with_namespace": "mobile/glab-ios",
+              "path_with_namespace": "mobile/demo-ios",
               "description": null,
-              "web_url": "https://gitlab.example.com/mobile/glab-ios",
+              "web_url": "https://gitlab.example.com/mobile/demo-ios",
               "unknown_future_field": {"enabled": true}
             }
             """
@@ -33,12 +33,12 @@ struct GitLabSearchResultTests {
         )
         #expect(
             project.pathWithNamespace
-                == "mobile/glab-ios"
+                == "mobile/demo-ios"
         )
         #expect(project.description == nil)
         #expect(
             project.safeWebURL?.absoluteString
-                == "https://gitlab.example.com/mobile/glab-ios"
+                == "https://gitlab.example.com/mobile/demo-ios"
         )
         #expect(project.visibility == nil)
         #expect(project.lastActivityAt == nil)
@@ -46,7 +46,7 @@ struct GitLabSearchResultTests {
             result.nativeRoute == .project(
                 GitLabProjectRoute(
                     pathWithNamespace:
-                        "mobile/glab-ios"
+                        "mobile/demo-ios"
                 )
             )
         )
@@ -64,7 +64,7 @@ struct GitLabSearchResultTests {
               "state": "opened",
               "labels": ["bug"],
               "updated_at": "2026-07-25T12:00:00Z",
-              "web_url": "https://gitlab.example.com/mobile/glab-ios/-/issues/7",
+              "web_url": "https://gitlab.example.com/mobile/demo-ios/-/issues/7",
               "unknown_future_field": true
             }
             """
@@ -100,7 +100,7 @@ struct GitLabSearchResultTests {
               "state": "opened",
               "draft": true,
               "updated_at": "2026-07-25T12:00:00Z",
-              "web_url": "https://gitlab.example.com/mobile/glab-ios/-/merge_requests/8",
+              "web_url": "https://gitlab.example.com/mobile/demo-ios/-/merge_requests/8",
               "unknown_future_field": ["value"]
             }
             """
@@ -226,7 +226,7 @@ struct GitLabSearchResultTests {
               "description": \(jsonString(longDescription)),
               "state": "opened",
               "updated_at": "2026-07-25T12:00:00Z",
-              "web_url": "https://gitlab.example.com/mobile/glab-ios/-/issues/7"
+              "web_url": "https://gitlab.example.com/mobile/demo-ios/-/issues/7"
             }
             """
         )
@@ -256,7 +256,7 @@ struct GitLabSearchResultTests {
               "description": "  \\n\\t ",
               "state": "opened",
               "updated_at": "2026-07-25T12:00:00Z",
-              "web_url": "https://gitlab.example.com/mobile/glab-ios/-/issues/7"
+              "web_url": "https://gitlab.example.com/mobile/demo-ios/-/issues/7"
             }
             """
         )

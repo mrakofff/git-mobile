@@ -1,13 +1,152 @@
 import Foundation
 
+/// A feature horizon (bugs, MRs, pipelines, …) a provider can serve.
+/// Entries a manifest omits are hidden from the UI and their entry
+/// points render the in-development placeholder, instead of leading
+/// users into provider stub errors.
+nonisolated enum ProviderHorizon: String, Sendable, CaseIterable {
+    case repository
+    case commits
+    case issues
+    case mergeRequests
+    case pipelines
+    case todos
+    case search
+}
+
 /// Identity of a git hosting provider the app can sign into.
 nonisolated struct ProviderManifest: Sendable, Equatable {
     let id: String
     let displayName: String
 
-    init(id: String, displayName: String) {
+    /// The company whose service this provider connects to, for use
+    /// in user-visible trademark notices ("…not affiliated with
+    /// \(trademarkHolder)…").
+    let trademarkHolder: String
+
+    /// Horizons this provider currently serves end-to-end.
+    let horizons: Set<ProviderHorizon>
+
+    init(
+        id: String,
+        displayName: String,
+        trademarkHolder: String,
+        horizons: Set<ProviderHorizon> = Set(ProviderHorizon.allCases)
+    ) {
         self.id = id
         self.displayName = displayName
+        self.trademarkHolder = trademarkHolder
+        self.horizons = horizons
+    }
+
+    func supports(_ horizon: ProviderHorizon) -> Bool {
+        horizons.contains(horizon)
+    }
+}
+
+/// Every manifest the app knows how to sign into, whether or not the
+/// signed-in horizon is complete yet — the disclaimer on shared
+/// surfaces (footers, sign-in landing) covers them all so text does
+/// not change as providers ship.
+nonisolated enum KnownProviders {
+    static let all: [ProviderManifest] = [
+        GitLabProvider.manifest,
+        GitHubProvider.manifest,
+    ]
+
+    static func manifest(forID id: String) -> ProviderManifest? {
+        all.first { $0.id == id }
+    }
+}
+
+extension HomeModule {
+    /// The horizon this dashboard module is built on. `nil` modules
+    /// (recent projects) come from the repository horizon every
+    /// provider supports, so they are always shown.
+    var horizon: ProviderHorizon? {
+        switch self {
+        case .activePipelines, .failedPipelines, .recentPipelines:
+            .pipelines
+        case .assignedMergeRequests:
+            .mergeRequests
+        case .myIssues:
+            .issues
+        case .todos:
+            .todos
+        case .starredProjects:
+            nil
+        case .recentProjects:
+            nil
+        }
+    }
+
+    /// Modules a manifest's horizons can serve. Starring rides on a
+    /// write capability the spike providers do not have, so modules
+    /// without a horizon need an explicit reason to hide.
+    func isSupported(
+        by manifest: ProviderManifest
+    ) -> Bool {
+        guard let horizon else {
+            return self != .starredProjects
+                || manifest.id == GitLabProvider.manifest.id
+        }
+        return manifest.supports(horizon)
+    }
+}
+
+/// Builds the unified unofficial-client trademark notice from the
+/// manifests it must cover, so adding a provider extends the notice
+/// without new copy.
+nonisolated enum ProviderDisclaimer {
+    static func notice(
+        for manifests: [ProviderManifest]
+    ) -> String {
+        let holders = manifests.map(\.trademarkHolder)
+
+        let holderList: String
+        switch holders.count {
+        case 0:
+            holderList = "their respective owners"
+        case 1:
+            holderList = holders[0]
+        case 2:
+            holderList = "\(holders[0]) or \(holders[1])"
+        default:
+            holderList = holders
+                .dropLast()
+                .joined(separator: ", ")
+                + ", or \(holders.last ?? "")"
+        }
+
+        let trimmedHolderList =
+            holderList.hasSuffix(".")
+            ? String(holderList.dropLast())
+            : holderList
+
+        return "Unofficial client. "
+            + "\(GitLabAppBranding.appName) is not affiliated with, "
+            + "endorsed by, sponsored by, or approved by "
+            + trimmedHolderList
+            + ". Their names and logos are trademarks of their "
+            + "respective owners."
+    }
+
+    /// Notice covering every known provider — the landing and footer
+    /// surfaces.
+    static func globalNotice() -> String {
+        notice(for: KnownProviders.all)
+    }
+
+    /// Notice scoped to the provider of a signed-in session.
+    static func notice(
+        forProviderID providerID: String
+    ) -> String {
+        notice(
+            for: KnownProviders
+                .manifest(forID: providerID)
+                .map { [$0] }
+                ?? []
+        )
     }
 }
 

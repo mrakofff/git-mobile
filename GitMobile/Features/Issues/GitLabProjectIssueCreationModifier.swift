@@ -16,7 +16,7 @@ private struct
     let onCreated: (GitLabIssue) -> Void
 
     @State private var presentation =
-        GitLabPreparedSheetPresentationState<
+        PreparedSheetPresentationState<
             GitLabIssueCreationPresentation
         >()
 

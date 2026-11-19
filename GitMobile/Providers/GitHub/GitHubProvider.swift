@@ -963,7 +963,9 @@ nonisolated struct GitHubUnavailableAvatarImageLoader:
 nonisolated struct GitHubProvider: GitProvider {
     static let manifest = ProviderManifest(
         id: "github",
-        displayName: "GitHub"
+        displayName: "GitHub",
+        trademarkHolder: "GitHub, Inc.",
+        horizons: [.repository, .commits]
     )
 
     var manifest: ProviderManifest {

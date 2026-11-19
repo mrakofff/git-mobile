@@ -98,6 +98,15 @@ struct SignedInShellView: View {
         GitLabNativeRoute?
     private let sessionProviders: SessionProviders
 
+    /// The manifest of the signed-in provider: entry points for
+    /// horizons it does not serve are hidden or replaced with the
+    /// in-development placeholder.
+    private var providerManifest: ProviderManifest {
+        KnownProviders.manifest(
+            forID: session.providerID
+        ) ?? GitLabProvider.manifest
+    }
+
     private var issueLoader: any GitLabIssueLoading {
         sessionProviders.issueLoader
     }
@@ -428,6 +437,8 @@ struct SignedInShellView: View {
                     model: homeDashboardModel,
                     todoCatchUpModel:
                         todoCatchUpModel,
+                    providerManifest:
+                        providerManifest,
                     assignedIssuesModel: assignedIssuesModel,
                     createdIssuesModel:
                         createdIssuesModel,
@@ -497,7 +508,12 @@ struct SignedInShellView: View {
             }
 
             Tab(value: AppTab.inbox) {
-                TodosView(
+                if
+                    providerManifest.supports(
+                        .todos
+                    )
+                {
+                    TodosView(
                     model: todosModel,
                     screenTitle: "Inbox",
                     usesInboxEmptyState: true,
@@ -525,6 +541,11 @@ struct SignedInShellView: View {
                     onResourceEdited:
                         reconcileEditedResource
                 )
+                } else {
+                    FeatureInDevelopmentView(
+                        featureTitle: "Inbox"
+                    )
+                }
             } label: {
                 Label(
                     AppTab.inbox.title,
@@ -533,10 +554,19 @@ struct SignedInShellView: View {
                 )
                 .accessibilityIdentifier("tab.inbox")
             }
-            .badge(todosModel.pendingBadgeCount ?? 0)
+            .badge(
+                providerManifest.supports(.todos)
+                    ? todosModel.pendingBadgeCount ?? 0
+                    : 0
+            )
 
             Tab(value: AppTab.search) {
-                GitLabSearchTabView(
+                if
+                    providerManifest.supports(
+                        .search
+                    )
+                {
+                    GitLabSearchTabView(
                     session: session,
                     accountID: accountID,
                     appSession: appSession,
@@ -577,6 +607,11 @@ struct SignedInShellView: View {
                     onResourceEdited:
                         reconcileEditedResource
                 )
+                } else {
+                    FeatureInDevelopmentView(
+                        featureTitle: "Search"
+                    )
+                }
             } label: {
                 Label(
                     AppTab.search.title,

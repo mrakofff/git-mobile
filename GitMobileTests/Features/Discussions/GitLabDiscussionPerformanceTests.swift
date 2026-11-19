@@ -798,7 +798,7 @@ private struct DiscussionScrollTestView:
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                GitLabDetailScrollContent {
+                DetailScrollContent {
                     ForEach(0..<8, id: \.self) {
                         index in
                         Text(

@@ -8,7 +8,7 @@ enum Theme {
         navigationAppearance
             .configureWithOpaqueBackground()
         navigationAppearance.backgroundColor =
-            .glabBrandChrome
+            .appBrandChrome
         navigationAppearance.shadowColor = .clear
         navigationAppearance.titleTextAttributes = [
             .foregroundColor: UIColor.label,
@@ -39,13 +39,13 @@ enum Theme {
             navigationAppearance
         navigationBar.compactScrollEdgeAppearance =
             navigationAppearance
-        navigationBar.tintColor = UIColor(named: "GlabAccent")
+        navigationBar.tintColor = UIColor(named: "AppAccent")
 
         UIBarButtonItem.appearance(
             whenContainedInInstancesOf: [
                 UINavigationBar.self,
             ]
-        ).tintColor = UIColor(named: "GlabAccent")
+        ).tintColor = UIColor(named: "AppAccent")
     }
 
     private static func scaledFont(
@@ -64,80 +64,79 @@ enum Theme {
     }
 }
 
-struct GlabList<Content: View>: View {
+struct PlainList<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         List {
             content()
                 .listRowBackground(
-                    Color.glabSurface
+                    Color.appSurface
                 )
                 .listRowSeparatorTint(
-                    Color.glabSeparator
+                    Color.appSeparator
                 )
         }
-        .glabListSurface()
+        .listSurface()
     }
 }
 
 extension Color {
-    static let glabAccent = Color("GlabAccent")
-    static let glabBrandChrome = Color("GlabBrandChrome")
-    static let glabCanvas = Color("GlabCanvas")
-    static let glabSurface = Color("GlabSurface")
-    static let glabRaisedSurface = Color("GlabRaisedSurface")
-    static let glabSeparator = Color("GlabSeparator")
-    static let glabBrandWarm = Color("GlabBrandWarm")
+    static let appBrandChrome = Color("AppBrandChrome")
+    static let appCanvas = Color("AppCanvas")
+    static let appSurface = Color("AppSurface")
+    static let appRaisedSurface = Color("AppRaisedSurface")
+    static let appSeparator = Color("AppSeparator")
+    static let appBrandWarm = Color("AppBrandWarm")
 }
 
 extension UIColor {
-    static var glabBrandChrome: UIColor {
-        UIColor(named: "GlabBrandChrome")
+    static var appBrandChrome: UIColor {
+        UIColor(named: "AppBrandChrome")
             ?? .systemBlue
     }
 
-    static var glabSurface: UIColor {
-        UIColor(named: "GlabSurface")
+    static var appSurface: UIColor {
+        UIColor(named: "AppSurface")
             ?? .systemBackground
     }
 
-    static var glabRaisedSurface: UIColor {
-        UIColor(named: "GlabRaisedSurface")
+    static var appRaisedSurface: UIColor {
+        UIColor(named: "AppRaisedSurface")
             ?? .secondarySystemBackground
     }
 }
 
 extension Font {
-    static let glabLargeTitle =
+    static let appLargeTitle =
         Font.custom(
             "Lato",
             size: 34,
             relativeTo: .largeTitle
         )
 
-    static let glabTitle =
+    static let appTitle =
         Font.custom(
             "Lato",
             size: 28,
             relativeTo: .title
         )
 
-    static let glabTitle2 =
+    static let appTitle2 =
         Font.custom(
             "Lato",
             size: 22,
             relativeTo: .title2
         )
 
-    static let glabTitle3 =
+    static let appTitle3 =
         Font.custom(
             "Lato",
             size: 20,
             relativeTo: .title3
         )
 
-    static let glabHeadline =
+    static let appHeadline =
         Font.custom(
             "Lato",
             size: 17,
@@ -145,42 +144,42 @@ extension Font {
         )
         .weight(.semibold)
 
-    static let glabBody =
+    static let appBody =
         Font.custom(
             "Lato",
             size: 17,
             relativeTo: .body
         )
 
-    static let glabCallout =
+    static let appCallout =
         Font.custom(
             "Lato",
             size: 16,
             relativeTo: .callout
         )
 
-    static let glabSubheadline =
+    static let appSubheadline =
         Font.custom(
             "Lato",
             size: 15,
             relativeTo: .subheadline
         )
 
-    static let glabFootnote =
+    static let appFootnote =
         Font.custom(
             "Lato",
             size: 13,
             relativeTo: .footnote
         )
 
-    static let glabCaption =
+    static let appCaption =
         Font.custom(
             "Lato",
             size: 12,
             relativeTo: .caption
         )
 
-    static let glabCaption2 =
+    static let appCaption2 =
         Font.custom(
             "Lato",
             size: 11,
@@ -189,19 +188,19 @@ extension Font {
 }
 
 extension View {
-    func glabAppTheme() -> some View {
-        font(.glabBody)
+    func appTheme() -> some View {
+        font(.appBody)
             .scrollContentBackground(.hidden)
             .background(
-                Color.glabCanvas
+                Color.appCanvas
                     .ignoresSafeArea()
             )
-            .glabNavigationChrome()
+            .navigationChrome()
     }
 
-    func glabNavigationChrome() -> some View {
+    func navigationChrome() -> some View {
         toolbarBackground(
-            Color.glabBrandChrome,
+            Color.appBrandChrome,
             for: .navigationBar
         )
         .toolbarBackground(
@@ -210,8 +209,8 @@ extension View {
         )
     }
 
-    func glabListSurface() -> some View {
+    func listSurface() -> some View {
         scrollContentBackground(.hidden)
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
     }
 }

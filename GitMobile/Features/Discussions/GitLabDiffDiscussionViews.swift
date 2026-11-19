@@ -172,7 +172,7 @@ private struct GitLabDiffDiscussionSheet:
                     spacing: 14
                 ) {
                     Text(location)
-                        .font(.glabSubheadline)
+                        .font(.appSubheadline)
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                         .frame(
@@ -183,7 +183,7 @@ private struct GitLabDiffDiscussionSheet:
                     mutationControl
 
                     if entries.isEmpty {
-                        GitLabEmptyStateView(
+                        EmptyStateView(
                             title: "No discussion yet",
                             message:
                                 apiAccess.canWrite
@@ -227,7 +227,7 @@ private struct GitLabDiffDiscussionSheet:
                 .padding(20)
             }
             .background(
-                Color.glabCanvas
+                Color.appCanvas
             )
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(
@@ -289,7 +289,7 @@ private struct GitLabDiffDiscussionSheet:
                 )
             }
             .buttonStyle(.glassProminent)
-            .tint(Color.glabAccent)
+            .tint(Color.accentColor)
             .accessibilityIdentifier(
                 "mergeRequestDiffs.addLineDiscussion"
             )
@@ -298,7 +298,7 @@ private struct GitLabDiffDiscussionSheet:
                 "Read-only access",
                 systemImage: "lock.fill"
             )
-            .font(.glabFootnote)
+            .font(.appFootnote)
             .foregroundStyle(.orange)
         }
     }
@@ -412,7 +412,7 @@ private struct GitLabCollapsedDiffDiscussion:
                     ) {
                         Text(summary)
                             .font(
-                                .glabSubheadline
+                                .appSubheadline
                                     .weight(
                                         .semibold
                                     )
@@ -421,7 +421,7 @@ private struct GitLabCollapsedDiffDiscussion:
                                 .primary
                             )
                         Text(entry.status.title)
-                            .font(.glabCaption)
+                            .font(.appCaption)
                             .foregroundStyle(
                                 entry.status.color
                             )
@@ -435,12 +435,12 @@ private struct GitLabCollapsedDiffDiscussion:
                                 ? "chevron.up"
                                 : "chevron.down"
                     )
-                    .font(.glabCaption.weight(.bold))
+                    .font(.appCaption.weight(.bold))
                     .foregroundStyle(.secondary)
                 }
                 .padding(14)
                 .background(
-                    Color.glabRaisedSurface,
+                    Color.appRaisedSurface,
                     in: .rect(cornerRadius: 14)
                 )
             }
@@ -530,7 +530,7 @@ private enum GitLabDiffDiscussionStatus {
     var color: Color {
         switch self {
         case .current:
-            Color.glabAccent
+            Color.accentColor
         case .outdated:
             .secondary
         case .unmapped:

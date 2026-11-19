@@ -53,7 +53,7 @@ nonisolated enum GitLabIssueStatusEndpoints {
 
     private static let statusQuery =
         """
-        query GlabIssueStatus($projectPath: ID!, $iid: String!) {
+        query IssueStatus($projectPath: ID!, $iid: String!) {
           project(fullPath: $projectPath) {
             fullPath
             workItems(iids: [$iid], first: 2) {
@@ -109,7 +109,7 @@ nonisolated enum GitLabIssueStatusEndpoints {
 
     private static let updateMutation =
         """
-        mutation GlabUpdateIssueStatus(
+        mutation UpdateIssueStatus(
           $workItemID: WorkItemID!
           $statusID: WorkItemsStatusesStatusID!
         ) {

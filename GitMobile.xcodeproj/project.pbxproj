@@ -23,8 +23,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A10000000000000000000008 /* Glab.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Glab.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000000000000000000009 /* GlabTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GlabTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000008 /* GitMobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GitMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000009 /* GitMobileTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GitMobileTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -73,8 +73,8 @@
 		A10000000000000000000005 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000008 /* Glab.app */,
-				A10000000000000000000009 /* GlabTests.xctest */,
+				A10000000000000000000008 /* GitMobile.app */,
+				A10000000000000000000009 /* GitMobileTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -104,7 +104,7 @@
 				B40000000000000000000003 /* Highlighter */,
 			);
 			productName = GitMobile;
-			productReference = A10000000000000000000008 /* Glab.app */;
+			productReference = A10000000000000000000008 /* GitMobile.app */;
 			productType = "com.apple.product-type.application";
 		};
 		A10000000000000000000007 /* GitMobileTests */ = {
@@ -127,7 +127,7 @@
 			packageProductDependencies = (
 			);
 			productName = GitMobileTests;
-			productReference = A10000000000000000000009 /* GlabTests.xctest */;
+			productReference = A10000000000000000000009 /* GitMobileTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
@@ -339,7 +339,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = GlabAccent;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -347,6 +347,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				GITLAB_COM_OAUTH_APPLICATION_ID = aff606417add3e0e206064db3ee8900515d875adf927d73dc05077177ab2da1a;
+				GITHUB_COM_OAUTH_CLIENT_ID = Iv23liF6fky30CfrUJyX;
+				SUBSCRIPTION_PRODUCT_ID = "";
 				INFOPLIST_FILE = "Configuration/GitMobile-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Git Mobile";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
@@ -380,7 +382,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = GlabAccent;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -388,6 +390,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				GITLAB_COM_OAUTH_APPLICATION_ID = aff606417add3e0e206064db3ee8900515d875adf927d73dc05077177ab2da1a;
+				GITHUB_COM_OAUTH_CLIENT_ID = Iv23liF6fky30CfrUJyX;
+				SUBSCRIPTION_PRODUCT_ID = "";
 				INFOPLIST_FILE = "Configuration/GitMobile-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Git Mobile";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";

@@ -54,7 +54,7 @@ struct GitLabLifecycleStatePicker<State: Hashable>: View {
                 )
             }
             .font(
-                .glabSubheadline.weight(
+                .appSubheadline.weight(
                     .semibold
                 )
             )
@@ -64,12 +64,12 @@ struct GitLabLifecycleStatePicker<State: Hashable>: View {
             )
             .foregroundStyle(
                 isSelected
-                    ? Color.glabCanvas
+                    ? Color.appCanvas
                     : .secondary
             )
             .background(
                 isSelected
-                    ? Color.glabAccent
+                    ? Color.accentColor
                     : .clear,
                 in: .capsule
             )

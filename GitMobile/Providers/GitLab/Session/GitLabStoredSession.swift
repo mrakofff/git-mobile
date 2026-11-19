@@ -161,11 +161,16 @@ nonisolated struct GitLabStoredSession:
             guard normalizedApplicationID == nil else {
                 throw .unexpectedOAuthApplicationID
             }
-            guard let personalAccessTokenMetadata else {
-                throw .missingPersonalAccessTokenMetadata
-            }
-            guard personalAccessTokenMetadata.supportsGlabAPI else {
-                throw .insufficientPersonalAccessTokenScope
+            // SPIKE: GitHub exposes no token-metadata endpoint, so its
+            // sessions carry a PAT without scope/expiry metadata; the
+            // GitLab metadata contract only binds GitLab sessions.
+            if normalizedProviderID == Self.defaultProviderID {
+                guard let personalAccessTokenMetadata else {
+                    throw .missingPersonalAccessTokenMetadata
+                }
+                guard personalAccessTokenMetadata.supportsReadWriteScopes else {
+                    throw .insufficientPersonalAccessTokenScope
+                }
             }
             self.oauthApplicationID = nil
         }

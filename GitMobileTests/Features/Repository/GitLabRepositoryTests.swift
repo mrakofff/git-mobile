@@ -257,7 +257,7 @@ struct GitLabRepositoryTests {
                 readmeIn: makeTestProject(
                     readmeURL: URL(
                         string:
-                            "https://gitlab.example.com/mobile/glab-ios/-/blob/feature/docs/Documentation/README.markdown"
+                            "https://gitlab.example.com/mobile/demo-ios/-/blob/feature/docs/Documentation/README.markdown"
                     ),
                     defaultBranch: "feature/docs"
                 )
@@ -273,16 +273,16 @@ struct GitLabRepositoryTests {
         #expect(route.fileName == "README.markdown")
         #expect(
             route.safeWebURL?.absoluteString
-                == "https://gitlab.example.com/mobile/glab-ios/-/blob/feature/docs/Documentation/README.markdown"
+                == "https://gitlab.example.com/mobile/demo-ios/-/blob/feature/docs/Documentation/README.markdown"
         )
     }
 
     @Test(
         "Rejects untrusted or ambiguous project README URLs",
         arguments: [
-            "https://attacker.example/mobile/glab-ios/-/blob/main/README.md",
+            "https://attacker.example/mobile/demo-ios/-/blob/main/README.md",
             "https://gitlab.example.com/mobile/other/-/blob/main/README.md",
-            "https://gitlab.example.com/mobile/glab-ios/-/blob/develop/README.md",
+            "https://gitlab.example.com/mobile/demo-ios/-/blob/develop/README.md",
         ]
     )
     func rejectsUnsafeReadmeURL(

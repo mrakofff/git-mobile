@@ -218,17 +218,17 @@ struct GitLabEmojiReactionView: View {
                     .accessibilityHidden(true)
             }
         }
-        .font(.glabCallout)
+        .font(.appCallout)
         .foregroundStyle(
             group.isSelectedByCurrentUser
-                ? Color.glabAccent
+                ? Color.accentColor
                 : Color.primary
         )
         .padding(.horizontal, 10)
         .frame(minHeight: 34)
         .background(
             group.isSelectedByCurrentUser
-                ? Color.glabAccent.opacity(0.14)
+                ? Color.accentColor.opacity(0.14)
                 : Color.secondary.opacity(0.1),
             in: .capsule
         )
@@ -236,7 +236,7 @@ struct GitLabEmojiReactionView: View {
             Capsule()
                 .stroke(
                     group.isSelectedByCurrentUser
-                        ? Color.glabAccent
+                        ? Color.accentColor
                             .opacity(0.5)
                         : Color.primary
                             .opacity(0.08),
@@ -265,7 +265,7 @@ struct GitLabEmojiReactionView: View {
                     systemName:
                         "arrowshape.turn.up.left"
                 )
-                .font(.glabBody)
+                .font(.appBody)
                 .frame(
                     width: 44,
                     height: 44
@@ -296,7 +296,7 @@ struct GitLabEmojiReactionView: View {
                 )
             }
         }
-        .foregroundStyle(Color.glabAccent)
+        .foregroundStyle(Color.accentColor)
         .glassEffect(
             .regular.interactive()
         )
@@ -323,7 +323,7 @@ struct GitLabEmojiReactionView: View {
                 }
 
                 Text("🙂")
-                    .font(.glabBody)
+                    .font(.appBody)
             }
             .frame(
                 width: 44,
@@ -417,7 +417,7 @@ struct GitLabEmojiReactionView: View {
         } label: {
             ZStack {
                 Text(item.display)
-                    .font(.glabTitle2)
+                    .font(.appTitle2)
 
                 if isPending {
                     ProgressView()
@@ -503,7 +503,7 @@ struct GitLabEmojiReactionView: View {
                             : "exclamationmark.triangle"
                 )
             }
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.orange)
 
             Spacer(minLength: 8)
@@ -518,7 +518,7 @@ struct GitLabEmojiReactionView: View {
                         await handleAuthenticationFailure()
                     }
                 }
-                .font(.glabCaption.weight(.semibold))
+                .font(.appCaption.weight(.semibold))
                 .buttonStyle(.glass)
             } else {
                 Button {
@@ -549,7 +549,7 @@ struct GitLabEmojiReactionView: View {
                 systemImage:
                     "exclamationmark.triangle"
             )
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
 
             Spacer(minLength: 8)
@@ -560,7 +560,7 @@ struct GitLabEmojiReactionView: View {
                     await handleAuthenticationFailure()
                 }
             }
-            .font(.glabCaption.weight(.semibold))
+            .font(.appCaption.weight(.semibold))
             .buttonStyle(.glass)
             .accessibilityHint(
                 error.description
