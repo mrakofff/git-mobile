@@ -458,7 +458,8 @@ struct SignedInShellView: View {
                     },
                     onShowTodos: {
                         selectedTab = .inbox
-                    }
+                    },
+                    onDashboardLoaded: publishSnapshot
                 )
             } label: {
                 Label(
@@ -632,6 +633,9 @@ struct SignedInShellView: View {
         .task(id: accountID) {
             await loadPendingTodoBadge()
         }
+        .onChange(of: todosModel.pendingBadgeCount) {
+            publishSnapshot()
+        }
         .task(
             id: incomingLinkModel.decision
         ) {
@@ -659,6 +663,53 @@ struct SignedInShellView: View {
                     .description
                     ?? ""
             )
+        }
+    }
+
+    /// Writes what the app has already loaded for extensions. A section
+    /// that has not loaded keeps its previous snapshot content.
+    private func publishSnapshot() {
+        appSession.updateSnapshot(for: accountID) {
+            snapshot in
+            if reviewRequestsModel.hasLoaded {
+                snapshot.counts.reviewRequests =
+                    reviewRequestsModel.statCount
+                snapshot.reviewRequests =
+                    SharedSnapshot.mergeRequestRows(
+                        reviewRequestsModel.items
+                    )
+            }
+            if assignedMergeRequestsModel.hasLoaded {
+                snapshot.counts.assignedMergeRequests =
+                    assignedMergeRequestsModel.statCount
+                snapshot.assignedMergeRequests =
+                    SharedSnapshot.mergeRequestRows(
+                        assignedMergeRequestsModel.items
+                    )
+            }
+            if assignedIssuesModel.hasLoaded {
+                snapshot.issues =
+                    SharedSnapshot.issueRows(
+                        assignedIssuesModel.items
+                    )
+            }
+            if homePipelinesModel.status == .loaded {
+                snapshot.counts.failedPipelines =
+                    homePipelinesModel.failedPipelines
+                    .count
+                snapshot.pipelines =
+                    SharedSnapshot.pipelineRows(
+                        homePipelinesModel.pipelines
+                    )
+            }
+            if let todoCount =
+                todosModel.pendingBadgeCount
+            {
+                snapshot.counts.todos = todoCount
+                snapshot.todos = SharedSnapshot.todoRows(
+                    todosModel.pendingTodos
+                )
+            }
         }
     }
 

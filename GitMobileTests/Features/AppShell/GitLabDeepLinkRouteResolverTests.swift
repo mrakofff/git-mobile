@@ -55,6 +55,14 @@ struct GitLabDeepLinkRouteResolverTests {
                     iid: 8
                 )
             )
+        let pipeline =
+            try await resolver.resolve(
+                .pipeline(
+                    pathWithNamespace:
+                        "group/project",
+                    pipelineID: 9
+                )
+            )
 
         #expect(
             issue == .issue(
@@ -73,8 +81,17 @@ struct GitLabDeepLinkRouteResolverTests {
             )
         )
         #expect(
+            pipeline == .pipeline(
+                GitLabPipelineRoute(
+                    projectID: 42,
+                    pipelineID: 9
+                )!
+            )
+        )
+        #expect(
             await projects.paths
                 == [
+                    "group/project",
                     "group/project",
                     "group/project",
                 ]

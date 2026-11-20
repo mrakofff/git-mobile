@@ -697,6 +697,15 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
                 onResourceEdited:
                     onResourceEdited
             )
+        case let .pipeline(pipelineRoute):
+            GitLabPipelineDetailView(
+                route: pipelineRoute,
+                cacheLifetime: .active,
+                loader: pipelineLoader,
+                accountID: accountID,
+                appSession: appSession,
+                apiAccess: session.apiAccess
+            )
         case let .repositoryFile(
             fileRoute
         ):

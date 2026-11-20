@@ -28,7 +28,10 @@ struct GlabApp: App {
         resourceEditDraftStore:
             FileGitLabResourceEditDraftStore(),
         issueCreationDraftStore:
-            FileGitLabIssueCreationDraftStore()
+            FileGitLabIssueCreationDraftStore(),
+        snapshotWriter: SharedSnapshotWriter(
+            store: SnapshotStore.appGroup()
+        )
     )
     @State private var incomingLinkModel =
         GitLabIncomingLinkModel()
@@ -74,6 +77,12 @@ struct GlabApp: App {
                 )
                 .task {
                     await appSession.restore()
+                    appSession.snapshotWriter.removeAll(
+                        keeping: Set(
+                            appSession.committedAccountIDs
+                                .map(\.snapshotKey)
+                        )
+                    )
                     await todoNotificationManager
                         .refreshAuthorization()
                     await todoNotificationManager
