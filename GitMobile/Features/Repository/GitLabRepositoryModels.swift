@@ -2,12 +2,12 @@ import Foundation
 import Observation
 
 typealias RepositoryDirectoryModel =
-    GitLabPaginatedResourceModel<
+    PaginatedResourceModel<
         RepositoryEntry,
         String
     >
 
-extension GitLabPaginatedResourceModel
+extension PaginatedResourceModel
 where
     Item == RepositoryEntry,
     Identity == String
@@ -21,8 +21,8 @@ where
         self.init(
             loadPage: {
                 (nextPageURL: URL?) async throws(
-                    GitLabSessionClientError
-                ) -> GitLabResourcePage<
+                    ProviderError
+                ) -> ResourcePage<
                     RepositoryEntry
                 > in
                 let page = try await loader
@@ -32,7 +32,7 @@ where
                         path: path,
                         after: nextPageURL
                     )
-                return GitLabResourcePage(
+                return ResourcePage(
                     items: page.items,
                     nextPageURL:
                         page.nextPageURL
@@ -41,15 +41,15 @@ where
             loadFirstPage: {
                 (
                     refreshBehavior:
-                        GitLabCacheRefreshBehavior,
+                        CacheRefreshBehavior,
                     onPage:
                         @escaping @Sendable (
-                            GitLabResourcePageEvent<
+                            ResourcePageEvent<
                                 RepositoryEntry
                             >
                         ) async -> Void
                 ) async throws(
-                    GitLabSessionClientError
+                    ProviderError
                 ) -> Void in
                 try await loader
                     .loadTreeFirstPage(
@@ -87,12 +87,12 @@ where
 }
 
 typealias RepositoryBranchesModel =
-    GitLabPaginatedResourceModel<
+    PaginatedResourceModel<
         RepositoryBranch,
         String
     >
 
-extension GitLabPaginatedResourceModel
+extension PaginatedResourceModel
 where
     Item == RepositoryBranch,
     Identity == String
@@ -106,8 +106,8 @@ where
         self.init(
             loadPage: {
                 (nextPageURL: URL?) async throws(
-                    GitLabSessionClientError
-                ) -> GitLabResourcePage<
+                    ProviderError
+                ) -> ResourcePage<
                     RepositoryBranch
                 > in
                 let page = try await loader
@@ -116,7 +116,7 @@ where
                         search: search,
                         after: nextPageURL
                     )
-                return GitLabResourcePage(
+                return ResourcePage(
                     items: page.items,
                     nextPageURL:
                         page.nextPageURL
@@ -125,15 +125,15 @@ where
             loadFirstPage: {
                 (
                     _:
-                        GitLabCacheRefreshBehavior,
+                        CacheRefreshBehavior,
                     onPage:
                         @escaping @Sendable (
-                            GitLabResourcePageEvent<
+                            ResourcePageEvent<
                                 RepositoryBranch
                             >
                         ) async -> Void
                 ) async throws(
-                    GitLabSessionClientError
+                    ProviderError
                 ) -> Void in
                 let loadedPage = try await loader
                     .loadBranchesPage(
@@ -158,8 +158,8 @@ where
                     branches.insert(defaultBranch, at: 0)
                 }
                 await onPage(
-                    GitLabResourcePageEvent(
-                        page: GitLabResourcePage(
+                    ResourcePageEvent(
+                        page: ResourcePage(
                             items: branches,
                             nextPageURL:
                                 loadedPage.nextPageURL
@@ -209,7 +209,7 @@ final class RepositorySearchModel {
         [RepositorySearchResult] = []
     private(set) var nextPageURL: URL?
     private(set) var error:
-        GitLabSessionClientError?
+        ProviderError?
     private(set) var isSearching = false
     private(set) var isLoadingNextPage = false
     private(set) var didSearch = false
@@ -231,7 +231,7 @@ final class RepositorySearchModel {
     }
 
     var authenticationFailure:
-        GitLabSessionClientError?
+        ProviderError?
     {
         guard
             error?.requiresReauthentication
@@ -396,7 +396,7 @@ final class RepositoryFileModel {
     }
 
     var authenticationFailure:
-        GitLabSessionClientError?
+        ProviderError?
     {
         guard
             case let .failed(error) = state
@@ -436,12 +436,12 @@ final class RepositoryFileModel {
 }
 
 typealias RepositoryTagsModel =
-    GitLabPaginatedResourceModel<
+    PaginatedResourceModel<
         RepositoryTag,
         String
     >
 
-extension GitLabPaginatedResourceModel
+extension PaginatedResourceModel
 where
     Item == RepositoryTag,
     Identity == String
@@ -453,8 +453,8 @@ where
         self.init(
             loadPage: {
                 (nextPageURL: URL?) async throws(
-                    GitLabSessionClientError
-                ) -> GitLabResourcePage<
+                    ProviderError
+                ) -> ResourcePage<
                     RepositoryTag
                 > in
                 let page = try await loader
@@ -462,7 +462,7 @@ where
                         projectID: projectID,
                         after: nextPageURL
                     )
-                return GitLabResourcePage(
+                return ResourcePage(
                     items: page.items,
                     nextPageURL:
                         page.nextPageURL
@@ -471,15 +471,15 @@ where
             loadFirstPage: {
                 (
                     _:
-                        GitLabCacheRefreshBehavior,
+                        CacheRefreshBehavior,
                     onPage:
                         @escaping @Sendable (
-                            GitLabResourcePageEvent<
+                            ResourcePageEvent<
                                 RepositoryTag
                             >
                         ) async -> Void
                 ) async throws(
-                    GitLabSessionClientError
+                    ProviderError
                 ) -> Void in
                 let loadedPage = try await loader
                     .loadTagsPage(
@@ -487,8 +487,8 @@ where
                         after: nil
                     )
                 await onPage(
-                    GitLabResourcePageEvent(
-                        page: GitLabResourcePage(
+                    ResourcePageEvent(
+                        page: ResourcePage(
                             items: loadedPage.items,
                             nextPageURL:
                                 loadedPage
