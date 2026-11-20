@@ -44,6 +44,9 @@ struct GitMobileApp: App {
     @State private var entitlementProvider = LocalEntitlementProvider(
         productID: LocalEntitlementProvider.configuredProductID()
     )
+    @State private var proStore = ProEntitlementStore(
+        sink: AppGroupProEntitlementStore.appGroup()
+    )
     private let todoNotificationDelegate:
         GitLabTodoNotificationDelegate
 
@@ -79,12 +82,16 @@ struct GitMobileApp: App {
                     appearanceStore.appearance.colorScheme
                 )
                 .environment(appSession)
+                .environment(proStore)
                 .environment(
                     todoNotificationManager
                 )
                 .environment(
                     todoNotificationRouteModel
                 )
+                .task {
+                    await proStore.run()
+                }
                 .task {
                     await appSession.restore()
                     if let accountID = appSession.activeAccountID {
@@ -195,6 +202,12 @@ struct GitMobileApp: App {
                 usesP312MergeFixture
             {
                 GitLabMergeRequestMergeFixtureView()
+            } else if
+                usesProPaywallFixture
+            {
+                NavigationStack {
+                    ProPaywallView()
+                }
             } else {
                 AppRootView(
                     incomingLinkModel:
@@ -218,6 +231,17 @@ struct GitMobileApp: App {
             )
                 || arguments.contains(
                     "-todo_catch_up_fixture"
+                )
+        }
+
+        private var usesProPaywallFixture: Bool {
+            let arguments =
+                ProcessInfo.processInfo.arguments
+            return arguments.contains(
+                "pro_paywall_fixture"
+            )
+                || arguments.contains(
+                    "-pro_paywall_fixture"
                 )
         }
 

@@ -10,6 +10,7 @@
 		B20000000000000000000001 /* MarkdownKit in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000003 /* MarkdownKit */; };
 		B30000000000000000000001 /* SwiftDraw in Frameworks */ = {isa = PBXBuildFile; productRef = B30000000000000000000003 /* SwiftDraw */; };
 		B40000000000000000000001 /* Highlighter in Frameworks */ = {isa = PBXBuildFile; productRef = B40000000000000000000003 /* Highlighter */; };
+		A10000000000000000000041 /* Pro.plist in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000040 /* Pro.plist */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -25,6 +26,8 @@
 /* Begin PBXFileReference section */
 		A10000000000000000000008 /* GitMobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GitMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000009 /* GitMobileTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GitMobileTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000040 /* Pro.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Pro.plist; sourceTree = "<group>"; };
+		A10000000000000000000042 /* GitMobile.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = GitMobile.storekit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -66,8 +69,18 @@
 			children = (
 				A10000000000000000000003 /* GitMobile */,
 				A10000000000000000000004 /* GitMobileTests */,
+				A10000000000000000000043 /* Configuration */,
 				A10000000000000000000005 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000043 /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000040 /* Pro.plist */,
+				A10000000000000000000042 /* GitMobile.storekit */,
+			);
+			path = Configuration;
 			sourceTree = "<group>";
 		};
 		A10000000000000000000005 /* Products */ = {
@@ -179,6 +192,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000041 /* Pro.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -391,7 +405,6 @@
 				DEVELOPMENT_TEAM = TLTJ8262D5;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				GITLAB_COM_OAUTH_APPLICATION_ID = aff606417add3e0e206064db3ee8900515d875adf927d73dc05077177ab2da1a;
 				SUBSCRIPTION_PRODUCT_ID = "";
 				INFOPLIST_FILE = "Configuration/GitMobile-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Git Mobile";
