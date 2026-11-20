@@ -107,6 +107,7 @@ struct HomeView: View {
         (GitLabResourceEditResult) -> Void
     let didOpenIncomingRoute: () -> Void
     let onShowTodos: () -> Void
+    let onDashboardLoaded: () -> Void
 
     @State private var path = NavigationPath()
     @State private var
@@ -582,6 +583,15 @@ struct HomeView: View {
                 appSession: appSession,
                 onResourceEdited:
                     onResourceEdited
+            )
+        case let .pipeline(pipelineRoute):
+            GitLabPipelineDetailView(
+                route: pipelineRoute,
+                cacheLifetime: .active,
+                loader: pipelineLoader,
+                accountID: accountID,
+                appSession: appSession,
+                apiAccess: session.apiAccess
             )
         case let .repositoryFile(
             fileRoute
@@ -1512,6 +1522,7 @@ struct HomeView: View {
             projects,
             pipelineProbe
         )
+        onDashboardLoaded()
         await handleAuthenticationFailure()
     }
 
@@ -1535,6 +1546,7 @@ struct HomeView: View {
             projects,
             pipelineProbe
         )
+        onDashboardLoaded()
         await handleAuthenticationFailure()
     }
 

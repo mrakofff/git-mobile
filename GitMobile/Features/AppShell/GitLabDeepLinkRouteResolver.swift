@@ -12,6 +12,7 @@ nonisolated enum GitLabNativeRoute:
     case mergeRequest(
         GitLabMergeRequestRoute
     )
+    case pipeline(GitLabPipelineRoute)
     case repositoryFile(
         RepositoryFileRoute
     )
@@ -113,6 +114,22 @@ nonisolated struct
                     mergeRequestIID: iid
                 )
             )
+        case let .pipeline(path, pipelineID):
+            let project =
+                try await projectLoader
+                    .loadProject(
+                        pathWithNamespace:
+                            path
+                    )
+            guard
+                let route = GitLabPipelineRoute(
+                    projectID: project.id,
+                    pipelineID: pipelineID
+                )
+            else {
+                throw .api(.invalidResponse)
+            }
+            return .pipeline(route)
         case let .repositoryFile(
             path,
             ref,

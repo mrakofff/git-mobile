@@ -15,6 +15,10 @@ nonisolated enum GitLabDeepLinkTarget:
         pathWithNamespace: String,
         iid: Int
     )
+    case pipeline(
+        pathWithNamespace: String,
+        pipelineID: Int
+    )
     case repositoryFile(
         pathWithNamespace: String,
         ref: String,
@@ -213,6 +217,22 @@ nonisolated enum GitLabDeepLinkParser {
                     pathWithNamespace:
                         projectPath,
                     iid: iid
+                )
+            )
+        case "pipelines":
+            guard
+                resourceSegments.count == 2,
+                let pipelineID = positiveIID(
+                    resourceSegments[1]
+                )
+            else {
+                return .unsupported(sourceURL)
+            }
+            return .supported(
+                .pipeline(
+                    pathWithNamespace:
+                        projectPath,
+                    pipelineID: pipelineID
                 )
             )
         case "blob":
