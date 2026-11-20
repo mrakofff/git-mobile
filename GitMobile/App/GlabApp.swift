@@ -40,6 +40,9 @@ struct GlabApp: App {
     @State private var todoNotificationRouteModel:
         GitLabTodoNotificationRouteModel
     @State private var appearanceStore = GlabAppearanceStore()
+    @State private var proStore = ProEntitlementStore(
+        sink: AppGroupProEntitlementStore.appGroup()
+    )
     private let todoNotificationDelegate:
         GitLabTodoNotificationDelegate
 
@@ -69,12 +72,16 @@ struct GlabApp: App {
                     appearanceStore.appearance.colorScheme
                 )
                 .environment(appSession)
+                .environment(proStore)
                 .environment(
                     todoNotificationManager
                 )
                 .environment(
                     todoNotificationRouteModel
                 )
+                .task {
+                    await proStore.run()
+                }
                 .task {
                     await appSession.restore()
                     appSession.snapshotWriter.removeAll(
@@ -162,6 +169,12 @@ struct GlabApp: App {
                 usesP312MergeFixture
             {
                 GitLabMergeRequestMergeFixtureView()
+            } else if
+                usesProPaywallFixture
+            {
+                NavigationStack {
+                    ProPaywallView()
+                }
             } else {
                 AppRootView(
                     incomingLinkModel:
@@ -185,6 +198,17 @@ struct GlabApp: App {
             )
                 || arguments.contains(
                     "-todo_catch_up_fixture"
+                )
+        }
+
+        private var usesProPaywallFixture: Bool {
+            let arguments =
+                ProcessInfo.processInfo.arguments
+            return arguments.contains(
+                "pro_paywall_fixture"
+            )
+                || arguments.contains(
+                    "-pro_paywall_fixture"
                 )
         }
 
