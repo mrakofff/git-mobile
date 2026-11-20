@@ -46,6 +46,7 @@
    ✅ 2026-11-20 2b (1c3ba62): обе модели в Core с нейтральными
    сигнатурами; в GitLab-слое остались обратные alias-ы.
 3. Providers/GitHub на нейтральные имена → verify: build + GitHub-тесты.
+   ✅ 2026-11-20 (b72b97a).
 4. Вертикали по одной: projects → commits → repository → verify: build +
    тесты вертикали; симулятор-смок repository.
 5. Self-review + полный тест-сьют один раз → verify: зелёный.
