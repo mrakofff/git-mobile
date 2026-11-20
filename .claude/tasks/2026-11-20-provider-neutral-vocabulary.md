@@ -1,6 +1,6 @@
 # Задача: Нейтральный словарь провайдер-шва
 
-**Статус:** in-progress (шаг 1)
+**Статус:** in-progress (шаг 4)
 **Создана:** 2026-11-20
 **План-док:** .claude/plans/2026-11-20-provider-neutral-vocabulary.md
 **Связано:** docs/PROVIDER_ABSTRACTION_PLAN.md (Phase B), docs/GITHUB_PROVIDER_SPIKE_PLAN.md, docs/BITBUCKET_PROVIDER_RESEARCH.md
@@ -49,6 +49,13 @@
    ✅ 2026-11-20 (b72b97a).
 4. Вертикали по одной: projects → commits → repository → verify: build +
    тесты вертикали; симулятор-смок repository.
+   ✅ 2026-11-21 4a/Projects (c44b10c): 8 файлов Features + 5 тестовых,
+   11 имён; единственный падёж buildsAvatarMark не воспроизвёлся
+   (flake). Обратный алиас `typealias ProviderError =
+   GitLabSessionClientError` в Core — отмечено пользователем как
+   инверсия зависимости: Core не должен смотреть на слой провайдера;
+   исправление направления согласуется отдельно (вариант A — перенос
+   определения ошибки в Core, суб-агентом в отдельном воркспейсе).
 5. Self-review + полный тест-сьют один раз → verify: зелёный.
 
 Коммит — по явному слову пользователя; каждый шаг = один коммит.
