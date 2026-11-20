@@ -1,0 +1,58 @@
+# Задача: Нейтральный словарь провайдер-шва
+
+**Статус:** in-progress (шаг 1)
+**Создана:** 2026-11-20
+**План-док:** .claude/plans/2026-11-20-provider-neutral-vocabulary.md
+**Связано:** docs/PROVIDER_ABSTRACTION_PLAN.md (Phase B), docs/GITHUB_PROVIDER_SPIKE_PLAN.md, docs/BITBUCKET_PROVIDER_RESEARCH.md
+
++++ ### Цель
+
+Ввести в Core провайдер-нейтральные имена для общего словаря шва
+(ошибка, страница, событие ответа, поведение кэша), чтобы нейтральные
+протоколы вертикалей и будущие провайдеры не упоминали `GitLab*`-типы.
+
++++ ### Скоуп
+
+- `GitMobile/Core/Providers/ProviderVocabulary.swift` (новый).
+- Перенос в Core определений, нейтральных по содержанию:
+  ResourcePage/ResourcePageEvent, ResourceDetailModel,
+  PaginatedResourceModel, WebURL, RecoveryPresentation-словарь.
+- Миграция упоминаний: Core → Providers/GitHub → вертикали
+  projects/commits/repository (файлы Features + их тесты).
+- Обратные `typealias`-ы: `GitLabResourcePage = ResourcePage` и пр.
+
++++ ### ЗАПРЕЩЕНО
+
+- Сессии/аккаунты (`GitLabStoredSession`, `GitLabAccountID`,
+  `GitLabAPIAccess`) — Phase C, не трогать.
+- Остальные вертикали (Issues/MRs/Pipelines/Todos/Discussions/Editing…)
+  — не мигрировать.
+- Wire-DTO GitLab-слоя — не переименовывать.
+- Новый нейтральный error-enum — не вводить (маппинг в один тип —
+  решение спайка; развилка после Bitbucket).
+
++++ ### Порядок
+
+1. Vocabulary-файл + миграция Core (Model, DesignSystem) → verify:
+   build + тесты Core.
+2. Перенос определений из Providers/GitLab/API в Core с alias-ами
+   → verify: build + точечные тесты GitLab API.
+3. Providers/GitHub на нейтральные имена → verify: build + GitHub-тесты.
+4. Вертикали по одной: projects → commits → repository → verify: build +
+   тесты вертикали; симулятор-смок repository.
+5. Self-review + полный тест-сьют один раз → verify: зелёный.
+
+Коммит — по явному слову пользователя; каждый шаг = один коммит.
+
++++ ### Критерии приёмки
+
+- `Core/Model` и `Core/Providers/GitProvider.swift` не упоминают
+  GitLab-типы словаря (проверка grep).
+- GitHub-спайк работает как раньше: тесты зелёные, в симуляторе
+  вертикаль repository на месте.
+- Полный тест-сьют — один раз в конце, без нового негатива.
+
++++ ### Открытые вопросы
+
+- Имя обобщённой ошибки: `ProviderError` (как typealias) — подтвердить
+  на шаге 1.

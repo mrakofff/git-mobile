@@ -131,7 +131,7 @@ struct RetryStateView: View {
     let retry: () -> Void
 
     init(
-        error: GitLabSessionClientError,
+        error: ProviderError,
         retry: @escaping () -> Void
     ) {
         presentation = GitLabRecoveryPresentation(
