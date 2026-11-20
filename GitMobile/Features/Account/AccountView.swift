@@ -90,7 +90,7 @@ struct AccountView: View {
                 Text(removalMessage(for: account))
             }
             .sheet(isPresented: $showsAddAccount) {
-                GitLabOAuthSignInScene(
+                SignInLandingScene(
                     appSession: appSession
                 )
                 .presentationDragIndicator(.visible)
