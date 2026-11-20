@@ -46,3 +46,6 @@
 - `UserDefaults` is not `Sendable` in Swift 6: store it as `nonisolated(unsafe) let` in `Sendable` wrappers.
 - Adding a `GitLabNativeRoute` case breaks exhaustive switches in Home, Search, and the Todo catch-up fixture; grep for them before building.
 - Running tests shuts down the booted simulator; boot it again before `simctl install/launch`.
+- `SKTestSession(contentsOf:)` fails with `SKInternalErrorDomain Code=3` under `xcodebuild test` on Xcode 26+/iOS 26.5: the CLI does not sync the scheme's `.storekit` config to the simulator's storekitd, and `SKTestSession` methods log the error without throwing — detect it by `productsState != .loaded` and guard with `withKnownIssue { ... }` + `return`. Fixed in the iOS 26.6 runtime or when run from the Xcode IDE.
+- Launch arguments passed via `simctl launch <udid> <bundle> <args>` arrive in `ProcessInfo`; a bare word (no `-`) works the same as `-flag` when the app checks `contains`.
+- Real StoreKit prices in a paywall render only if the scheme's `.storekit` config is active (Xcode run or fixture launch arg); outside it `Product.products` hangs/loads empty — always give the paywall a "plans unavailable / Try Again" state.

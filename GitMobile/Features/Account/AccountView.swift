@@ -16,7 +16,10 @@ struct AccountView: View {
     private var appearanceStore
     @Environment(AccountAccentThemeStore.self)
     private var accountAccentStore
+    @Environment(ProEntitlementStore.self)
+    private var proStore
     @State private var showsAddAccount = false
+    @State private var showsAddAccountPaywall = false
     @State private var pendingRemoval:
         GitLabAccountSummary?
     @State private var isPerformingAccountAction = false
@@ -43,6 +46,7 @@ struct AccountView: View {
                 profileSection
                 accountsSection
                 notificationsSection
+                proSection
                 accountSection
                 appearanceSection
                 accentSection
@@ -93,6 +97,12 @@ struct AccountView: View {
                 SignInLandingScene(
                     appSession: appSession
                 )
+                .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showsAddAccountPaywall) {
+                NavigationStack {
+                    ProPaywallView(isSheet: true)
+                }
                 .presentationDragIndicator(.visible)
             }
             .task {
@@ -209,7 +219,11 @@ struct AccountView: View {
             }
 
             Button {
-                showsAddAccount = true
+                if canAddAccount {
+                    showsAddAccount = true
+                } else {
+                    showsAddAccountPaywall = true
+                }
             } label: {
                 Label(
                     "Add Account",
@@ -258,6 +272,38 @@ struct AccountView: View {
             }
         }
         .contentShape(.rect)
+    }
+
+    /// Free users get a limited number of accounts per provider; every
+    /// existing account is a GitLab account until sessions carry a
+    /// provider ID.
+    private var canAddAccount: Bool {
+        proStore.accountLimit.canAddAccount(
+            providerID: ProAccountLimit.gitlabProviderID,
+            existingProviderIDs: appSession.accounts.map {
+                _ in ProAccountLimit.gitlabProviderID
+            },
+            isPro: proStore.isProActive
+        )
+    }
+
+    private var proSection: some View {
+        Section {
+            NavigationLink {
+                ProPaywallView()
+            } label: {
+                HStack {
+                    Label(
+                        "Pro",
+                        systemImage: "star.fill"
+                    )
+                    Spacer()
+                    Text(proStore.isProActive ? "Active" : "Upgrade")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityIdentifier("account.pro")
+        }
     }
 
     private var accountSection: some View {
