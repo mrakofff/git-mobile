@@ -10,7 +10,15 @@
 
 | Задача | Статус | Блокирует |
 |---|---|---|
+| [GitHub provider: research/spike](2026-11-16-github-provider-spike.md) | **in-progress** | — |
 | [appearance: System / Light / Dark](2026-11-15-appearance-setting.md) | **in-progress, приоритет 1** | — |
+| [E1 Pro: StoreKit 2 подписка + paywall](2026-11-20-pro-e1-storekit-subscription.md) (#16) | **in-progress** | E3, E4, E5 |
+| [E3 Виджеты + Control Center](2026-11-20-pro-e3-widgets.md) (#17) | open | E7 |
+| [E4 App Intents + Shortcuts + Spotlight](2026-11-20-pro-e4-app-intents.md) (#18) | open | — |
+| [E5 Share extension «создать issue»](2026-11-20-pro-e5-share-extension.md) (#19) | open | — |
+| [E6 Spike: бэкенд push](2026-11-20-pro-e6-push-backend-spike.md) | frozen | — |
+| [E7 Live Activities pipelines (local)](2026-11-20-pro-e7-live-activities.md) (#20) | open | — |
+| [E8 Релизная подготовка Pro](2026-11-20-pro-e8-release-hardening.md) | frozen | — |
 | [phase-1 Shell + Home dashboard v2](2026-11-07-glab-clone-phase-1.md) | done | phase-2, phase-3 |
 | [phase-2 Project overview + проектные пайплайны](2026-11-07-glab-clone-phase-2.md) | done (8770c5c, 2785975) | — |
 | [phase-3 Inbox с фильтр-чипами](2026-11-07-glab-clone-phase-3.md) | done (96fc84f) | — |
@@ -31,6 +39,7 @@ phase-3/4/5/6 — из основного плана, вставляются п�
 
 | Задача | Дата | Коммиты |
 |---|---|---|
+| [E2 Фундамент: App Group + snapshot store](2026-11-20-pro-e2-shared-foundation.md) (#15) | 2026-11-20 | 55ed718 (ветка worktree-agent-a26e61c61ce87e698) |
 | [phase-1 Shell + Home dashboard v2](2026-11-07-glab-clone-phase-1.md) | 2026-11-07 | e15069e |
 | [phase-2 Project overview + проектные пайплайны](2026-11-07-glab-clone-phase-2.md) | 2026-11-14 | 8770c5c, 2785975 |
 | [phase-2b Project detail до референса](2026-11-14-glab-clone-phase-2b-project-detail.md) | 2026-11-14 | e4e6dd1, 90c473f |
