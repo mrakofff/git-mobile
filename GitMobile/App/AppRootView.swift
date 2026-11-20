@@ -160,7 +160,7 @@ struct AppRootView: View {
                 onDismiss:
                     addAccountSheetDidDismiss
             ) {
-                GitLabOAuthSignInScene(
+                SignInLandingScene(
                     appSession: appSession
                 )
                 .presentationDragIndicator(
@@ -211,13 +211,13 @@ struct AppRootView: View {
         case .restoring:
             restoringView
         case .signedOut:
-            GitLabOAuthSignInScene(
+            SignInLandingScene(
                 appSession: appSession,
                 authenticationMessage:
                     appSession.authenticationNotice?.description
             )
         case let .failed(error):
-            GitLabOAuthSignInScene(
+            SignInLandingScene(
                 appSession: appSession,
                 authenticationMessage:
                     appSession.authenticationNotice?.description

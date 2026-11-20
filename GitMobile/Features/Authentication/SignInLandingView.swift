@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct GitLabOAuthSignInScene: View {
+struct SignInLandingScene: View {
     @State private var model: GitLabOAuthSignInModel
     private let appSession: AppSession
     private let authenticationMessage: String?
@@ -37,7 +37,7 @@ struct GitLabOAuthSignInScene: View {
     }
 
     var body: some View {
-        GitLabOAuthSignInView(
+        SignInLandingView(
             model: model,
             appSession: appSession,
             authenticationMessage: authenticationMessage
@@ -45,7 +45,7 @@ struct GitLabOAuthSignInScene: View {
     }
 }
 
-struct GitLabOAuthSignInView: View {
+struct SignInLandingView: View {
     @Bindable var model: GitLabOAuthSignInModel
     let appSession: AppSession
     let authenticationMessage: String?
@@ -57,7 +57,6 @@ struct GitLabOAuthSignInView: View {
     @State private var showsGitLabWebSignIn = false
     @State private var showsPrivacyAndAccess = false
     @State private var showsSelfManagedSignIn = false
-    @State private var showsRepositoryPage: RepositoryPage?
 
     var body: some View {
         NavigationStack {
@@ -91,7 +90,7 @@ struct GitLabOAuthSignInView: View {
 
                             Spacer(minLength: 28)
 
-                            signInFooter
+                            AppFooter()
                         }
                         .frame(
                             maxWidth: .infinity,
@@ -143,9 +142,6 @@ struct GitLabOAuthSignInView: View {
                     presentation: .oauthSignIn
                 )
                 .presentationDragIndicator(.visible)
-            }
-            .sheet(item: $showsRepositoryPage) { page in
-                GitLabInAppSafariScene(url: page.url)
             }
         }
     }
@@ -273,7 +269,7 @@ struct GitLabOAuthSignInView: View {
             rowDivider
             githubButton
             rowDivider
-            jiraRow
+            bitbucketRow
         }
         .background(Color.appRaisedSurface, in: .rect(cornerRadius: 16))
         .frame(maxWidth: .infinity)
@@ -284,19 +280,19 @@ struct GitLabOAuthSignInView: View {
             .padding(.leading, 50)
     }
 
-    /// Placeholder: Jira sign-in has no flow yet — the row shows the
+    /// Placeholder: Bitbucket sign-in has no flow yet — the row shows the
     /// shape of the list so future providers slot in naturally.
-    private var jiraRow: some View {
+    private var bitbucketRow: some View {
         Button {} label: {
-            providerPillLabel(
-                image: Image(systemName: "diamond.fill"),
-                title: "Jira",
+            SignInProviderRow(
+                image: Image(systemName: "tray.full.fill"),
+                title: "Bitbucket",
                 caption: "Coming soon"
             )
         }
         .buttonStyle(.plain)
         .disabled(true)
-        .accessibilityIdentifier("oauth.jira")
+        .accessibilityIdentifier("oauth.bitbucket")
     }
 
     /// GitHub sign-in: the Device Flow sheet (mrakofff/gitlab-mobile#14),
@@ -305,7 +301,7 @@ struct GitLabOAuthSignInView: View {
         Button {
             showsGitHubDeviceFlow = true
         } label: {
-            providerPillLabel(
+            SignInProviderRow(
                 image: Image("GitHubMark"),
                 title: "GitHub",
                 caption: GitHubDeviceFlowRuntimeConfiguration
@@ -345,7 +341,7 @@ struct GitLabOAuthSignInView: View {
                 showsSelfManagedSignIn = true
             }
         } label: {
-            providerPillLabel(
+            SignInProviderRow(
                 image: Image("GitLabLogo"),
                 title: "GitLab",
                 caption: model.isGitLabDotComConfigured
@@ -409,85 +405,6 @@ struct GitLabOAuthSignInView: View {
         .accessibilityIdentifier("oauth.privacyAndAccess")
     }
 
-    private var signInFooter: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Text("Made with ❤️ by \(GitLabAppBranding.repositoryOwner) · v\(appVersion)")
-                    .font(.appCaption)
-                    .foregroundStyle(.secondary)
-
-                Button {
-                    showsRepositoryPage = RepositoryPage(
-                        url: repositoryURL
-                    )
-                } label: {
-                    Image("GitHubMark")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 16, height: 16)
-                }
-                .foregroundStyle(.secondary)
-                .accessibilityLabel("View \(GitLabAppBranding.appName) on GitHub")
-                .accessibilityIdentifier("app.githubLink")
-            }
-
-            Text(ProviderDisclaimer.globalNotice())
-            .font(.appCaption2)
-            .foregroundStyle(.tertiary)
-            .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    @ViewBuilder
-    private func providerPillLabel(
-        image: Image,
-        title: String,
-        caption: String,
-        showsProgress: Bool = false
-    ) -> some View {
-        HStack(spacing: 12) {
-            if showsProgress {
-                ProgressView()
-                    .frame(width: 24, height: 24)
-            } else {
-                image
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 24, height: 24)
-            }
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.appSubheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-
-                Text(caption)
-                    .font(.appCaption2)
-                    .foregroundStyle(.tertiary)
-            }
-
-            Spacer(minLength: 8)
-
-            Image(systemName: "chevron.right")
-                .font(.appCaption2.bold())
-                .foregroundStyle(.tertiary)
-        }
-        .padding(.horizontal, 14)
-        .frame(maxWidth: .infinity, minHeight: 48)
-        .contentShape(.rect)
-    }
-
-    private var appVersion: String {
-        Bundle.main.object(
-            forInfoDictionaryKey: "CFBundleShortVersionString"
-        ) as? String ?? "1.0"
-    }
-
-    private var repositoryURL: URL {
-        GitLabAppBranding.repositoryURL
-    }
-
     private var gitLabDotComActionDetail: String {
         if model.isGitLabDotComConfigured {
             return "Passwords, 2FA, and SSO stay with GitLab."
@@ -518,12 +435,6 @@ struct GitLabOAuthSignInView: View {
         )
         .accessibilityIdentifier("oauth.error")
     }
-}
-
-private struct RepositoryPage: Identifiable {
-    let url: URL
-
-    var id: URL { url }
 }
 
 /// Sheet identity carries the provider so the token sign-in scene
@@ -809,7 +720,7 @@ private struct GitLabOAuthCallout: View {
 }
 
 #Preview {
-    GitLabOAuthSignInScene(
+    SignInLandingScene(
         appSession: AppSession(
             credentialStore: InMemoryGitLabCredentialStore()
         )
