@@ -134,7 +134,7 @@ struct LiveGitLabProjectStarringServiceTests {
                 for: GitLabProject(makeTestProject())
             )
         } throws: { error in
-            error as? GitLabSessionClientError
+            error as? ProviderError
                 == .api(
                     .connectivity(.timedOut)
                 )
@@ -207,7 +207,7 @@ private actor ProjectStarringClient:
         [
         Result<
             GitLabProject,
-            GitLabSessionClientError
+            ProviderError
         >
         ]
     private(set) var pageRequests: [String] = []
@@ -219,12 +219,12 @@ private actor ProjectStarringClient:
         mutationResult:
             Result<
                 GitLabProject,
-                GitLabSessionClientError
+                ProviderError
             > = .success(GitLabProject(makeTestProject())),
         projectResult:
             Result<
                 GitLabProject,
-                GitLabSessionClientError
+                ProviderError
             >? = nil
     ) {
         self.pages = pages
@@ -236,7 +236,7 @@ private actor ProjectStarringClient:
 
     func send<Response>(
         _ endpoint: GitLabAPIRequest<Response>
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Response
     {
         mutationPaths.append(
@@ -252,7 +252,7 @@ private actor ProjectStarringClient:
 
     func sendPage<Response>(
         _ page: GitLabAPIPageRequest<Response>
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabAPIResponse<Response>
     {
         switch page {
@@ -284,7 +284,7 @@ private actor ProjectStarringClient:
         }
         return GitLabAPIResponse(
             value: projects as! Response,
-            metadata: GitLabResponseMetadata(
+            metadata: ResponseMetadata(
                 nextPageURL:
                     responsePage.nextPageURL
             )

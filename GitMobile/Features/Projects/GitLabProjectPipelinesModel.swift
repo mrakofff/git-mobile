@@ -7,7 +7,7 @@ final class GitLabProjectPipelinesModel {
     let accountID: GitLabAccountID
     let projectID: Int
     let pipelines:
-        GitLabPaginatedResourceModel<
+        PaginatedResourceModel<
             GitLabPipeline,
             Int
         >
@@ -30,10 +30,10 @@ final class GitLabProjectPipelinesModel {
         self.accountID = accountID
         self.projectID = projectID
         self.accountScope = accountScope
-        pipelines = GitLabPaginatedResourceModel(
+        pipelines = PaginatedResourceModel(
             loadPage: {
                 nextPageURL async throws(
-                    GitLabSessionClientError
+                    ProviderError
                 ) in
                 guard
                     await accountScope.check()
@@ -67,7 +67,7 @@ final class GitLabProjectPipelinesModel {
     }
 
     var authenticationFailure:
-        GitLabSessionClientError?
+        ProviderError?
     {
         pipelines.authenticationFailure
     }

@@ -157,34 +157,34 @@ nonisolated protocol GitLabProjectOverviewLoading:
 {
     func loadLanguages(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabProjectLanguage]
 
     func loadOpenMergeRequestCount(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Int?
 
     func loadBranchCount(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Int?
 
     func loadReleaseCount(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Int?
 
     func loadLatestPipeline(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline?
 
     func loadPipelinesPage(
         projectID: Int,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabPipeline>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabPipeline>
 }
 
 nonisolated struct LiveGitLabProjectOverviewLoader:
@@ -204,7 +204,7 @@ nonisolated struct LiveGitLabProjectOverviewLoader:
     @concurrent
     func loadLanguages(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabProjectLanguage]
     {
         try await client.send(
@@ -217,7 +217,7 @@ nonisolated struct LiveGitLabProjectOverviewLoader:
     @concurrent
     func loadOpenMergeRequestCount(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Int?
     {
         let response = try await client.sendPage(
@@ -239,7 +239,7 @@ nonisolated struct LiveGitLabProjectOverviewLoader:
     @concurrent
     func loadBranchCount(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Int?
     {
         let response = try await client.sendPage(
@@ -259,7 +259,7 @@ nonisolated struct LiveGitLabProjectOverviewLoader:
     @concurrent
     func loadReleaseCount(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Int?
     {
         let response = try await client.sendPage(
@@ -279,7 +279,7 @@ nonisolated struct LiveGitLabProjectOverviewLoader:
     @concurrent
     func loadLatestPipeline(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline?
     {
         guard
@@ -299,8 +299,8 @@ nonisolated struct LiveGitLabProjectOverviewLoader:
     func loadPipelinesPage(
         projectID: Int,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabPipeline>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabPipeline>
     {
         let request:
             GitLabAPIPageRequest<[GitLabPipeline]>
@@ -330,7 +330,7 @@ nonisolated struct LiveGitLabProjectOverviewLoader:
         else {
             throw .api(.invalidResponse)
         }
-        return GitLabResourcePage(
+        return ResourcePage(
             items: response.value,
             nextPageURL:
                 response.metadata.nextPageURL,

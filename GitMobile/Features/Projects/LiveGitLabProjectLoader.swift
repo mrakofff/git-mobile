@@ -5,43 +5,43 @@ nonisolated protocol GitLabProjectResolving:
 {
     func loadProject(
         pathWithNamespace: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabProject
 
     func loadProject(
         pathWithNamespace: String,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabProject
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 }
 
 extension GitLabProjectResolving {
     func loadProject(
         pathWithNamespace: String,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabProject
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let project = try await loadProject(
             pathWithNamespace:
                 pathWithNamespace
         )
         await onResponse(
-            GitLabAPIResponseEvent(
+            APIResponseEvent(
                 value: project,
                 metadata:
-                    GitLabResponseMetadata(),
+                    ResponseMetadata(),
                 source: .network
             )
         )
@@ -54,35 +54,35 @@ nonisolated protocol GitLabProjectLoading:
     func loadProjectsPage(
         for mode: GitLabProjectListMode,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabProjectPage
 
     func loadProjectsFirstPage(
         for mode: GitLabProjectListMode,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabProject>
+                ResourcePageEvent<GitLabProject>
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 }
 
 extension GitLabProjectLoading {
     func loadProjectsFirstPage(
         for mode: GitLabProjectListMode,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabProject>
+                ResourcePageEvent<GitLabProject>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let page = try await loadProjectsPage(
             for: mode,
             after: nil
         )
         await onPage(
-            GitLabResourcePageEvent(
-                page: GitLabResourcePage(
+            ResourcePageEvent(
+                page: ResourcePage(
                     items: page.projects,
                     nextPageURL: page.nextPageURL
                 ),
@@ -109,7 +109,7 @@ nonisolated struct LiveGitLabProjectLoader:
     @concurrent
     func loadProject(
         pathWithNamespace: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabProject
     {
         try await client.send(
@@ -124,14 +124,14 @@ nonisolated struct LiveGitLabProjectLoader:
     func loadProject(
         pathWithNamespace: String,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabProject
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadResponse(
             GitLabProjectEndpoints.project(
                 pathWithNamespace:
@@ -147,7 +147,7 @@ nonisolated struct LiveGitLabProjectLoader:
     func loadProjectsPage(
         for mode: GitLabProjectListMode,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabProjectPage
     {
         let request: GitLabAPIPageRequest<[GitLabProject]> =
@@ -171,12 +171,12 @@ nonisolated struct LiveGitLabProjectLoader:
     @concurrent
     func loadProjectsFirstPage(
         for mode: GitLabProjectListMode,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabProject>
+                ResourcePageEvent<GitLabProject>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadPage(
             .initial(
                 GitLabProjectEndpoints.projects(
@@ -187,7 +187,7 @@ nonisolated struct LiveGitLabProjectLoader:
             refreshBehavior: refreshBehavior
         ) {
             await onPage(
-                GitLabResourcePageEvent(
+                ResourcePageEvent(
                     apiResponse: $0
                 )
             )

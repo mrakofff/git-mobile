@@ -101,7 +101,7 @@ private actor ProjectDetailLoader:
     let result:
         Result<
             Project,
-            GitLabSessionClientError
+            ProviderError
         >
     private(set) var paths: [String] = []
 
@@ -109,7 +109,7 @@ private actor ProjectDetailLoader:
         result:
             Result<
                 Project,
-                GitLabSessionClientError
+                ProviderError
             >
     ) {
         self.result = result
@@ -117,7 +117,7 @@ private actor ProjectDetailLoader:
 
     func loadProject(
         pathWithNamespace: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Project
     {
         paths.append(pathWithNamespace)
