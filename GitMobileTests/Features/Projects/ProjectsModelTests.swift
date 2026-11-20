@@ -95,7 +95,7 @@ struct ProjectsModelTests {
             id: 2,
             name: "Git Mobile",
             nameWithNamespace: "Mobile / Git Mobile",
-            pathWithNamespace: "mobile/glab-ios",
+            pathWithNamespace: "mobile/demo-ios",
             visibility: .privateAccess
         )
         let loader = StubProjectLoader(
@@ -124,7 +124,7 @@ struct ProjectsModelTests {
             #expect(model.displayedProjects.map(\.id) == [1])
         }
 
-        model.searchText = "glab-ios"
+        model.searchText = "demo-ios"
         #expect(model.displayedProjects.map(\.id) == [2])
         model.searchText = " "
         #expect(model.displayedProjects.map(\.id) == [1, 2])

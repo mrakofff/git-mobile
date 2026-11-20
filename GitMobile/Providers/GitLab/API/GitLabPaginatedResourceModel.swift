@@ -1,66 +1,21 @@
 import Foundation
 import Observation
 
-nonisolated struct GitLabResourcePage<Item>: Sendable
-where Item: Sendable {
-    let items: [Item]
-    let nextPageURL: URL?
-    let totalCount: Int?
+typealias GitLabResourcePage = ResourcePage
 
-    init(
-        items: [Item],
-        nextPageURL: URL?,
-        totalCount: Int? = nil
-    ) {
-        self.items = items
-        self.nextPageURL = nextPageURL
-        self.totalCount = totalCount
-    }
-}
+typealias GitLabResourcePageEvent = ResourcePageEvent
 
-nonisolated struct GitLabResourcePageEvent<Item>:
-    Sendable
-where Item: Sendable {
-    let page: GitLabResourcePage<Item>
-    let source: GitLabAPIResponseSource
-    let cacheStoredAt: Date?
-
-    init(
-        page: GitLabResourcePage<Item>,
-        source: GitLabAPIResponseSource,
-        cacheStoredAt: Date? = nil
-    ) {
-        self.page = page
-        self.source = source
-        self.cacheStoredAt = cacheStoredAt
-    }
-
-    init(
-        apiResponse:
-            GitLabAPIResponseEvent<[Item]>
-    ) {
-        self.init(
-            page: GitLabResourcePage(
-                items: apiResponse.value,
-                nextPageURL:
-                    apiResponse.metadata.nextPageURL,
-                totalCount:
-                    apiResponse.metadata.totalCount
-            ),
-            source: apiResponse.source,
-            cacheStoredAt:
-                apiResponse.cacheStoredAt
-        )
-    }
-}
-
-nonisolated enum GitLabFirstPageRefreshMode:
+nonisolated enum FirstPageRefreshMode:
     Equatable,
     Sendable
 {
     case replaceAll
     case retainLoadedTail
 }
+
+
+
+typealias GitLabFirstPageRefreshMode = FirstPageRefreshMode
 
 @MainActor
 @Observable

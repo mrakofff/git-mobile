@@ -35,11 +35,11 @@ struct GitLabInboxView: View {
         (GitLabResourceEditResult) -> Void
 
     var body: some View {
-        GlabList {
+        PlainList {
             inboxSection
         }
         .listStyle(.insetGrouped)
-        .background(Color.glabCanvas)
+        .background(Color.appCanvas)
         .navigationTitle("Inbox")
         .navigationBarTitleDisplayMode(.large)
         .navigationDestination(
@@ -85,7 +85,7 @@ struct GitLabInboxView: View {
             model.items.isEmpty
         {
             Section {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title: "Inbox could not be loaded.",
                     error: loadError,
                     accessibilityIdentifier:
@@ -101,7 +101,7 @@ struct GitLabInboxView: View {
             }
         } else if model.items.isEmpty {
             Section {
-                GitLabEmptyStateView(
+                EmptyStateView(
                     title: model
                         .selectedFilter
                         .emptyTitle,
@@ -147,7 +147,7 @@ struct GitLabInboxView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
         }
-        .background(Color.glabCanvas)
+        .background(Color.appCanvas)
         .accessibilityIdentifier("inbox.filterChips")
     }
 
@@ -165,20 +165,20 @@ struct GitLabInboxView: View {
                 Text(filter.title)
             }
             .font(
-                .glabSubheadline.weight(
+                .appSubheadline.weight(
                     .semibold
                 )
             )
             .foregroundStyle(
                 isSelected
-                    ? Color.glabCanvas
+                    ? Color.appCanvas
                     : .secondary
             )
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(
                 isSelected
-                    ? Color.glabAccent
+                    ? Color.accentColor
                     : Color(
                         uiColor:
                             .tertiarySystemFill
@@ -281,12 +281,12 @@ private struct GitLabInboxRow: View {
 
                 if let updatedAt = item.updatedAt {
                     Text(
-                        GitLabRelativeTimeFormatter
+                        RelativeTimeFormatter
                             .string(
                                 from: updatedAt
                             )
                     )
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 }
@@ -294,13 +294,13 @@ private struct GitLabInboxRow: View {
 
             Text(item.title)
                 .font(
-                    .glabBody.weight(.medium)
+                    .appBody.weight(.medium)
                 )
                 .foregroundStyle(.primary)
                 .lineLimit(2)
 
             Text(footer)
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
@@ -323,7 +323,7 @@ private struct GitLabInboxRow: View {
             Text(badgeTitle)
         }
         .font(
-            .glabCaption.weight(
+            .appCaption.weight(
                 .semibold
             )
         )

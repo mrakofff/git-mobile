@@ -53,7 +53,6 @@ struct PersonalAccessTokenSignInModelTests {
                 credentialStore: InMemoryGitLabCredentialStore()
             )
         )
-        model.usesCustomInstance = true
         model.customInstanceURL = "gitlab.example.com/company"
         model.token = "validated-secret"
 
@@ -130,7 +129,7 @@ struct PersonalAccessTokenSignInModelTests {
         #expect(!model.isSubmitting)
     }
 
-    @Test("Requires a token and a selected custom instance")
+    @Test("Requires a token only — a blank instance means gitlab.com")
     func computesSubmissionAvailability() {
         let model = PersonalAccessTokenSignInModel(
             authenticator: StubAuthenticator(outcome: .failure(.invalidToken)),
@@ -139,15 +138,16 @@ struct PersonalAccessTokenSignInModelTests {
             )
         )
 
+        #expect(model.isGitLabDotCom)
+        #expect(model.instanceURL == "https://gitlab.com")
         #expect(!model.canSubmit)
 
         model.token = "pat-secret"
         #expect(model.canSubmit)
 
-        model.usesCustomInstance = true
-        #expect(!model.canSubmit)
-
         model.customInstanceURL = "gitlab.example.com"
+        #expect(!model.isGitLabDotCom)
+        #expect(model.instanceURL == "gitlab.example.com")
         #expect(model.canSubmit)
     }
 
@@ -166,7 +166,6 @@ struct PersonalAccessTokenSignInModelTests {
                 + "?name=Git%20Mobile&description=Git%20Mobile%20for%20iOS&scopes=api"
         )
 
-        model.usesCustomInstance = true
         model.customInstanceURL = "gitlab.example.com/company/api/v4/"
 
         #expect(
@@ -265,6 +264,57 @@ struct PersonalAccessTokenSignInModelTests {
         #expect(model.token == "validated-secret")
         #expect(model.failure == nil)
         #expect(!model.isSubmitting)
+    }
+
+    @Test("GitHub provider signs in through its own authenticator")
+    func githubSignInEstablishesSession() async throws {
+        let storedSession = try makeGitHubStoredSession()
+        let gitHubAuthenticator = StubGitHubAuthenticator(
+            outcome: .success(storedSession)
+        )
+        let store = InMemoryGitLabCredentialStore()
+        let appSession = AppSession(credentialStore: store)
+        await appSession.restore()
+        let model = PersonalAccessTokenSignInModel(
+            authenticator: StubAuthenticator(outcome: .failure(.invalidToken)),
+            gitHubAuthenticator: gitHubAuthenticator,
+            appSession: appSession
+        )
+        model.provider = .github
+        model.token = "ghp_valid"
+
+        await model.signIn()
+
+        // The expectation rides the same envelope the production
+        // sign-in path builds, so the two can't drift apart.
+        let established = try await gitHubAuthenticator.lastSession!
+            .spikeGitLabStoredSession()
+        #expect(appSession.state == .signedIn(established))
+        #expect(model.failure == nil)
+        #expect(model.token.isEmpty)
+    }
+
+    @Test("GitHub provider surfaces authentication failures")
+    func githubSignInSurfacesFailure() async {
+        let gitHubAuthenticator = StubGitHubAuthenticator(
+            outcome: .failure(.invalidToken)
+        )
+        let appSession = AppSession(
+            credentialStore: InMemoryGitLabCredentialStore()
+        )
+        await appSession.restore()
+        let model = PersonalAccessTokenSignInModel(
+            authenticator: StubAuthenticator(outcome: .failure(.invalidToken)),
+            gitHubAuthenticator: gitHubAuthenticator,
+            appSession: appSession
+        )
+        model.provider = .github
+        model.token = "ghp_rejected"
+
+        await model.signIn()
+
+        #expect(model.failure == .githubAuthentication(.invalidToken))
+        #expect(appSession.state == .signedOut)
     }
 }
 
@@ -365,6 +415,45 @@ private extension PersonalAccessTokenSignInModelTests {
         func delete(
             _ accountID: GitLabAccountID
         ) async throws(GitLabCredentialStoreError) {}
+    }
+
+    actor StubGitHubAuthenticator: GitHubPersonalAccessTokenAuthenticating {
+        enum Outcome: Sendable {
+            case success(GitHubStoredSession)
+            case failure(GitHubSignInError)
+        }
+
+        private let outcome: Outcome
+        private(set) var lastSession: GitHubStoredSession?
+
+        init(outcome: Outcome) {
+            self.outcome = outcome
+        }
+
+        func authenticate(
+            token: String
+        ) async throws(GitHubSignInError) -> GitHubStoredSession {
+            switch outcome {
+            case let .success(session):
+                lastSession = session
+                return session
+            case let .failure(error):
+                throw error
+            }
+        }
+    }
+
+    nonisolated func makeGitHubStoredSession() throws -> GitHubStoredSession {
+        GitHubStoredSession(
+            host: .cloud,
+            user: GitHubUserSummary(
+                id: 1,
+                login: "octocat",
+                name: "The Octocat",
+                avatarURL: nil
+            ),
+            credential: .personalAccessToken("ghp_valid")
+        )
     }
 
     nonisolated func makeSession(

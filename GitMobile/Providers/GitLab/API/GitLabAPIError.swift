@@ -27,33 +27,33 @@ nonisolated enum GitLabAPIError:
         case let .invalidRequest(error):
             error.description
         case .unauthenticated:
-            "Your GitLab session is no longer valid. Sign in again."
+            "Your session is no longer valid. Sign in again."
         case .forbidden:
-            "Your GitLab account does not have permission to do that."
+            "Your account does not have permission to do that."
         case .notFound:
-            "GitLab could not find that resource, or you cannot access it."
+            "The host could not find that resource, or you cannot access it."
         case let .validation(statusCode):
-            "GitLab rejected the request (HTTP \(statusCode))."
+            "The host rejected the request (HTTP \(statusCode))."
         case let .rateLimited(retryAfterSeconds):
             if let retryAfterSeconds {
-                "GitLab is receiving too many requests. Try again in \(retryAfterSeconds) seconds."
+                "The host is receiving too many requests. Try again in \(retryAfterSeconds) seconds."
             } else {
-                "GitLab is receiving too many requests. Try again later."
+                "The host is receiving too many requests. Try again later."
             }
         case let .server(statusCode):
-            "GitLab is temporarily unavailable (HTTP \(statusCode))."
+            "The host is temporarily unavailable (HTTP \(statusCode))."
         case let .http(statusCode):
-            "GitLab returned an unexpected response (HTTP \(statusCode))."
+            "The host returned an unexpected response (HTTP \(statusCode))."
         case let .connectivity(code):
             Self.connectivityDescription(for: code)
         case .cancelled:
-            "The GitLab request was cancelled."
+            "The request was cancelled."
         case .invalidResponse:
-            "GitLab returned an invalid network response."
+            "The host returned an invalid network response."
         case .decoding:
-            "GitLab returned data that this version of \(GitLabAppBranding.appName) could not read."
+            "The host returned data that this version of \(GitLabAppBranding.appName) could not read."
         case .transport:
-            "The GitLab request could not be completed."
+            "The request could not be completed."
         }
     }
 
@@ -101,11 +101,11 @@ nonisolated enum GitLabAPIError:
         case .notConnectedToInternet:
             "Connect to the internet and try again."
         case .timedOut:
-            "The GitLab request timed out."
+            "The request timed out."
         case .cannotFindHost:
-            "The GitLab host could not be found."
+            "The host could not be found."
         case .cannotConnectToHost:
-            "\(GitLabAppBranding.appName) could not connect to the GitLab host."
+            "\(GitLabAppBranding.appName) could not connect to the host."
         case .networkConnectionLost:
             "The network connection was lost."
         case .secureConnectionFailed,
@@ -113,9 +113,9 @@ nonisolated enum GitLabAPIError:
              .serverCertificateUntrusted,
              .serverCertificateHasUnknownRoot,
              .serverCertificateNotYetValid:
-            "\(GitLabAppBranding.appName) could not establish a secure connection to GitLab."
+            "\(GitLabAppBranding.appName) could not establish a secure connection to the host."
         default:
-            "A network error prevented the GitLab request."
+            "A network error prevented the request."
         }
     }
 }

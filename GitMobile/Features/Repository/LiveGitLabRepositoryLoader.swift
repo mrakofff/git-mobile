@@ -366,7 +366,7 @@ nonisolated struct LiveGitLabRepositoryLoader:
             .temporaryDirectory
             .appending(
                 path:
-                    "glab-source-"
+                    "gitmobile-source-"
                     + UUID().uuidString,
                 directoryHint: .isDirectory
             )

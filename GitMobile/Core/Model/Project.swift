@@ -81,39 +81,39 @@ nonisolated protocol ProjectResolving:
 {
     func loadProject(
         pathWithNamespace: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Project
 
     func loadProject(
         pathWithNamespace: String,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<Project>
+                APIResponseEvent<Project>
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 }
 
 extension ProjectResolving {
     func loadProject(
         pathWithNamespace: String,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<Project>
+                APIResponseEvent<Project>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let project = try await loadProject(
             pathWithNamespace:
                 pathWithNamespace
         )
         await onResponse(
-            GitLabAPIResponseEvent(
+            APIResponseEvent(
                 value: project,
                 metadata:
-                    GitLabResponseMetadata(),
+                    ResponseMetadata(),
                 source: .network
             )
         )
@@ -126,34 +126,34 @@ nonisolated protocol ProjectLoading:
     func loadProjectsPage(
         for mode: GitLabProjectListMode,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<Project>
+    ) async throws(ProviderError)
+        -> ResourcePage<Project>
 
     func loadProjectsFirstPage(
         for mode: GitLabProjectListMode,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<Project>
+                ResourcePageEvent<Project>
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 }
 
 extension ProjectLoading {
     func loadProjectsFirstPage(
         for mode: GitLabProjectListMode,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<Project>
+                ResourcePageEvent<Project>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let page = try await loadProjectsPage(
             for: mode,
             after: nil
         )
         await onPage(
-            GitLabResourcePageEvent(
+            ResourcePageEvent(
                 page: page,
                 source: .network
             )
@@ -166,12 +166,12 @@ nonisolated protocol ProjectStarringServing:
 {
     func isStarred(
         _ project: Project
-    ) async throws(GitLabSessionClientError) -> Bool
+    ) async throws(ProviderError) -> Bool
 
     func setStarred(
         _ isStarred: Bool,
         for project: Project
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Project
 }
 

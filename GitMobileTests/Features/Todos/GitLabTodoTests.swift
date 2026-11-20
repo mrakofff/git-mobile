@@ -211,7 +211,7 @@ struct GitLabTodoTests {
     func rejectsUnsafeTargetURL() throws {
         let todo = try decodeTodo(
             targetURL:
-                #""https://user@gitlab.example.com/mobile/glab-ios""#
+                #""https://user@gitlab.example.com/mobile/demo-ios""#
         )
 
         #expect(todo.safeTargetURL == nil)
@@ -321,7 +321,7 @@ struct GitLabTodoTests {
         let unsafeURL = try decodeTodo(
             target: "null",
             targetURL:
-                #""http://gitlab.example.com/mobile/glab-ios""#
+                #""http://gitlab.example.com/mobile/demo-ios""#
         )
 
         #expect(missingURL.nativeRoute == nil)
@@ -338,8 +338,8 @@ private extension GitLabTodoTests {
               "id": 2,
               "name": "Git Mobile",
               "name_with_namespace": "Mobile / Git Mobile",
-              "path": "glab-ios",
-              "path_with_namespace": "mobile/glab-ios"
+              "path": "demo-ios",
+              "path_with_namespace": "mobile/demo-ios"
             }
             """,
         author: String = """
@@ -362,7 +362,7 @@ private extension GitLabTodoTests {
             }
             """,
         targetURL: String =
-            #""https://gitlab.example.com/mobile/glab-ios/-/merge_requests/7""#,
+            #""https://gitlab.example.com/mobile/demo-ios/-/merge_requests/7""#,
         body: String =
             #""Please review the token refresh path.""#,
         targetType: String = "MergeRequest"

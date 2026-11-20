@@ -12,7 +12,7 @@ struct GitLabMergeRequestReadinessView: View {
     @State private var isExpanded = false
 
     var body: some View {
-        GitLabDetailSection(
+        DetailSection(
             title: "Merge readiness"
         ) {
             VStack(spacing: 0) {
@@ -32,7 +32,7 @@ struct GitLabMergeRequestReadinessView: View {
                 }
             }
             .background(
-                Color.glabRaisedSurface,
+                Color.appRaisedSurface,
                 in: RoundedRectangle(
                     cornerRadius: 18,
                     style: .continuous
@@ -40,7 +40,7 @@ struct GitLabMergeRequestReadinessView: View {
             )
 
             if let approvalError {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         "Couldn’t update approvals",
                     error: approvalError,
@@ -64,7 +64,7 @@ struct GitLabMergeRequestReadinessView: View {
                             readiness.overall
                             .systemImage
                     )
-                    .font(.glabBody)
+                    .font(.appBody)
                     .foregroundStyle(
                         readiness.overall.tint
                     )
@@ -79,7 +79,7 @@ struct GitLabMergeRequestReadinessView: View {
                             readiness.overall.title
                         )
                         .font(
-                            .glabCallout.weight(
+                            .appCallout.weight(
                                 .semibold
                             )
                         )
@@ -87,7 +87,7 @@ struct GitLabMergeRequestReadinessView: View {
                         Text(
                             readiness.compactSummary
                         )
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(.secondary)
                     }
                     .frame(
@@ -102,7 +102,7 @@ struct GitLabMergeRequestReadinessView: View {
                             : "chevron.down"
                     )
                     .font(
-                        .glabCaption.weight(.semibold)
+                        .appCaption.weight(.semibold)
                     )
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
@@ -162,7 +162,7 @@ struct GitLabMergeRequestReadinessView: View {
                     systemName:
                         "clock.badge.checkmark"
                 )
-                .font(.glabBody)
+                .font(.appBody)
                 .foregroundStyle(.green)
                 .frame(width: 44, height: 44)
                 .accessibilityLabel(
@@ -194,7 +194,7 @@ struct GitLabMergeRequestReadinessView: View {
                         "clock.arrow.circlepath"
                 )
                 .font(
-                    .glabCallout.weight(
+                    .appCallout.weight(
                         .semibold
                     )
                 )
@@ -231,7 +231,7 @@ struct GitLabMergeRequestReadinessView: View {
                     systemName:
                         check.state.systemImage
                 )
-                .font(.glabCallout)
+                .font(.appCallout)
                 .foregroundStyle(
                     check.state.tint
                 )
@@ -243,20 +243,20 @@ struct GitLabMergeRequestReadinessView: View {
                     spacing: 2
                 ) {
                     Text(check.kind.title)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(
                             .secondary
                         )
 
                     Text(check.title)
                         .font(
-                            .glabCallout.weight(
+                            .appCallout.weight(
                                 .semibold
                             )
                         )
 
                     Text(check.detail)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(
                             .secondary
                         )
@@ -282,7 +282,7 @@ struct GitLabMergeRequestReadinessView: View {
                             "arrow.right"
                     )
                     .font(
-                        .glabCaption
+                        .appCaption
                             .weight(.semibold)
                     )
                 }
@@ -313,7 +313,7 @@ struct GitLabMergeRequestReadinessView: View {
                         systemName:
                             "arrow.up.right"
                     )
-                    .font(.glabCaption.weight(.semibold))
+                    .font(.appCaption.weight(.semibold))
                 }
                 .buttonStyle(.glass)
                 .controlSize(.small)

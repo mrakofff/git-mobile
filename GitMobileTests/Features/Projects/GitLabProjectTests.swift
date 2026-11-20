@@ -11,7 +11,7 @@ struct GitLabProjectTests {
         #expect(project.id == 42)
         #expect(project.name == "Git Mobile")
         #expect(project.nameWithNamespace == "Mobile / Git Mobile")
-        #expect(project.pathWithNamespace == "mobile/glab-ios")
+        #expect(project.pathWithNamespace == "mobile/demo-ios")
         #expect(project.namespace?.fullPath == "mobile")
         #expect(project.visibility == .privateAccess)
         #expect(
@@ -195,7 +195,7 @@ struct GitLabProjectTests {
         let project = makeTestProject(
             webURL: URL(
                 string:
-                    "http://gitlab.example.com/mobile/glab-ios"
+                    "http://gitlab.example.com/mobile/demo-ios"
             ),
             avatarURL: URL(
                 string:
@@ -211,7 +211,7 @@ struct GitLabProjectTests {
         "Builds stable project fallback marks",
         arguments: [
             ("GitLab Core", "GC"),
-            ("glab-ios", "GI"),
+            ("demo-ios", "GI"),
             ("Runner", "RU"),
             ("42", "42"),
             ("💎", "GL"),
@@ -253,9 +253,9 @@ private extension GitLabProjectTests {
               "id": 42,
               "name": "Git Mobile",
               "name_with_namespace": "Mobile / Git Mobile",
-              "path_with_namespace": "mobile/glab-ios",
-              "web_url": "https://gitlab.example.com/mobile/glab-ios",
-              "readme_url": "https://gitlab.example.com/mobile/glab-ios/-/blob/main/README.md",
+              "path_with_namespace": "mobile/demo-ios",
+              "web_url": "https://gitlab.example.com/mobile/demo-ios",
+              "readme_url": "https://gitlab.example.com/mobile/demo-ios/-/blob/main/README.md",
               "avatar_url": \(avatarURL),
               "star_count": 17,
               "last_activity_at": "2026-07-25T12:00:00Z",

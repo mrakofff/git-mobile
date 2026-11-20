@@ -207,7 +207,7 @@ struct KeychainGitLabCredentialStoreTests {
     @Test("Redacts its description")
     func redactsDescription() {
         let store = KeychainGitLabCredentialStore(
-            service: "com.glab.tests.description"
+            service: "com.demo.tests.description"
         )
 
         #expect(String(describing: store).contains("<redacted>"))
@@ -220,7 +220,7 @@ private extension KeychainGitLabCredentialStoreTests {
         operation: (KeychainGitLabCredentialStore) async throws -> Void
     ) async throws {
         let store = KeychainGitLabCredentialStore(
-            service: "com.glab.tests.\(UUID().uuidString)"
+            service: "com.demo.tests.\(UUID().uuidString)"
         )
 
         do {

@@ -22,12 +22,12 @@ struct GitLabPipelineHistoryRow: View {
                     ?? "Pipeline \(pipeline.displayID)"
                 )
                 .font(
-                    .glabBody.weight(.semibold)
+                    .appBody.weight(.semibold)
                 )
                 .lineLimit(3)
 
                 metadata
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
             }
         }
@@ -110,7 +110,7 @@ struct GitLabPipelineHeader: View {
                         pipeline.status.title
                     )
                     .font(
-                        .glabHeadline.weight(
+                        .appHeadline.weight(
                             .semibold
                         )
                     )
@@ -119,7 +119,7 @@ struct GitLabPipelineHeader: View {
                     )
 
                     statusSubtitle
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(
                             .secondary
                         )
@@ -134,7 +134,7 @@ struct GitLabPipelineHeader: View {
                 {
                     Text(durationText)
                         .font(
-                            .glabSubheadline
+                            .appSubheadline
                             .monospacedDigit()
                             .weight(.semibold)
                         )
@@ -152,12 +152,12 @@ struct GitLabPipelineHeader: View {
                     proxy in
                     Capsule()
                         .fill(
-                            Color.glabSeparator
+                            Color.appSeparator
                         )
                         .overlay(alignment: .leading) {
                             Capsule()
                                 .fill(
-                                    Color.glabAccent
+                                    Color.accentColor
                                 )
                                 .frame(
                                     width: max(
@@ -183,7 +183,7 @@ struct GitLabPipelineHeader: View {
                     + pipeline.displayID
             )
             .font(
-                .glabSubheadline.weight(
+                .appSubheadline.weight(
                     .medium
                 )
             )
@@ -192,14 +192,14 @@ struct GitLabPipelineHeader: View {
             HStack(spacing: 6) {
                 Text(pipeline.ref)
                     .font(
-                        .glabCaption.weight(
+                        .appCaption.weight(
                             .medium
                         )
                     )
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .background(
-                        Color.glabAccent.opacity(0.12),
+                        Color.accentColor.opacity(0.12),
                         in: .capsule
                     )
 
@@ -234,17 +234,17 @@ struct GitLabPipelineHeader: View {
                         pipeline.createdAt
                 {
                     Text(
-                        GitLabRelativeTimeFormatter
+                        RelativeTimeFormatter
                         .string(from: date)
                     )
                 }
             }
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
             .lineLimit(1)
 
             HStack(spacing: 8) {
-                GitLabStatTile(
+                StatTile(
                     title: "Queued",
                     value: pipeline
                         .queuedDurationText
@@ -255,7 +255,7 @@ struct GitLabPipelineHeader: View {
                     )
                 }
 
-                GitLabStatTile(
+                StatTile(
                     title: "Finished",
                     value: pipeline
                         .finishedAtTimeText
@@ -285,7 +285,7 @@ struct GitLabPipelineHeader: View {
                             )
                     )
                 }
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
             }
         }
@@ -321,11 +321,11 @@ struct GitLabPipelineHeader: View {
     private var shaChip: some View {
         Text(pipeline.shortSHA)
             .fontDesign(.monospaced)
-            .font(.glabCaption)
+            .font(.appCaption)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background(
-                Color.glabAccent.opacity(0.12),
+                Color.accentColor.opacity(0.12),
                 in: .capsule
             )
     }
@@ -358,12 +358,12 @@ struct GitLabPipelineJobRow: View {
             ) {
                 Text(row.name)
                     .font(
-                        .glabBody.weight(.medium)
+                        .appBody.weight(.medium)
                     )
                     .lineLimit(3)
 
                 Text(row.metadataSummary)
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
 
                 if
@@ -371,7 +371,7 @@ struct GitLabPipelineJobRow: View {
                         row.artifactText
                 {
                     Text(artifactText)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(
                             .tertiary
                         )
@@ -383,7 +383,7 @@ struct GitLabPipelineJobRow: View {
                         row.downstreamSummary
                 {
                     Text(downstreamSummary)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(
                             .secondary
                         )
@@ -425,13 +425,13 @@ struct GitLabPipelineStageChip: View {
 
             Text(stage.name)
                 .font(
-                    .glabCaption.weight(.medium)
+                    .appCaption.weight(.medium)
                 )
                 .lineLimit(1)
 
             Text("\(done)/\(total)")
                 .font(
-                    .glabCaption
+                    .appCaption
                     .monospacedDigit()
                 )
                 .foregroundStyle(.secondary)
@@ -439,7 +439,7 @@ struct GitLabPipelineStageChip: View {
         .padding(.horizontal, 9)
         .padding(.vertical, 5)
         .background(
-            Color.glabAccent.opacity(0.12),
+            Color.accentColor.opacity(0.12),
             in: .capsule
         )
         .accessibilityElement(
@@ -471,7 +471,7 @@ extension GitLabPipeline {
 
     var durationText: String? {
         duration.flatMap {
-            GitLabDurationFormatter.string(
+            DurationFormatter.string(
                 seconds: $0
             )
         }
@@ -480,7 +480,7 @@ extension GitLabPipeline {
     var queuedDurationText: String? {
         queuedDuration
             .flatMap {
-                GitLabDurationFormatter.string(
+                DurationFormatter.string(
                     seconds: $0
                 )
             }
@@ -569,7 +569,7 @@ struct GitLabCIStatusIcon: View {
                     systemName:
                         "questionmark.circle.fill"
                 )
-                .font(.glabBody)
+                .font(.appBody)
             }
         }
         .foregroundStyle(status.tint)
@@ -611,7 +611,7 @@ extension GitLabPipeline {
         if
             let duration,
             let formatted =
-                GitLabDurationFormatter
+                DurationFormatter
                 .string(seconds: duration)
         {
             values.append(formatted)
@@ -624,7 +624,7 @@ extension GitLabPipeline {
                 ?? createdAt
         {
             values.append(
-                GitLabRelativeTimeFormatter
+                RelativeTimeFormatter
                     .string(from: date)
             )
         }
@@ -639,7 +639,7 @@ extension GitLabPipeline {
         else {
             return nil
         }
-        return GitLabRelativeTimeFormatter
+        return RelativeTimeFormatter
             .string(from: date)
     }
 }
@@ -666,7 +666,7 @@ extension GitLabPipelineStageRow {
         guard let duration else {
             return nil
         }
-        return GitLabDurationFormatter
+        return DurationFormatter
             .string(seconds: duration)
     }
 

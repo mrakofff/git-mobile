@@ -143,7 +143,7 @@ struct AppRootView: View {
                 )
             }
             .confirmationDialog(
-                "Choose GitLab Account",
+                "Choose Account",
                 isPresented:
                     $showsAccountChoices,
                 titleVisibility: .visible
@@ -160,7 +160,7 @@ struct AppRootView: View {
                 onDismiss:
                     addAccountSheetDidDismiss
             ) {
-                GitLabOAuthSignInScene(
+                SignInLandingScene(
                     appSession: appSession
                 )
                 .presentationDragIndicator(
@@ -211,13 +211,13 @@ struct AppRootView: View {
         case .restoring:
             restoringView
         case .signedOut:
-            GitLabOAuthSignInScene(
+            SignInLandingScene(
                 appSession: appSession,
                 authenticationMessage:
                     appSession.authenticationNotice?.description
             )
         case let .failed(error):
-            GitLabOAuthSignInScene(
+            SignInLandingScene(
                 appSession: appSession,
                 authenticationMessage:
                     appSession.authenticationNotice?.description
@@ -238,20 +238,20 @@ struct AppRootView: View {
 
     private var restoringView: some View {
         VStack(spacing: 16) {
-            Image("GlabLogo")
+            Image("AppLogo")
                 .resizable()
                 .scaledToFit()
                 .frame(width: 96, height: 96)
                 .clipShape(.rect(cornerRadius: 22))
                 .accessibilityHidden(true)
-            ProgressView("Restoring GitLab session…")
+            ProgressView("Restoring session…")
         }
         .gitLabAccessibilityAnnouncement(
-            "Restoring GitLab session"
+            "Restoring session"
         )
         .accessibilityIdentifier("app.restoringSession")
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.glabCanvas)
+        .background(Color.appCanvas)
     }
 
     private var accountContext:
@@ -333,21 +333,29 @@ struct AppRootView: View {
             let decision =
                 incomingLinkModel.decision
         else {
-            return "Open GitLab Link"
+            return "Open Link"
         }
 
         return switch decision {
         case .confirmSwitch:
-            "Switch GitLab Account?"
+            "Switch Account?"
         case .signedOut:
             "Sign In to Open Link"
         case .addAccount:
-            "Add GitLab Account?"
+            "Add Account?"
         case .browserFallback:
-            "Open in GitLab?"
+            "Open in \(browserFallbackDestination)?"
         case .open, .chooseAccount, .rejected:
-            "Open GitLab Link"
+            "Open Link"
         }
+    }
+
+    /// The deep-link alert and buttons name the actual host of the
+    /// link rather than a provider brand, so any git host reads right.
+    private var browserFallbackDestination: String {
+        incomingLinkModel.decision?
+            .sourceURL?
+            .displayHost ?? "the host"
     }
 
     @ViewBuilder
@@ -377,7 +385,7 @@ struct AppRootView: View {
                 "deepLink.continueSignIn"
             )
 
-            Button("Open in GitLab") {
+            Button("Open in \(sourceURL.displayHost)") {
                 openInGitLab(sourceURL)
             }
 
@@ -390,7 +398,7 @@ struct AppRootView: View {
                 "deepLink.addAccount"
             )
 
-            Button("Open in GitLab") {
+            Button("Open in \(sourceURL.displayHost)") {
                 openInGitLab(sourceURL)
             }
 
@@ -398,7 +406,7 @@ struct AppRootView: View {
         case let .browserFallback(
             sourceURL
         ):
-            Button("Open in GitLab") {
+            Button("Open in \(sourceURL.displayHost)") {
                 openInGitLab(sourceURL)
             }
             .accessibilityIdentifier(
@@ -494,14 +502,14 @@ struct AppRootView: View {
             return
                 "No saved account matches "
                 + "\(sourceURL.displayHost). Add "
-                + "one, or open this validated "
-                + "link in GitLab.\n\n"
+                + "one, or open this link in "
+                + "\(sourceURL.displayHost).\n\n"
                 + sourceURL.absoluteString
         case let .browserFallback(sourceURL):
             return
                 "\(GitLabAppBranding.appName) can’t open this path "
                 + "natively. You can open the "
-                + "validated link in GitLab.\n\n"
+                + "link in \(sourceURL.displayHost).\n\n"
                 + sourceURL.absoluteString
         case .open, .chooseAccount, .rejected:
             return ""

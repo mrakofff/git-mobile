@@ -57,18 +57,18 @@
     {
         static let project = Project(
             id: 42,
-            name: "glab-ios",
+            name: "demo-project",
             nameWithNamespace:
-                "Example / glab-ios",
+                "Example / demo-project",
             pathWithNamespace:
-                "example/glab-ios",
+                "example/demo-project",
             webURL: URL(
                 string:
-                    "https://gitlab.example.com/example/glab-ios"
+                    "https://gitlab.example.com/example/demo-project"
             ),
             readmeURL: URL(
                 string:
-                    "https://gitlab.example.com/example/glab-ios/-/blob/main/README.md"
+                    "https://gitlab.example.com/example/demo-project/-/blob/main/README.md"
             ),
             avatarURL: nil,
             starCount: 12,
@@ -319,13 +319,13 @@
         ] = [
             "README.md":
                 """
-                ![glab-ios logo](https://gitlab.example.com/fixtures/logo.svg)
+                ![demo-project logo](https://gitlab.example.com/fixtures/logo.svg)
 
                 <div align="center">
-                <h1>glab-ios</h1>
+                <h1>demo-project</h1>
                 <p><strong>A compact GitLab client for iPhone.</strong></p>
-                <p><a href="https://gitlab.example.com/example/glab-ios">Project</a> · <a href="https://gitlab.example.com/example/glab-ios/-/issues">Issues</a></p>
-                <p><a href="https://gitlab.example.com/example/glab-ios/-/pipelines"><img alt="pipeline failed" src="https://gitlab.example.com/fixtures/pipeline.svg"></a> <a href="https://gitlab.example.com/example/glab-ios/-/blob/main/LICENSE"><img alt="license MIT" src="https://gitlab.example.com/fixtures/license.svg"></a> <a href="https://gitlab.example.com/example/glab-ios/-/merge_requests"><img alt="PRs welcome" src="https://gitlab.example.com/fixtures/community.svg"></a></p>
+                <p><a href="https://gitlab.example.com/example/demo-project">Project</a> · <a href="https://gitlab.example.com/example/demo-project/-/issues">Issues</a></p>
+                <p><a href="https://gitlab.example.com/example/demo-project/-/pipelines"><img alt="pipeline failed" src="https://gitlab.example.com/fixtures/pipeline.svg"></a> <a href="https://gitlab.example.com/example/demo-project/-/blob/main/LICENSE"><img alt="license MIT" src="https://gitlab.example.com/fixtures/license.svg"></a> <a href="https://gitlab.example.com/example/demo-project/-/merge_requests"><img alt="PRs welcome" src="https://gitlab.example.com/fixtures/community.svg"></a></p>
                 </div>
 
                 ## Repository browser
@@ -354,10 +354,10 @@
                 import PackageDescription
 
                 let package = Package(
-                    name: "glab-ios",
+                    name: "demo-project",
                     platforms: [.iOS(.v26)],
-                    products: [.library(name: "GlabKit", targets: ["GlabKit"])],
-                    targets: [.target(name: "GlabKit")]
+                    products: [.library(name: "ExampleKit", targets: ["ExampleKit"])],
+                    targets: [.target(name: "ExampleKit")]
                 )
                 """,
             "Sources/App.swift":
@@ -365,7 +365,7 @@
                 import SwiftUI
 
                 @main
-                struct GlabFixtureApp: App {
+                struct GitMobileFixtureApp: App {
                     var body: some Scene {
                         WindowGroup {
                             Text("Hello, GitLab")
@@ -511,7 +511,7 @@
               <rect width="640" height="240" rx="22" fill="#f6f7f9"/>
               <circle cx="210" cy="120" r="54" fill="#e24329"/>
               <path d="M180 120 L210 70 L240 120 L210 170 Z" fill="#fc6d26"/>
-              <text x="286" y="140" font-family="Helvetica,Arial,sans-serif" font-size="72" font-weight="700" fill="#171321">glab</text>
+              <text x="286" y="140" font-family="Helvetica,Arial,sans-serif" font-size="72" font-weight="700" fill="#171321">gmlab</text>
             </svg>
             """
 

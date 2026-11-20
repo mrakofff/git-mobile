@@ -180,7 +180,7 @@ actor GitLabMarkdownMediaLoader:
                 .standardizedFileURL
                 == temporaryDirectory.standardizedFileURL,
             url.lastPathComponent.hasPrefix(
-                ".glab-media-"
+                ".gitmobile-media-"
             )
         else {
             return
@@ -215,7 +215,7 @@ actor GitLabMarkdownMediaLoader:
         preferredFileExtension: String?,
         kind: GitLabMarkdownMediaKind
     ) throws -> URL {
-        var filename = ".glab-media-"
+        var filename = ".gitmobile-media-"
             + UUID().uuidString
         let fileExtension = preferredFileExtension
             ?? kind.normalizedFileExtension(

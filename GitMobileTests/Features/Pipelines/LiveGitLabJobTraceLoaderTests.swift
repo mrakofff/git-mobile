@@ -216,7 +216,7 @@ private extension LiveGitLabJobTraceLoaderTests {
             .temporaryDirectory
             .appending(
                 path:
-                    "glab-live-trace-loader-tests-"
+                    "demo-live-trace-loader-tests-"
                     + UUID().uuidString,
                 directoryHint: .isDirectory
             )

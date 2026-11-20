@@ -43,7 +43,7 @@ struct GitLabProjectDetailModelTests {
         let model = GitLabProjectDetailModel(
             route: GitLabProjectRoute(
                 pathWithNamespace:
-                    "mobile/glab-ios",
+                    "mobile/demo-ios",
                 initialProject:
                     initialProject
             ),
@@ -64,7 +64,7 @@ struct GitLabProjectDetailModelTests {
         )
         #expect(
             await loader.paths
-                == ["mobile/glab-ios"]
+                == ["mobile/demo-ios"]
         )
     }
 

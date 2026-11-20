@@ -10,7 +10,7 @@ struct LiveGitLabSearchLoaderTests {
             URL(
                 string:
                     "https://gitlab.example.com/api/v4/search"
-                        + "?scope=projects&search=glab&page=2"
+                        + "?scope=projects&search=demo&page=2"
             )
         )
         let client = RecordingSearchClient(
@@ -22,17 +22,17 @@ struct LiveGitLabSearchLoaderTests {
 
         let projects = try await loader.loadPage(
             scope: .projects,
-            query: "glab",
+            query: "demo",
             after: nil
         )
         let issues = try await loader.loadPage(
             scope: .issues,
-            query: "glab",
+            query: "demo",
             after: nil
         )
         let mergeRequests = try await loader.loadPage(
             scope: .mergeRequests,
-            query: "glab",
+            query: "demo",
             after: nil
         )
         let next = try await loader.loadPage(
@@ -49,9 +49,9 @@ struct LiveGitLabSearchLoaderTests {
         #expect(
             await client.requests
                 == [
-                    "initial:projects:glab",
-                    "initial:issues:glab",
-                    "initial:merge_requests:glab",
+                    "initial:projects:demo",
+                    "initial:issues:demo",
+                    "initial:merge_requests:demo",
                     "next:\(nextPageURL.absoluteString)",
                 ]
         )
@@ -108,7 +108,7 @@ private extension LiveGitLabSearchLoaderTests {
                                 nameWithNamespace:
                                     "Mobile / Git Mobile",
                                 pathWithNamespace:
-                                    "mobile/glab-ios",
+                                    "mobile/demo-ios",
                                 description: nil,
                                 webURL: nil,
                                 avatarURL: nil,
@@ -174,11 +174,11 @@ private extension LiveGitLabSearchLoaderTests {
                     .project(
                         GitLabProjectSearchResult(
                             id: 43,
-                            name: "Glab macOS",
+                            name: "Git Mobile macOS",
                             nameWithNamespace:
-                                "Mobile / Glab macOS",
+                                "Mobile / Git Mobile macOS",
                             pathWithNamespace:
-                                "mobile/glab-macos",
+                                "mobile/demo-macos",
                             description: nil,
                             webURL: nil,
                             avatarURL: nil,

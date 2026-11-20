@@ -32,3 +32,13 @@
 - Bundle display names live in both Info.plist and pbxproj INFOPLIST_KEY; Info.plist wins, keep both in sync during rebranding.
 - Xcode projects with fileSystemSynchronizedGroups pick up new files automatically — no pbxproj edits needed for new sources or bundled resources.
 - When replacing stored properties with computed wrappers via one big Edit, check for leftover duplicates below the replaced block — redeclaration errors surface only at build.
+
+## GitLab copy в нейтральных местах
+
+- User-visible строки («GitLab could not find…», «Open in GitLab», «Your GitLab session…») часто попадают в файлы с `GitLab`-именованием, но принимают и сессии других провайдеров (github). Правило: строка НЕ упомянает «GitLab», если она показывается через общий error-pipe (GitLabAPIError/AppSession/GeneralAlerts). Провайдер-специфичные строки — только рядом с GitLab-only фичами (MR approval rules, pipelines).
+- Тесты матчатся на точные user-visible строки (GitLabMergeRequestApprovalManagementModelTests:545) — при смене copy сначала `grep -rn "<old copy>" GitMobileTests`.
+
+## Fastlane против $(...)-плейсхолдеров
+- Info.plist с `$(MARKETING_VERSION)`-плейсхолдером: `increment_version_number` требует абсолютный `xcodeproj:`-путь (относительный от `fastlane/` падает в agvtool-фолбэк и молча не бампает при success), а agvtool-действия перезаписывают плейсхолдеры литералами — после каждого bump восстанавливать.
+- Все пути в Fastfile резолвятся от `fastlane/`, не от корня репо — якорить через `File.expand_path("..", __dir__)`; `git add` с относительными путями молча ничего не добавляет из-под `fastlane/`.
+- Fastlane по умолчанию пишет вне репо: аналитика → `~/.fastlane/.did_show_opt_info` (`opt_out_usage` в шапке Fastfile), spaceship-куки ASC → `~/.fastlane/spaceship` (`SPACESHIP_COOKIE_PATH` на репо-каталог), `build_app` → `~/Library/Developer/Xcode/DerivedData` (`derived_data_path`). Внутри репо всегда `fastlane/report.xml`.

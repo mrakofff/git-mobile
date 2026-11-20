@@ -307,8 +307,10 @@ struct GitHubWireModelsTests {
         #expect(entries.count == 2)
         #expect(entries[0].isDirectory)
         #expect(!entries[0].isFile)
+        #expect(entries[0].mode == "")
         #expect(entries[0].htmlURL != nil)
         #expect(entries[1].isFile)
+        #expect(entries[1].mode == "")
         #expect(entries[1].htmlURL == nil)
     }
 

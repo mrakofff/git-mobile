@@ -23,6 +23,15 @@ your GitLab data, credentials, diagnostics, usage data, or identifiers. The app
 contains no advertising, analytics, telemetry, or tracking SDKs and does not
 track you across apps or websites.
 
+## Purchases
+
+If you subscribe to a paid tier, the purchase and its payment are handled
+entirely by Apple through the App Store. Git Mobile checks the subscription
+status on your device through Apple's StoreKit service and never receives or
+displays your identity, address, or payment details, and the project does not
+operate any server for entitlement checks. Subscription cancellations and
+refunds are managed through your Apple ID settings and Apple support.
+
 ## Services you choose to contact
 
 - Your selected GitLab instance receives API and OAuth requests needed to
@@ -31,8 +40,9 @@ track you across apps or websites.
 - Avatar images and links opened outside Git Mobile are requested from their
   displayed destination through iOS. Credentials are never added to those
   requests.
-- Apple provides the operating system, Keychain, networking, and App Store
-  services used by the app. Apple's own policies apply to those services.
+- Apple provides the operating system, Keychain, networking, App Store, and
+  StoreKit services used by the app. Apple's own policies apply to those
+  services.
 
 Git Mobile does not sell or share personal data with the project maintainer or
 advertising companies.

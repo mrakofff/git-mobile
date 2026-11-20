@@ -1,28 +1,28 @@
 import SwiftUI
 
-struct GitLabStatTile<Icon: View>: View {
+struct StatTile<Icon: View>: View {
     let title: String
-    var tint: Color = .glabAccent
+    var tint: Color = .accentColor
     let value: String
     @ViewBuilder let icon: () -> Icon
 
     var body: some View {
         VStack(spacing: 2) {
             icon()
-                .font(.glabSubheadline.weight(.semibold))
+                .font(.appSubheadline.weight(.semibold))
                 .foregroundStyle(tint)
                 .frame(height: 18)
                 .accessibilityHidden(true)
 
             Text(value)
-                .font(.glabTitle3.bold())
+                .font(.appTitle3.bold())
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .foregroundStyle(.primary)
 
             Text(title)
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
@@ -40,7 +40,7 @@ struct GitLabStatTile<Icon: View>: View {
     }
 }
 
-struct GitLabStatTileRow<Content: View>: View {
+struct StatTileRow<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize

@@ -139,7 +139,7 @@ nonisolated enum GitLabMergeRequestDiffSummaryEndpoint {
 
     private static let queryDocument =
         """
-        query GlabMergeRequestDiffSummary($id: MergeRequestID!) {
+        query MergeRequestDiffSummary($id: MergeRequestID!) {
           mergeRequest(id: $id) {
             diffStatsSummary {
               additions

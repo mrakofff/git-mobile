@@ -303,6 +303,69 @@ for 3 verticals' model types, but every protocol signature still
 speaks GitLab; full provider split requires the Phase B/C error +
 pagination neutralization, which is follow-up work (see Q1/Q2).
 
+## Spike implementation findings (steps 1–6 done)
+
+The spike was implemented and compiles; findings below extend the
+research above with what the construction itself surfaced.
+
+### Implementation map (all in GitMobile/Providers/GitHub/ unless noted)
+
+- **Client layer**: `GitHubRESTClient<Transport>` (generic over
+  `GitLabHTTPTransport` — `any` existential cannot conform in Swift 6),
+  Link-header pagination, `GitHubRESTRequest`, PAT `Bearer` auth.
+- **Wire models**: repo/branch/tag/tree/entry/commit(+files[].patch —
+  commit diff is "free" on GitHub, unlike GitLab's separate endpoint).
+- **Adapters** (`GitHubAdapters.swift`): `GitHubProjectLoaderAdapter`,
+  `GitHubCommitLoaderAdapter`, `GitHubRepositoryLoaderAdapter` — host
+  the three read-only pillars. Path resolution: API v3 has no
+  id-addressable repo endpoint, so an `OSAllocatedUnfairLock` resolver
+  remembers `repoID → full_name` from list payloads and derives
+  owner/path from `projectWebURL` for cold sessions (`enum
+  GitHubRepositoryPath`).
+- **Provider** (`GitHubProvider.swift`): generic `SessionProviders`
+  assembled from 3 real adapters + ~25 `GitHubUnavailable*` stubs
+  (each throws or reports "unavailable"); `GitLabMarkdownRenderer`/
+  `GitLabDiffRenderer` reused as provider-neutral transformers.
+- **Composition root**: `GitLabStoredSession.providerID`
+  (tolerant-decoded, default `"gitlab"` — old Keychain JSON keeps
+  restoring), provider picker in `PersonalAccessTokenSignInView`,
+  `SignedInShellView.makeProvider` branches on it.
+
+### New findings from implementation
+
+1. **Swift 6 strict-concurrency gotchas that cost real time**:
+   `any` existential can't satisfy a protocol constraint; generic
+   structs can't hold `static let`; unqualified static members of a
+   generic type don't infer the parameter (hence top-level `enum
+   GitHubRepositoryPath`); nested type declarations inside generic
+   functions are forbidden; `NSLock.lock()` is unavailable in async —
+   use `OSAllocatedUnfairLock.state.withLock` (import os).
+2. **Session storage shim**: GitHub sessions ride the
+   `GitLabStoredSession` container (`providerID: "github"`, PAT
+   credential, GitLab-host-shaped URL) via
+   `GitHubStoredSession.spikeGitLabStoredSession()` / `.spikeInit(from:)`.
+   `GitLabAccountSummary.credentialKind == .personalAccessToken` keeps
+   the account index honest; `apiAccess` answers `.readWrite` (PAT
+   default) although GitHub write paths are all stubbed — harmless
+   for read-only but a lie to display when real phases land.
+3. **Compiler crash (SILBuilder `createInitExistentialRef` assertion)
+   triggered by `catch let error as GitHubRESTClientError` around
+   typed-throws calls** ("'as' test is always true" warning then
+   assertion crash in debug builds). Fix: bare `catch { throw
+   .github(error) }` for pure client calls — Swift 6 infers the exact
+   error type from typed throws — and a `mapGitHubAPIError(any Error)`
+   helper where JSON decoding mixes into the do-block. Reproduced on
+   Xcode 27.2; worth a LESSONS_LEARNED entry.
+4. **Error surface**: GitHub failures land in
+   `GitLabAPIError.github(GitHubRESTClientError)` (added a nested
+   case at GitLabAPIError); the 13-case API error enum eats GitHub
+   statuses comfortably, as predicted in Seam finding 2.
+5. **Sign-in duality**: `PersonalAccessTokenSignInModel` now owns two
+   typed authenticators (GitLab + GitHub) instead of an erased
+   one — the generic-erasure seam is Phase C work. GitHub PAT setup
+   URL points to fine-grained/new token page; scope hint mentions
+   `repo` / Contents: read.
+
 ## Decisions log
 
 - 2026-11-16: spike reads only; Star/Clone taps avoided in simulator
@@ -311,3 +374,16 @@ pagination neutralization, which is follow-up work (see Q1/Q2).
   (`truncated` risk of recursive=1).
 - 2026-11-16: blame hidden for GitHub (no API); diff deferred to
   Phase B inc.3 scope; Actions out of scope.
+- 2026-11-16: GitHub sessions ride the GitLab session container with
+  `providerID: "github"` instead of a parallel keychain namespace —
+  smallest reversible change for the spike; real split is Phase C.
+- 2026-11-16: commit diff ships in the spike (files[].patch) even
+  though not in the original v1 scope — it fell out of the commit
+  adapter for free.
+- 2026-11-17: sign-in landing redesigned (user decision): provider
+  pills with logos (GitLab / GitHub) + a collapsed "Other ways to sign
+  in" disclosure for self-managed/PAT. GitHub carries no web sign-in
+  yet — its pill opens the PAT sheet with GitHub preselected
+  (`PersonalAccessTokenSignInScene(provider:)`); the in-sheet provider
+  segment is gone, the sheet is provider-scoped. Real GitHub OAuth is
+  filed as LSD-772 and the pill will switch to it when that lands.

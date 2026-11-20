@@ -43,7 +43,7 @@ struct TodoCatchUpView: View {
 
     var body: some View {
         ZStack {
-            Color.glabCanvas
+            Color.appCanvas
                 .ignoresSafeArea()
 
             content
@@ -87,7 +87,7 @@ struct TodoCatchUpView: View {
         case .idle, .loading:
             loadingState
         case let .failed(error):
-            GitLabRetryStateView(error: error) {
+            RetryStateView(error: error) {
                 Task {
                     await start()
                 }
@@ -105,9 +105,9 @@ struct TodoCatchUpView: View {
             ProgressView()
                 .controlSize(.large)
             Text("Preparing your Todos…")
-                .font(.glabHeadline)
+                .font(.appHeadline)
             Text("Loading the current queue in order.")
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
@@ -145,7 +145,7 @@ struct TodoCatchUpView: View {
     private var guidance: some View {
         VStack(spacing: 5) {
             Text("Swipe or use the buttons")
-                .font(.glabSubheadline.weight(.medium))
+                .font(.appSubheadline.weight(.medium))
                 .foregroundStyle(.secondary)
 
             if !model.canCompleteTodos {
@@ -153,7 +153,7 @@ struct TodoCatchUpView: View {
                     "Done requires API write access",
                     systemImage: "lock.fill"
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.orange)
             }
         }
@@ -171,7 +171,7 @@ struct TodoCatchUpView: View {
         } icon: {
             Image(systemName: "exclamationmark.circle.fill")
         }
-        .font(.glabFootnote.weight(.medium))
+        .font(.appFootnote.weight(.medium))
         .foregroundStyle(.red)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -353,13 +353,13 @@ struct TodoCatchUpView: View {
                 actionButtons
                     .padding(6)
                     .background(
-                        Color.glabRaisedSurface,
+                        Color.appRaisedSurface,
                         in: .capsule
                     )
                     .overlay {
                         Capsule()
                             .stroke(
-                                Color.glabSeparator,
+                                Color.appSeparator,
                                 lineWidth: 1
                             )
                     }
@@ -413,7 +413,7 @@ struct TodoCatchUpView: View {
                 .frame(minHeight: 48)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(Color.glabAccent)
+            .foregroundStyle(Color.accentColor)
             .disabled(
                 isThrowingCard
                     || !model.canMarkDone
@@ -421,7 +421,7 @@ struct TodoCatchUpView: View {
             .accessibilityHint(doneAccessibilityHint)
             .accessibilityIdentifier("catchUp.doneButton")
         }
-        .font(.glabBody.weight(.semibold))
+        .font(.appBody.weight(.semibold))
     }
 
     private var completedState: some View {
@@ -433,7 +433,7 @@ struct TodoCatchUpView: View {
                     .todoDone,
                     pointSize: 34
                 )
-                .foregroundStyle(Color.glabAccent)
+                .foregroundStyle(Color.accentColor)
             }
         } description: {
             Text(completedSummary)
@@ -713,8 +713,7 @@ private enum TodoCatchUpDecision:
         case .keep:
             .secondary
         case .done:
-            .glabAccent
-        }
+            .accentColor        }
     }
 }
 
@@ -742,7 +741,7 @@ private struct TodoCatchUpCard: View {
                     spacing: 12
                 ) {
                     Text(todo.title)
-                        .font(.glabTitle2.bold())
+                        .font(.appTitle2.bold())
                         .foregroundStyle(.primary)
                         .frame(
                             maxWidth: .infinity,
@@ -768,14 +767,14 @@ private struct TodoCatchUpCard: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
-            Color.glabRaisedSurface,
+            Color.appRaisedSurface,
             in: .rect(cornerRadius: 24)
         )
         .clipShape(.rect(cornerRadius: 24))
         .overlay {
             RoundedRectangle(cornerRadius: 24)
                 .stroke(
-                    Color.glabSeparator,
+                    Color.appSeparator,
                     lineWidth: 1
                 )
         }
@@ -812,7 +811,7 @@ private struct TodoCatchUpCard: View {
             .foregroundStyle(Color.primary)
         } else {
             Text(source)
-                .font(.glabBody)
+                .font(.appBody)
                 .foregroundStyle(.secondary)
                 .textSelection(.enabled)
         }
@@ -824,11 +823,11 @@ private struct TodoCatchUpCard: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(todo.targetType.title)
-                    .font(.glabSubheadline.weight(.semibold))
-                    .foregroundStyle(Color.glabAccent)
+                    .font(.appSubheadline.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
 
                 Text(todo.projectTitle)
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
                     .lineLimit(
                         dynamicTypeSize.isAccessibilitySize
@@ -840,11 +839,11 @@ private struct TodoCatchUpCard: View {
             Spacer(minLength: 8)
 
             Text(
-                GitLabRelativeTimeFormatter.string(
+                RelativeTimeFormatter.string(
                     from: todo.updatedAt
                 )
             )
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
             .monospacedDigit()
         }
@@ -867,11 +866,11 @@ private struct TodoCatchUpCard: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(todo.authorTitle)
-                    .font(.glabFootnote.weight(.medium))
+                    .font(.appFootnote.weight(.medium))
                     .lineLimit(1)
 
                 Text(todo.action.title)
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
@@ -883,7 +882,7 @@ private struct TodoCatchUpCard: View {
                     || todo.safeTargetURL != nil
             {
                 Image(systemName: "arrow.up.right")
-                    .font(.glabCaption.weight(.semibold))
+                    .font(.appCaption.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
         }
@@ -898,13 +897,13 @@ private struct TodoCatchUpCard: View {
                     systemName:
                         todo.targetType.systemImage
                 )
-                .font(.glabCallout.weight(.semibold))
+                .font(.appCallout.weight(.semibold))
             }
         }
-        .foregroundStyle(Color.glabAccent)
+        .foregroundStyle(Color.accentColor)
         .frame(width: 40, height: 40)
         .background(
-            Color.glabAccent.opacity(0.12),
+            Color.accentColor.opacity(0.12),
             in: .rect(cornerRadius: 11)
         )
         .accessibilityHidden(true)
@@ -917,7 +916,7 @@ private struct TodoCatchUpCard: View {
                 decision.title,
                 systemImage: decision.systemImage
             )
-            .font(.glabTitle3.bold())
+            .font(.appTitle3.bold())
             .foregroundStyle(decision.color)
             .padding(.horizontal, 18)
             .padding(.vertical, 11)

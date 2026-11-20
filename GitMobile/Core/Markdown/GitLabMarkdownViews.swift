@@ -284,7 +284,7 @@ struct GitLabMarkdownContentView: View {
                 Text(kind.formattingMessage)
                     .foregroundStyle(.secondary)
             }
-            .font(.glabCallout)
+            .font(.appCallout)
             .accessibilityElement(children: .combine)
         case let .loaded(document):
             if let failureMessage =
@@ -327,7 +327,7 @@ struct GitLabMarkdownContentView: View {
             }
 
             Text(request.source)
-                .font(.glabBody)
+                .font(.appBody)
                 .textSelection(.enabled)
                 .accessibilityLabel(
                     kind.unformattedAccessibilityLabel
@@ -350,15 +350,15 @@ private struct GitLabMarkdownFailureNotice: View {
                 systemImage:
                     "exclamationmark.triangle.fill"
             )
-            .font(.glabCallout.weight(.semibold))
+            .font(.appCallout.weight(.semibold))
             .foregroundStyle(.orange)
 
             Text(message)
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
 
             Button("Try Again", action: retry)
-                .font(.glabCallout.weight(.semibold))
+                .font(.appCallout.weight(.semibold))
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -414,7 +414,7 @@ private struct GitLabMarkdownBlockView: View {
                 .textSelection(.enabled)
         case let .paragraph(paragraph):
             Text(paragraph.attributedString)
-                .font(.glabBody)
+                .font(.appBody)
                 .textSelection(.enabled)
         case let .list(list):
             GitLabMarkdownListView(
@@ -459,17 +459,17 @@ private struct GitLabMarkdownBlockView: View {
     ) -> Font {
         switch level {
         case 1:
-            .glabTitle2.bold()
+            .appTitle2.bold()
         case 2:
-            .glabTitle3.bold()
+            .appTitle3.bold()
         case 3:
-            .glabHeadline
+            .appHeadline
         case 4:
-            .glabSubheadline.weight(.semibold)
+            .appSubheadline.weight(.semibold)
         case 5:
-            .glabCallout.weight(.semibold)
+            .appCallout.weight(.semibold)
         default:
-            .glabCaption.weight(.semibold)
+            .appCaption.weight(.semibold)
         }
     }
 }
@@ -545,11 +545,11 @@ private struct GitLabMarkdownListView: View {
                 systemName:
                     systemImage(for: taskState)
             )
-            .font(.glabBody.weight(.semibold))
+            .font(.appBody.weight(.semibold))
             .foregroundStyle(
                 taskState == .incomplete
                     ? Color.secondary
-                    : Color.glabAccent
+                    : Color.accentColor
             )
             .accessibilityLabel(
                 taskState.accessibilityTitle
@@ -560,7 +560,7 @@ private struct GitLabMarkdownListView: View {
                     ? "\(item.ordinal)."
                     : "•"
             )
-            .font(.glabBody.weight(.medium))
+            .font(.appBody.weight(.medium))
             .foregroundStyle(.secondary)
             .accessibilityHidden(true)
         }
@@ -635,13 +635,13 @@ private struct
                             )
                     )
                     .font(
-                        .glabBody.weight(.semibold)
+                        .appBody.weight(.semibold)
                     )
                     .foregroundStyle(
                         displayedState
                             == .incomplete
                             ? Color.secondary
-                            : Color.glabAccent
+                            : Color.accentColor
                     )
                 }
             }
@@ -740,7 +740,7 @@ private struct
                 }
 
                 Text(presentation.message)
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
                     .frame(
                         maxWidth: .infinity,
@@ -756,7 +756,7 @@ private struct
                         perform(action)
                     }
                     .font(
-                        .glabCaption.weight(
+                        .appCaption.weight(
                             .semibold
                         )
                     )
@@ -966,7 +966,7 @@ private struct GitLabMarkdownQuoteView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             RoundedRectangle(cornerRadius: 2)
-                .fill(Color.glabAccent.opacity(0.72))
+                .fill(Color.accentColor.opacity(0.72))
                 .frame(width: 4)
                 .accessibilityHidden(true)
 
@@ -1011,7 +1011,7 @@ private struct GitLabMarkdownCodeView: View {
                 !language.isEmpty
             {
                 Text(language.uppercased())
-                    .font(.glabCaption2.weight(.bold))
+                    .font(.appCaption2.weight(.bold))
                     .foregroundStyle(.secondary)
             }
 
@@ -1146,8 +1146,8 @@ private struct GitLabMarkdownTableView: View {
                 Text(cell.attributedString)
                     .font(
                         isHeader
-                            ? .glabCallout.weight(.semibold)
-                            : .glabCallout
+                            ? .appCallout.weight(.semibold)
+                            : .appCallout
                     )
                     .multilineTextAlignment(
                         textAlignment(at: index)
@@ -1488,7 +1488,7 @@ private struct GitLabMarkdownImageView: View {
 
                 if !image.altText.isEmpty {
                     Text(image.altText)
-                        .font(.glabCaption2)
+                        .font(.appCaption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -1512,7 +1512,7 @@ private struct GitLabMarkdownImageView: View {
             ProgressView()
 
             Text(image.accessibilityLabel)
-                .font(.glabCallout)
+                .font(.appCallout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
@@ -1546,7 +1546,7 @@ private struct GitLabMarkdownImageView: View {
                 .foregroundStyle(.secondary)
 
                 Text(image.accessibilityLabel)
-                    .font(.glabCaption2)
+                    .font(.appCaption2)
                     .lineLimit(1)
 
                 Spacer(minLength: 0)
@@ -1587,16 +1587,16 @@ private struct GitLabMarkdownImageView: View {
                     systemImage:
                         "photo.badge.exclamationmark"
                 )
-                .font(.glabCallout.weight(.semibold))
+                .font(.appCallout.weight(.semibold))
 
                 Text(message)
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
 
                 Button("Try Again") {
                     retry &+= 1
                 }
-                .font(.glabCallout.weight(.semibold))
+                .font(.appCallout.weight(.semibold))
             }
             .padding(12)
             .frame(
@@ -1970,7 +1970,7 @@ private struct GitLabMarkdownPlayableMediaView: View {
                     .foregroundStyle(.tint)
 
                 Text(media.accessibilityLabel)
-                    .font(.glabCallout.weight(.semibold))
+                    .font(.appCallout.weight(.semibold))
                     .lineLimit(
                         presentation == .compact ? 1 : 2
                     )
@@ -2086,7 +2086,7 @@ private struct GitLabMarkdownMediaPlayerView: View {
                 ProgressView()
                     .tint(.white)
                 Text("Loading media…")
-                    .font(.glabCallout)
+                    .font(.appCallout)
                     .foregroundStyle(.secondary)
             }
         case let .loaded(_, player):
@@ -2096,7 +2096,7 @@ private struct GitLabMarkdownMediaPlayerView: View {
                         .font(.system(size: 72))
                         .foregroundStyle(.tint)
                     Text(media.accessibilityLabel)
-                        .font(.glabHeadline)
+                        .font(.appHeadline)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 24)
                 }
@@ -2288,7 +2288,7 @@ private struct GitLabMarkdownUnsupportedView: View {
                 "View in GitLab for full rendering",
                 systemImage: "safari"
             )
-            .font(.glabCallout.weight(.semibold))
+            .font(.appCallout.weight(.semibold))
             .foregroundStyle(.orange)
 
             if !unsupported.source.isEmpty {

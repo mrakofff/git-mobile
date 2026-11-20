@@ -94,7 +94,7 @@ nonisolated enum GitLabUnifiedDiffParserError:
     var description: String {
         switch self {
         case let .malformedHunk(sourceLine):
-            "GitLab returned a malformed diff hunk at line \(sourceLine)."
+            "The host returned a malformed diff hunk at line \(sourceLine)."
         }
     }
 

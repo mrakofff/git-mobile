@@ -14,15 +14,15 @@ struct GitLabTimelineCommitRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(commit.title)
                     .font(
-                        .glabSubheadline.weight(.semibold)
+                        .appSubheadline.weight(.semibold)
                     )
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
                 Text(
-                    "\(commit.authorName) · \(GitLabRelativeTimeFormatter.string(from: commit.authoredDate)) · \(commit.shortID)"
+                    "\(commit.authorName) · \(RelativeTimeFormatter.string(from: commit.authoredDate)) · \(commit.shortID)"
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
 
@@ -46,12 +46,12 @@ struct GitLabTimelineCommitRow: View {
     private var timelineColumn: some View {
         VStack(spacing: 0) {
             Circle()
-                .fill(Color.glabAccent)
+                .fill(Color.accentColor)
                 .frame(width: 8, height: 8)
             if showConnector {
                 Rectangle()
                     .fill(
-                        Color.glabAccent.opacity(0.25)
+                        Color.accentColor.opacity(0.25)
                     )
                     .frame(width: 2)
                     .frame(maxHeight: .infinity)
@@ -121,7 +121,7 @@ struct GitLabFileHistoryView: View {
 
     var body: some View {
         content
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .refreshable {
@@ -141,14 +141,14 @@ struct GitLabFileHistoryView: View {
         switch model.state {
         case .idle, .loading:
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message: "Loading history"
                 )
                 .padding(20)
             }
         case let .failed(error):
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(error: error) {
+            ContentStateScrollView {
+                RetryStateView(error: error) {
                     Task {
                         await refresh()
                     }
@@ -160,12 +160,12 @@ struct GitLabFileHistoryView: View {
     }
 
     private var historyList: some View {
-        GlabList {
+        PlainList {
             if
                 case let .loaded(groups) = model.state,
                 groups.isEmpty
             {
-                GitLabEmptyStateView(
+                EmptyStateView(
                     title: "No commits",
                     message: "Nothing has touched this yet.",
                     systemImage: "clock.arrow.circlepath"
@@ -181,7 +181,7 @@ struct GitLabFileHistoryView: View {
                 Text(
                     "History stops at the last rename of this file."
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
                 .listRowBackground(Color.clear)
@@ -235,7 +235,7 @@ struct GitLabFileHistoryView: View {
                         CommitHistoryGrouper
                             .dayTitle(group.day)
                     )
-                    .font(.glabFootnote.weight(.semibold))
+                    .font(.appFootnote.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .textCase(nil)
                 }
@@ -249,7 +249,7 @@ struct GitLabFileHistoryView: View {
             HStack {
                 Spacer()
                 ProgressView("Loading more…")
-                    .font(.glabFootnote)
+                    .font(.appFootnote)
                 Spacer()
             }
             .listRowBackground(Color.clear)
@@ -261,7 +261,7 @@ struct GitLabFileHistoryView: View {
                 }
             } label: {
                 Text("Retry loading more")
-                    .font(.glabFootnote)
+                    .font(.appFootnote)
             }
             .listRowBackground(Color.clear)
         }
@@ -513,7 +513,7 @@ struct GitLabCommitLogView: View {
 
     var body: some View {
         content
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
             .navigationTitle("Commit history")
             .navigationBarTitleDisplayMode(.inline)
             .refreshable {
@@ -534,14 +534,14 @@ struct GitLabCommitLogView: View {
         switch model.state {
         case .idle, .loading:
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message: "Loading commits"
                 )
                 .padding(20)
             }
         case let .failed(error):
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(error: error) {
+            ContentStateScrollView {
+                RetryStateView(error: error) {
                     Task {
                         await model.retry()
                         await handleAuthenticationFailure()
@@ -554,7 +554,7 @@ struct GitLabCommitLogView: View {
     }
 
     private var commitLogList: some View {
-        GlabList {
+        PlainList {
             Section {
                 HStack(spacing: 8) {
                     GitLabProjectBranchChip(
@@ -584,7 +584,7 @@ struct GitLabCommitLogView: View {
                         )
                     )
                     .labelsHidden()
-                    .font(.glabCaption)
+                    .font(.appCaption)
                 }
             }
             .listRowBackground(Color.clear)
@@ -594,7 +594,7 @@ struct GitLabCommitLogView: View {
                     model.state,
                 commits.isEmpty
             {
-                GitLabEmptyStateView(
+                EmptyStateView(
                     title: "No commits",
                     message:
                         "Nothing has been committed yet.",
@@ -636,7 +636,7 @@ struct GitLabCommitLogView: View {
                 HStack {
                     Spacer()
                     ProgressView("Loading more…")
-                        .font(.glabFootnote)
+                        .font(.appFootnote)
                     Spacer()
                 }
                 .listRowBackground(Color.clear)
@@ -647,7 +647,7 @@ struct GitLabCommitLogView: View {
                     }
                 } label: {
                     Text("Retry loading more")
-                        .font(.glabFootnote)
+                        .font(.appFootnote)
                 }
                 .listRowBackground(Color.clear)
             }
@@ -730,7 +730,7 @@ struct GitLabBlameSheetView: View {
     var body: some View {
         NavigationStack {
             content
-                .background(Color.glabCanvas)
+                .background(Color.appCanvas)
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationTitle("Blame")
                 .toolbar {
@@ -755,14 +755,14 @@ struct GitLabBlameSheetView: View {
         switch model.state {
         case .idle, .loading:
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message: "Loading blame"
                 )
                 .padding(20)
             }
         case let .failed(error):
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(error: error) {
+            ContentStateScrollView {
+                RetryStateView(error: error) {
                     Task {
                         await model.retry()
                         await handleAuthenticationFailure()
@@ -775,12 +775,12 @@ struct GitLabBlameSheetView: View {
     }
 
     private var blameList: some View {
-        GlabList {
+        PlainList {
             if
                 case let .loaded(ranges) = model.state,
                 ranges.isEmpty
             {
-                GitLabEmptyStateView(
+                EmptyStateView(
                     title: "No blame data",
                     message: "This file has no blame info.",
                     systemImage: "text.justify"
@@ -870,11 +870,11 @@ struct GitLabBlameSheetView: View {
     ) -> some View {
         HStack(spacing: 8) {
             Text(range.commit.authorMark)
-                .font(.glabCaption2.weight(.bold))
-                .foregroundStyle(Color.glabAccent)
+                .font(.appCaption2.weight(.bold))
+                .foregroundStyle(Color.accentColor)
                 .frame(width: 22, height: 22)
                 .background(
-                    Color.glabAccent.opacity(0.13),
+                    Color.accentColor.opacity(0.13),
                     in: .circle
                 )
                 .accessibilityHidden(true)
@@ -882,13 +882,13 @@ struct GitLabBlameSheetView: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
                     Text(range.commit.authorName)
-                        .font(.glabCaption.weight(.semibold))
+                        .font(.appCaption.weight(.semibold))
                         .lineLimit(1)
                     Text(range.commit.shortID)
                         .font(.caption2.monospaced())
                         .foregroundStyle(.secondary)
                     Text(
-                        GitLabRelativeTimeFormatter
+                        RelativeTimeFormatter
                             .string(
                                 from: range.commit
                                     .authoredDate
@@ -899,7 +899,7 @@ struct GitLabBlameSheetView: View {
                 }
 
                 Text(range.commit.title)
-                    .font(.glabCaption2)
+                    .font(.appCaption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }

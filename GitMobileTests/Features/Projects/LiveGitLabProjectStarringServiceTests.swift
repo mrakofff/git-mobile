@@ -106,7 +106,7 @@ struct LiveGitLabProjectStarringServiceTests {
         #expect(
             await client.invalidatedReads
                 == [
-                    "projects/mobile/glab-ios",
+                    "projects/mobile/demo-ios",
                     "projects?membership",
                     "projects?starred",
                 ]
@@ -184,7 +184,7 @@ struct LiveGitLabProjectStarringServiceTests {
                         + (isStarred
                             ? "star"
                             : "unstar"),
-                    "projects/mobile/glab-ios",
+                    "projects/mobile/demo-ios",
                 ]
         )
         #expect(

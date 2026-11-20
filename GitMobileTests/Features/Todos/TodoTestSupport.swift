@@ -16,8 +16,8 @@ nonisolated func makeTestTodo(
             id: 2,
             name: "Git Mobile",
             nameWithNamespace: "Mobile / Git Mobile",
-            path: "glab-ios",
-            pathWithNamespace: "mobile/glab-ios"
+            path: "demo-ios",
+            pathWithNamespace: "mobile/demo-ios"
         ),
         author: makeTestAPIUser(
             id: 8,
@@ -37,7 +37,7 @@ nonisolated func makeTestTodo(
         ),
         targetURL: URL(
             string:
-                "https://gitlab.example.com/mobile/glab-ios/"
+                "https://gitlab.example.com/mobile/demo-ios/"
                 + "-/merge_requests/7"
         ),
         body: body,

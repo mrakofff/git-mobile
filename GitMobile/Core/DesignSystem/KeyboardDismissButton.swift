@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct GitLabKeyboardDismissButton: View {
+struct KeyboardDismissButton: View {
     let action: () -> Void
 
     var body: some View {

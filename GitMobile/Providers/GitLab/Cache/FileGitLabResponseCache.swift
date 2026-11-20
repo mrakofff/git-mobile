@@ -20,7 +20,7 @@ actor FileGitLabResponseCache:
 
     private static let formatVersion = 1
     private static let directoryName =
-        "GlabGitLabResponseCache"
+        "GitMobileGitLabResponseCache"
     private static let defaultCapacityBytes =
         25 * 1_024 * 1_024
 

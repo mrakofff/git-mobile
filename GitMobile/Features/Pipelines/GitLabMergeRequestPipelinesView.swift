@@ -51,7 +51,7 @@ struct GitLabMergeRequestPipelinesView: View {
     }
 
     var body: some View {
-        GlabList {
+        PlainList {
             pipelineRows
         }
         .listStyle(.plain)
@@ -174,7 +174,7 @@ struct GitLabMergeRequestPipelinesView: View {
             let error =
                 model.pipelines.loadError
         {
-            GitLabInlineRetryRow(
+            InlineRetryRow(
                 title:
                     "Couldn’t refresh pipelines",
                 error: error,
@@ -198,7 +198,7 @@ struct GitLabMergeRequestPipelinesView: View {
             let error =
                 model.pipelines.loadError
         {
-            GitLabInlineRetryRow(
+            InlineRetryRow(
                 title:
                     "Couldn’t load pipelines",
                 error: error,
@@ -214,7 +214,7 @@ struct GitLabMergeRequestPipelinesView: View {
             model.pipelines.items.isEmpty,
             model.pipelines.hasLoaded
         {
-            GitLabEmptyStateView(
+            EmptyStateView(
                 title: "No pipelines",
                 message:
                     "This merge request has no pipelines.",
@@ -280,7 +280,7 @@ struct GitLabMergeRequestPipelinesView: View {
             let error =
                 model.pipelines.loadError
         {
-            GitLabInlineRetryRow(
+            InlineRetryRow(
                 title:
                     "Couldn’t load more pipelines",
                 error: error,
@@ -357,7 +357,7 @@ struct GitLabMergeRequestPipelinesView: View {
         HStack {
             Spacer()
             ProgressView(title)
-                .font(.glabFootnote)
+                .font(.appFootnote)
             Spacer()
         }
         .listRowBackground(Color.clear)

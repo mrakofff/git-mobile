@@ -6,6 +6,7 @@ struct PersonalAccessTokenSignInScene: View {
 
     init(
         appSession: AppSession,
+        provider: PatSignInProvider = .gitlab,
         showsCancelButton: Bool = false
     ) {
         let authenticator = GitLabPersonalAccessTokenAuthenticator(
@@ -15,7 +16,8 @@ struct PersonalAccessTokenSignInScene: View {
         _model = State(
             initialValue: PersonalAccessTokenSignInModel(
                 authenticator: authenticator,
-                appSession: appSession
+                appSession: appSession,
+                provider: provider
             )
         )
     }
@@ -38,16 +40,17 @@ struct PersonalAccessTokenSignInView: View {
     let showsCancelButton: Bool
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var focusedField: Field?
     @State private var signInTask: Task<Void, Never>?
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 18) {
                     introduction
-                    instanceCard
+                    if model.provider == .gitlab {
+                        instanceCard
+                    }
                     tokenCard
 
                     if let failure = model.failure {
@@ -60,7 +63,7 @@ struct PersonalAccessTokenSignInView: View {
                 .padding(.top, 12)
                 .padding(.bottom, 32)
             }
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Sign in with a token")
             .navigationBarTitleDisplayMode(.inline)
@@ -82,96 +85,94 @@ struct PersonalAccessTokenSignInView: View {
     }
 
     private var introduction: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: "chevron.left.forwardslash.chevron.right")
-                .font(.system(size: 34, weight: .semibold))
-                .foregroundStyle(Color.glabBrandWarm)
+        HStack(alignment: .top, spacing: 14) {
+            providerLogo
                 .accessibilityHidden(true)
 
-            Text("Connect your GitLab account")
-                .font(.glabTitle2.bold())
+            VStack(alignment: .leading, spacing: 6) {
+                Text(
+                    model.provider == .github
+                        ? "Connect your GitHub account"
+                        : "Connect your GitLab account"
+                )
+                .font(.appTitle3.bold())
 
-            Text(
-                "Use a personal access token when web sign-in is unavailable "
-                    + "or your GitLab administrator has not registered \(GitLabAppBranding.appName)."
-            )
-            .font(.glabBody)
-            .foregroundStyle(.secondary)
-            .fixedSize(
-                horizontal: false,
-                vertical: true
-            )
+                Text(introductionCopy)
+                    .font(.appSubheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(
+                        horizontal: false,
+                        vertical: true
+                    )
+            }
+        }
+    }
+
+    private var providerLogo: some View {
+        Group {
+            if model.provider == .github {
+                Image("GitHubMark")
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                Image("GitLabLogo")
+                    .resizable()
+                    .scaledToFit()
+            }
+        }
+        .frame(width: 40, height: 40)
+        .clipShape(.rect(cornerRadius: 10))
+    }
+
+    private var introductionCopy: String {
+        // SPIKE: the GitHub option exercises the read-only spike
+        // horizon (repos, files, commits); every other capability
+        // surfaces "unavailable" stubs for now.
+        if model.provider == .github {
+            "Read-only preview: browse repositories, files, and commits."
+        } else {
+            "Use a personal access token when web sign-in is unavailable "
+                + "or your GitLab administrator has not registered \(GitLabAppBranding.appName)."
         }
     }
 
     private var instanceCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label("GitLab instance", systemImage: "server.rack")
-                .font(.glabHeadline)
+                .font(.appHeadline)
 
-            Group {
-                if dynamicTypeSize.isAccessibilitySize {
-                    instancePicker
-                        .pickerStyle(.menu)
-                        .frame(minHeight: 44)
-                } else {
-                    instancePicker
-                        .pickerStyle(.segmented)
-                }
+            TextField(
+                model.isGitLabDotCom ? "gitlab.com" : model.hostDisplayURL,
+                text: $model.customInstanceURL,
+                prompt: Text("gitlab.com")
+            )
+            .focused($focusedField, equals: .instanceURL)
+            .keyboardType(.URL)
+            .textContentType(.URL)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(.next)
+            .onSubmit {
+                focusedField = .token
             }
+            .accessibilityLabel("GitLab instance URL")
+            .accessibilityIdentifier("signIn.instanceURL")
 
-            if model.usesCustomInstance {
-                Divider()
-
-                TextField(
-                    "gitlab.example.com",
-                    text: $model.customInstanceURL
+            Text("Blank signs in to gitlab.com; a host selects a self-managed instance. HTTPS with a system-trusted certificate is required.")
+                .font(.appFootnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(
+                    horizontal: false,
+                    vertical: true
                 )
-                .focused($focusedField, equals: .instanceURL)
-                .keyboardType(.URL)
-                .textContentType(.URL)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.next)
-                .onSubmit {
-                    focusedField = .token
-                }
-                .accessibilityLabel("Self-managed GitLab URL")
-                .accessibilityIdentifier("signIn.instanceURL")
-
-                Text("HTTPS with a system-trusted certificate is required.")
-                    .font(.glabFootnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(
-                        horizontal: false,
-                        vertical: true
-                    )
-            } else {
-                Text("gitlab.com")
-                    .font(.glabSubheadline)
-                    .foregroundStyle(.secondary)
-            }
         }
         .signInCard()
-    }
-
-    private var instancePicker: some View {
-        Picker(
-            "Instance",
-            selection: $model.usesCustomInstance
-        ) {
-            Text("GitLab.com").tag(false)
-            Text("Self-managed").tag(true)
-        }
-        .accessibilityIdentifier(
-            "signIn.instancePicker"
-        )
     }
 
     private var tokenCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label("Access token / API key", systemImage: "key.fill")
-                .font(.glabHeadline)
+                .font(.appHeadline)
 
             SecureField("Personal access token", text: $model.token)
                 .focused($focusedField, equals: .token)
@@ -187,19 +188,30 @@ struct PersonalAccessTokenSignInView: View {
 
             Divider()
 
-            VStack(alignment: .leading, spacing: 10) {
-                scopeRow(
-                    scope: "api",
-                    detail: "Full access, including completing Todos",
-                    symbol: "checkmark.shield.fill",
-                    color: .green
-                )
-                scopeRow(
-                    scope: "read_api",
-                    detail: "Browse-only; changes are disabled",
-                    symbol: "eye.fill",
-                    color: .secondary
-                )
+            if model.provider == .github {
+                VStack(alignment: .leading, spacing: 10) {
+                    scopeRow(
+                        scope: "repo (classic) or Contents: read (fine-grained)",
+                        detail: "Read-only repository access for the spike",
+                        symbol: "eye.fill",
+                        color: .secondary
+                    )
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    scopeRow(
+                        scope: "api",
+                        detail: "Full access, including completing Todos",
+                        symbol: "checkmark.shield.fill",
+                        color: .green
+                    )
+                    scopeRow(
+                        scope: "read_api",
+                        detail: "Browse-only; changes are disabled",
+                        symbol: "eye.fill",
+                        color: .secondary
+                    )
+                }
             }
 
             if let setupURL = model.personalAccessTokenSetupURL {
@@ -208,12 +220,12 @@ struct PersonalAccessTokenSignInView: View {
                         "Create a personal access token",
                         systemImage: "arrow.up.right"
                     )
-                    .font(.glabCallout.weight(.semibold))
+                    .font(.appCallout.weight(.semibold))
                 }
                 .accessibilityIdentifier("signIn.createToken")
-            } else if model.usesCustomInstance {
+            } else if !model.isGitLabDotCom {
                 Text("Enter a valid HTTPS instance to create a token there.")
-                    .font(.glabFootnote)
+                    .font(.appFootnote)
                     .foregroundStyle(.secondary)
             }
         }
@@ -236,7 +248,7 @@ struct PersonalAccessTokenSignInView: View {
                 Text(scope)
                     .font(.callout.monospaced().weight(.semibold))
                 Text(detail)
-                    .font(.glabFootnote)
+                    .font(.appFootnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(
                         horizontal: false,
@@ -251,7 +263,7 @@ struct PersonalAccessTokenSignInView: View {
     ) -> some View {
         Label {
             Text(failure.description)
-                .font(.glabCallout)
+                .font(.appCallout)
                 .fixedSize(
                     horizontal: false,
                     vertical: true
@@ -274,23 +286,25 @@ struct PersonalAccessTokenSignInView: View {
             startSignIn()
         } label: {
             ZStack {
-                Text("Connect GitLab")
+                Text(model.provider == .github ? "Connect GitHub" : "Connect GitLab")
                     .opacity(model.isSubmitting ? 0 : 1)
 
                 if model.isSubmitting {
                     ProgressView()
                 }
             }
-            .font(.glabHeadline)
+            .font(.appHeadline)
             .frame(maxWidth: .infinity)
             .frame(minHeight: 30)
         }
         .buttonStyle(.glassProminent)
         .controlSize(.large)
-        .tint(Color.glabAccent)
+        .tint(Color.accentColor)
         .disabled(!model.canSubmit)
         .accessibilityLabel(
-            model.isSubmitting ? "Connecting to GitLab" : "Connect GitLab"
+            model.isSubmitting
+                ? "Connecting"
+                : (model.provider == .github ? "Connect GitHub" : "Connect GitLab")
         )
         .accessibilityIdentifier("signIn.submit")
     }
@@ -318,12 +332,13 @@ struct PersonalAccessTokenSignInView: View {
     }
 }
 
-private extension View {
+extension View {
+    /// Shared card style for the sign-in sheets (PAT, Device Flow).
     func signInCard() -> some View {
         padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                Color.glabRaisedSurface,
+                Color.appRaisedSurface,
                 in: .rect(cornerRadius: 20)
             )
     }

@@ -44,7 +44,7 @@ struct GitLabLicensesView: View {
     ]
 
     var body: some View {
-        GlabList {
+        PlainList {
             Section {
                 ForEach(entries) { entry in
                     if let resourceName = entry.resourceName,
@@ -76,10 +76,10 @@ struct GitLabLicensesView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(entry.id)
-                .font(.glabBody)
+                .font(.appBody)
 
             Text(entry.summary)
-                .font(.glabFootnote)
+                .font(.appFootnote)
                 .foregroundStyle(.secondary)
         }
     }
@@ -90,12 +90,12 @@ struct GitLabLicensesView: View {
     ) -> some View {
         ScrollView {
             Text(text)
-                .font(.glabFootnote.monospaced())
+                .font(.appFootnote.monospaced())
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
                 .padding(16)
         }
-        .background(Color.glabCanvas)
+        .background(Color.appCanvas)
         .navigationTitle(entry.id)
         .navigationBarTitleDisplayMode(.inline)
     }

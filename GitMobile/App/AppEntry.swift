@@ -3,7 +3,7 @@ import SwiftUI
 import UserNotifications
 
 @main
-struct GlabApp: App {
+struct GitMobileApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var appSession = AppSession(
         credentialStore: KeychainGitLabCredentialStore(),
@@ -16,7 +16,7 @@ struct GlabApp: App {
                     URL.cachesDirectory
                     .appending(
                         path:
-                            "GlabGitLabAvatarCache",
+                            "GitMobileGitLabAvatarCache",
                         directoryHint:
                             .isDirectory
                     )
@@ -36,7 +36,11 @@ struct GlabApp: App {
         GitLabTodoNotificationManager()
     @State private var todoNotificationRouteModel:
         GitLabTodoNotificationRouteModel
-    @State private var appearanceStore = GlabAppearanceStore()
+    @State private var appearanceStore = AppAppearanceStore()
+    @State private var accountAccentStore = AccountAccentThemeStore()
+    @State private var entitlementProvider = LocalEntitlementProvider(
+        productID: LocalEntitlementProvider.configuredProductID()
+    )
     private let todoNotificationDelegate:
         GitLabTodoNotificationDelegate
 
@@ -60,8 +64,14 @@ struct GlabApp: App {
     var body: some Scene {
         WindowGroup {
             rootContent
-                .glabAppTheme()
+                .appTheme()
                 .environment(appearanceStore)
+                .environment(accountAccentStore)
+                .environment(
+                    \.entitlementProvider,
+                    entitlementProvider
+                )
+                .tint(accountAccentStore.theme.accentColor)
                 .preferredColorScheme(
                     appearanceStore.appearance.colorScheme
                 )
@@ -74,6 +84,9 @@ struct GlabApp: App {
                 )
                 .task {
                     await appSession.restore()
+                    if let accountID = appSession.activeAccountID {
+                        accountAccentStore.load(for: accountID)
+                    }
                     await todoNotificationManager
                         .refreshAuthorization()
                     await todoNotificationManager
@@ -89,6 +102,26 @@ struct GlabApp: App {
                     }
                     todoNotificationManager
                         .scheduleRefresh()
+                }
+                .onChange(of: scenePhase) {
+                    _, phase in
+                    guard phase == .active else {
+                        return
+                    }
+                    Task {
+                        await entitlementProvider.refresh()
+                    }
+                }
+                .onChange(
+                    of:
+                        appSession
+                            .activeAccountID
+                ) { _, accountID in
+                    if let accountID {
+                        accountAccentStore.load(
+                            for: accountID
+                        )
+                    }
                 }
                 .onChange(
                     of:

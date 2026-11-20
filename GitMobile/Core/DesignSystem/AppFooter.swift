@@ -1,51 +1,43 @@
 import SwiftUI
 
 struct AppFooter: View {
+    @State private var showsRepositoryPage = false
+
     var body: some View {
-        VStack(spacing: 6) {
-            Text("v\(appVersion)")
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Text("Made with ❤️ by \(GitLabAppBranding.repositoryOwner) · v\(appVersion)")
+                    .font(.appCaption)
+                    .foregroundStyle(.secondary)
 
-            Text("Made with ❤️ by")
-                .font(.glabCaption)
+                Button {
+                    showsRepositoryPage = true
+                } label: {
+                    Image("GitHubMark")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 16, height: 16)
+                }
+                .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-
-            Link(destination: repositoryURL) {
-                Text(repositoryOwner)
-                    .font(.glabCaption.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .underline()
+                .accessibilityLabel("View \(GitLabAppBranding.appName) on GitHub")
+                .accessibilityIdentifier("app.githubLink")
             }
-            .accessibilityLabel("View \(appName) on GitHub")
-            .accessibilityIdentifier("app.githubLink")
 
-            Text(
-                "Unofficial client. Not affiliated with GitLab Inc."
-            )
-            .font(.glabCaption2)
-            .foregroundStyle(.tertiary)
-            .multilineTextAlignment(.center)
+            Text(ProviderDisclaimer.globalNotice())
+                .font(.appCaption2)
+                .foregroundStyle(.tertiary)
+                .multilineTextAlignment(.center)
         }
-    }
-
-    /// Shown in the footer; kept in one place so rebranding touches a
-    /// single constant.
-    private var repositoryOwner: String {
-        GitLabAppBranding.repositoryOwner
-    }
-
-    private var appName: String {
-        GitLabAppBranding.appName
+        .frame(maxWidth: .infinity)
+        .sheet(isPresented: $showsRepositoryPage) {
+            GitLabInAppSafariScene(url: GitLabAppBranding.repositoryURL)
+        }
     }
 
     private var appVersion: String {
         Bundle.main.object(
             forInfoDictionaryKey: "CFBundleShortVersionString"
         ) as? String ?? "1.0"
-    }
-
-    private var repositoryURL: URL {
-        GitLabAppBranding.repositoryURL
     }
 }

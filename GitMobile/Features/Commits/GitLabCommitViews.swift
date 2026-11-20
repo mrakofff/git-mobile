@@ -38,7 +38,7 @@ struct GitLabProjectCommitsView: View {
             content
         }
         .background(
-            Color.glabCanvas
+            Color.appCanvas
         )
         .navigationTitle("Commits")
         .navigationBarTitleDisplayMode(.inline)
@@ -71,13 +71,13 @@ struct GitLabProjectCommitsView: View {
             Spacer(minLength: 12)
 
             Text("Default branch")
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 44)
         .background(
-            Color.glabSurface
+            Color.appSurface
         )
         .accessibilityElement(
             children: .combine
@@ -91,7 +91,7 @@ struct GitLabProjectCommitsView: View {
     private var content: some View {
         if model.isLoadingInitial {
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message: "Loading commits"
                 )
                 .padding(20)
@@ -100,8 +100,8 @@ struct GitLabProjectCommitsView: View {
             model.commits.isEmpty,
             let error = model.loadError
         {
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(
+            ContentStateScrollView {
+                RetryStateView(
                     error: error
                 ) {
                     Task {
@@ -113,8 +113,8 @@ struct GitLabProjectCommitsView: View {
             model.commits.isEmpty,
             model.hasLoaded
         {
-            GitLabContentStateScrollView {
-                GitLabEmptyStateView(
+            ContentStateScrollView {
+                EmptyStateView(
                     title: "No commits",
                     message:
                         "The default branch does not have any commits yet.",
@@ -128,12 +128,12 @@ struct GitLabProjectCommitsView: View {
     }
 
     private var commitList: some View {
-        GlabList {
+        PlainList {
             if
                 model.didFailRefresh,
                 let error = model.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         "Couldn’t refresh commits",
                     error: error,
@@ -186,7 +186,7 @@ struct GitLabProjectCommitsView: View {
                 HStack {
                     Spacer()
                     ProgressView("Loading more…")
-                        .font(.glabFootnote)
+                        .font(.appFootnote)
                     Spacer()
                 }
                 .listRowBackground(Color.clear)
@@ -194,7 +194,7 @@ struct GitLabProjectCommitsView: View {
                 model.didFailNextPage,
                 let error = model.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         "Couldn’t load more commits",
                     error: error,
@@ -274,17 +274,17 @@ private struct GitLabCommitRow: View {
             HStack(spacing: 7) {
                 Text(commit.authorMark)
                     .font(
-                        .glabCaption2.weight(
+                        .appCaption2.weight(
                             .bold
                         )
                     )
-                    .foregroundStyle(Color.glabAccent)
+                    .foregroundStyle(Color.accentColor)
                     .frame(
                         width: 24,
                         height: 24
                     )
                     .background(
-                        Color.glabAccent
+                        Color.accentColor
                             .opacity(0.13),
                         in: .circle
                     )
@@ -292,7 +292,7 @@ private struct GitLabCommitRow: View {
 
                 Text(commit.authorName)
                     .font(
-                        .glabSubheadline
+                        .appSubheadline
                             .weight(.semibold)
                     )
                     .lineLimit(
@@ -303,7 +303,7 @@ private struct GitLabCommitRow: View {
                     )
 
                 Text("authored")
-                    .font(.glabSubheadline)
+                    .font(.appSubheadline)
                     .foregroundStyle(
                         .secondary
                     )
@@ -336,7 +336,7 @@ private struct GitLabCommitRow: View {
 
     private var title: some View {
         Text(commit.title)
-            .font(.glabBody.weight(.semibold))
+            .font(.appBody.weight(.semibold))
             .foregroundStyle(.primary)
             .lineLimit(
                 dynamicTypeSize
@@ -348,7 +348,7 @@ private struct GitLabCommitRow: View {
 
     private var relativeTime: some View {
         Text(
-            GitLabRelativeTimeFormatter
+            RelativeTimeFormatter
                 .string(
                     from:
                         commit.authoredDate
@@ -429,7 +429,7 @@ struct GitLabCommitDetailView: View {
             }
         }
         .background(
-            Color.glabCanvas
+            Color.appCanvas
         )
         .navigationTitle("Commit")
         .navigationBarTitleDisplayMode(.inline)
@@ -482,15 +482,15 @@ struct GitLabCommitDetailView: View {
             HStack(spacing: 9) {
                 Text(commit.authorMark)
                     .font(
-                        .glabCaption.weight(.bold)
+                        .appCaption.weight(.bold)
                     )
-                    .foregroundStyle(Color.glabAccent)
+                    .foregroundStyle(Color.accentColor)
                     .frame(
                         width: 28,
                         height: 28
                     )
                     .background(
-                        Color.glabAccent
+                        Color.accentColor
                             .opacity(0.13),
                         in: .circle
                     )
@@ -498,12 +498,12 @@ struct GitLabCommitDetailView: View {
 
                 Text(commit.authorName)
                     .font(
-                        .glabSubheadline
+                        .appSubheadline
                             .weight(.semibold)
                     )
 
                 Text("authored")
-                    .font(.glabSubheadline)
+                    .font(.appSubheadline)
                     .foregroundStyle(
                         .secondary
                     )
@@ -511,7 +511,7 @@ struct GitLabCommitDetailView: View {
                 Spacer(minLength: 8)
 
                 Text(
-                    GitLabRelativeTimeFormatter
+                    RelativeTimeFormatter
                         .string(
                             from:
                                 commit.authoredDate
@@ -526,7 +526,7 @@ struct GitLabCommitDetailView: View {
 
             Text(commit.title)
                 .font(
-                    .glabHeadline.weight(
+                    .appHeadline.weight(
                         .semibold
                     )
                 )
@@ -538,7 +538,7 @@ struct GitLabCommitDetailView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .background(
-            Color.glabSurface
+            Color.appSurface
         )
     }
 
@@ -547,15 +547,15 @@ struct GitLabCommitDetailView: View {
         switch model.state {
         case .idle, .loading:
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message:
                         "Loading commit changes"
                 )
                 .padding(20)
             }
         case let .failed(error):
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(
+            ContentStateScrollView {
+                RetryStateView(
                     error: error
                 ) {
                     Task {
@@ -565,8 +565,8 @@ struct GitLabCommitDetailView: View {
             }
         case let .loaded(files):
             if files.isEmpty {
-                GitLabContentStateScrollView {
-                    GitLabEmptyStateView(
+                ContentStateScrollView {
+                    EmptyStateView(
                         title: "No file changes",
                         message:
                             "GitLab did not return any changed files for this commit.",
@@ -598,7 +598,7 @@ struct GitLabCommitDetailView: View {
                         systemImage:
                             "doc.on.doc"
                     )
-                    .font(.glabSubheadline.weight(.medium))
+                    .font(.appSubheadline.weight(.medium))
 
                     Spacer(minLength: 10)
 
@@ -640,7 +640,7 @@ struct GitLabCommitDetailView: View {
                     model.refreshError
             {
                 Section {
-                    GitLabInlineRetryRow(
+                    InlineRetryRow(
                         title:
                             "Couldn’t refresh changes",
                         error: error,
@@ -664,7 +664,7 @@ struct GitLabCommitDetailView: View {
     }
 
     private var detailsContent: some View {
-        GlabList {
+        PlainList {
             Section("Commit") {
                 GitLabCopyableValueRow(
                     title: "SHA",
@@ -752,7 +752,7 @@ struct GitLabCommitDetailView: View {
     ) -> some View {
         HStack(spacing: 12) {
             Image(systemName: "person.crop.circle")
-                .font(.glabTitle3)
+                .font(.appTitle3)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
 
@@ -762,12 +762,12 @@ struct GitLabCommitDetailView: View {
             ) {
                 Text(name)
                     .font(
-                        .glabBody.weight(
+                        .appBody.weight(
                             .medium
                         )
                     )
                 Text(email)
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(
                         .secondary
                     )
@@ -777,7 +777,7 @@ struct GitLabCommitDetailView: View {
             Spacer(minLength: 8)
 
             Text(role)
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(
@@ -860,7 +860,7 @@ private struct GitLabCommitDiffFileRow:
             ) {
                 Text(file.newPath)
                     .font(
-                        .glabBody.weight(
+                        .appBody.weight(
                             .medium
                         )
                     )
@@ -870,7 +870,7 @@ private struct GitLabCommitDiffFileRow:
                     Text(
                         "From \(file.oldPath)"
                     )
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(
                         .secondary
                     )
@@ -880,7 +880,7 @@ private struct GitLabCommitDiffFileRow:
                 HStack(spacing: 8) {
                     Text(file.kind.title)
                         .font(
-                            .glabCaption2
+                            .appCaption2
                                 .weight(
                                     .semibold
                                 )
@@ -903,7 +903,7 @@ private struct GitLabCommitDiffFileRow:
                                 .shortTitle
                         )
                         .font(
-                            .glabCaption2.weight(
+                            .appCaption2.weight(
                                 .semibold
                             )
                         )
@@ -932,7 +932,7 @@ private struct GitLabLineChangesLabel: View {
                 .foregroundStyle(.red)
         }
         .font(
-            .glabCaption
+            .appCaption
                 .weight(.semibold)
                 .monospacedDigit()
         )
@@ -1029,7 +1029,7 @@ private struct GitLabCommitFileDiffView:
             fileContent
         }
         .background(
-            Color.glabSurface
+            Color.appSurface
         )
         .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
@@ -1072,7 +1072,7 @@ private struct GitLabCommitFileDiffView:
         ) {
             Text(file.newPath)
                 .font(
-                    .glabSubheadline.weight(
+                    .appSubheadline.weight(
                         .semibold
                     )
                 )
@@ -1086,7 +1086,7 @@ private struct GitLabCommitFileDiffView:
                 Text(
                     "Renamed from \(file.oldPath)"
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(
                     .secondary
                 )
@@ -1100,7 +1100,7 @@ private struct GitLabCommitFileDiffView:
                         file.kind.systemImage
                 )
                 .font(
-                    .glabCaption.weight(
+                    .appCaption.weight(
                         .semibold
                     )
                 )
@@ -1153,7 +1153,7 @@ private struct GitLabCommitFileDiffView:
         switch model.state {
         case .idle, .loading:
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message:
                         "Preparing file diff"
                 )
@@ -1195,8 +1195,8 @@ private struct GitLabCommitFileDiffView:
         title: String,
         message: String
     ) -> some View {
-        GitLabContentStateScrollView {
-            GitLabEmptyStateView(
+        ContentStateScrollView {
+            EmptyStateView(
                 title: title,
                 message: message,
                 systemImage:

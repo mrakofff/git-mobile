@@ -41,7 +41,7 @@ struct GitLabProjectWorkSection: View {
         @MainActor () -> Bool
 
     var body: some View {
-        GitLabDetailSection(title: "Work") {
+        DetailSection(title: "Work") {
             VStack(spacing: 2) {
                 if
                     project
@@ -105,7 +105,7 @@ struct GitLabProjectWorkSection: View {
                     GitLabProjectWorkRow(
                         title: "Issues",
                         systemImage: "sphere",
-                        tint: .glabAccent,
+                        tint: .accentColor,
                         value: "Off"
                     )
                     .opacity(0.6)
@@ -135,7 +135,7 @@ struct GitLabProjectWorkSection: View {
                         GitLabProjectWorkRow(
                             title: "Issues",
                             systemImage: "sphere",
-                            tint: .glabAccent,
+                            tint: .accentColor,
                             value: openIssuesText
                         )
                     }
@@ -272,25 +272,25 @@ struct GitLabProjectWorkRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
-                .font(.glabSubheadline.weight(.semibold))
+                .font(.appSubheadline.weight(.semibold))
                 .foregroundStyle(.white)
                 .frame(width: 30, height: 30)
                 .background(tint, in: .rect(cornerRadius: 8))
                 .accessibilityHidden(true)
 
             Text(title)
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .foregroundStyle(.primary)
 
             Spacer(minLength: 8)
 
             Text(value)
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
 
             Image(systemName: "chevron.right")
-                .font(.glabCaption.weight(.semibold))
+                .font(.appCaption.weight(.semibold))
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
         }
@@ -387,7 +387,7 @@ private struct GitLabProjectTool: Identifiable {
 
 struct GitLabProjectToolsSection: View {
     var body: some View {
-        GitLabDetailSection(title: "Tools") {
+        DetailSection(title: "Tools") {
             LazyVGrid(
                 columns: Array(
                     repeating: GridItem(.flexible()),
@@ -409,7 +409,7 @@ struct GitLabProjectToolsSection: View {
                                     .systemImage
                             )
                             .font(
-                                .glabHeadline.weight(
+                                .appHeadline.weight(
                                     .semibold
                                 )
                             )
@@ -421,7 +421,7 @@ struct GitLabProjectToolsSection: View {
                             )
 
                             Text(tool.title)
-                                .font(.glabCaption)
+                                .font(.appCaption)
                                 .foregroundStyle(.primary)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
@@ -449,13 +449,13 @@ struct GitLabProjectComingSoonView: View {
     let title: String
 
     var body: some View {
-        GitLabEmptyStateView(
+        EmptyStateView(
             title: title,
             message: "This project tool isn’t available in this build yet.",
             systemImage: "hammer"
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.glabCanvas)
+        .background(Color.appCanvas)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -495,7 +495,7 @@ struct GitLabProjectBranchListView: View {
 
     var body: some View {
         content
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
             .navigationTitle("Branches")
             .navigationBarTitleDisplayMode(.inline)
             .refreshable {
@@ -514,7 +514,7 @@ struct GitLabProjectBranchListView: View {
     private var content: some View {
         if model.isLoadingInitial {
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message: "Loading branches"
                 )
                 .padding(20)
@@ -523,8 +523,8 @@ struct GitLabProjectBranchListView: View {
             model.items.isEmpty,
             let error = model.loadError
         {
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(
+            ContentStateScrollView {
+                RetryStateView(
                     error: error
                 ) {
                     Task {
@@ -536,8 +536,8 @@ struct GitLabProjectBranchListView: View {
             model.items.isEmpty,
             model.hasLoaded
         {
-            GitLabContentStateScrollView {
-                GitLabEmptyStateView(
+            ContentStateScrollView {
+                EmptyStateView(
                     title: "No branches",
                     message:
                         "This repository does not have any branches yet.",
@@ -551,7 +551,7 @@ struct GitLabProjectBranchListView: View {
     }
 
     private var branchList: some View {
-        GlabList {
+        PlainList {
             ForEach(
                 model
                     .sortedRepositoryBranches
@@ -570,7 +570,7 @@ struct GitLabProjectBranchListView: View {
                 HStack {
                     Spacer()
                     ProgressView("Loading more…")
-                        .font(.glabFootnote)
+                        .font(.appFootnote)
                     Spacer()
                 }
                 .listRowBackground(Color.clear)
@@ -578,7 +578,7 @@ struct GitLabProjectBranchListView: View {
                 model.didFailNextPage,
                 let error = model.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         "Couldn’t load more branches",
                     error: error,
@@ -626,7 +626,7 @@ private struct GitLabProjectBranchRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "arrow.triangle.branch")
-                .foregroundStyle(Color.glabAccent)
+                .foregroundStyle(Color.accentColor)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -637,11 +637,11 @@ private struct GitLabProjectBranchRow: View {
 
                 if branch.isDefault {
                     Text("Default")
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(.secondary)
                 } else if branch.isProtected {
                     Text("Protected")
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -685,7 +685,7 @@ struct GitLabProjectTagsView: View {
 
     var body: some View {
         content
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
             .navigationTitle("Tags")
             .navigationBarTitleDisplayMode(.inline)
             .refreshable {
@@ -702,7 +702,7 @@ struct GitLabProjectTagsView: View {
     private var content: some View {
         if model.isLoadingInitial {
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message: "Loading tags"
                 )
                 .padding(20)
@@ -711,8 +711,8 @@ struct GitLabProjectTagsView: View {
             model.items.isEmpty,
             let error = model.loadError
         {
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(
+            ContentStateScrollView {
+                RetryStateView(
                     error: error
                 ) {
                     Task {
@@ -724,8 +724,8 @@ struct GitLabProjectTagsView: View {
             model.items.isEmpty,
             model.hasLoaded
         {
-            GitLabContentStateScrollView {
-                GitLabEmptyStateView(
+            ContentStateScrollView {
+                EmptyStateView(
                     title: "No tags",
                     message:
                         "This repository does not have any tags yet.",
@@ -738,7 +738,7 @@ struct GitLabProjectTagsView: View {
     }
 
     private var tagList: some View {
-        GlabList {
+        PlainList {
             ForEach(model.items) { tag in
                 GitLabProjectTagRow(tag: tag)
                     .task {
@@ -754,7 +754,7 @@ struct GitLabProjectTagsView: View {
                 HStack {
                     Spacer()
                     ProgressView("Loading more…")
-                        .font(.glabFootnote)
+                        .font(.appFootnote)
                     Spacer()
                 }
                 .listRowBackground(Color.clear)
@@ -762,7 +762,7 @@ struct GitLabProjectTagsView: View {
                 model.didFailNextPage,
                 let error = model.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         "Couldn’t load more tags",
                     error: error,
@@ -810,12 +810,12 @@ private struct GitLabProjectTagRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "ticket")
-                .foregroundStyle(Color.glabAccent)
+                .foregroundStyle(Color.accentColor)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(tag.name)
-                    .font(.glabSubheadline.monospaced())
+                    .font(.appSubheadline.monospaced())
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -828,7 +828,7 @@ private struct GitLabProjectTagRow: View {
                     !message.isEmpty
                 {
                     Text(message)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -838,7 +838,7 @@ private struct GitLabProjectTagRow: View {
 
             if let shortCommitID = tag.shortCommitID {
                 Text(shortCommitID)
-                    .font(.glabCaption.monospaced())
+                    .font(.appCaption.monospaced())
                     .foregroundStyle(.secondary)
             }
         }

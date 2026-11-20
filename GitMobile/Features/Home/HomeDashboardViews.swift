@@ -35,17 +35,17 @@ struct HomeNeedsAttentionHeader: View {
                 .accessibilityHidden(true)
 
                 Text("Needs attention")
-                    .font(.glabTitle3.bold())
+                    .font(.appTitle3.bold())
 
                 Text(count.map(String.init) ?? "–")
-                    .font(.glabTitle3.bold())
+                    .font(.appTitle3.bold())
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
 
             if let summary {
                 Text(summary)
-                    .font(.glabSubheadline)
+                    .font(.appSubheadline)
                     .foregroundStyle(.secondary)
             }
         }
@@ -84,26 +84,26 @@ struct HomeSectionHeader: View {
     var body: some View {
         HStack(spacing: 8) {
             Text(title)
-                .font(.glabHeadline)
+                .font(.appHeadline)
                 .foregroundStyle(.primary)
 
             if let count {
                 Text(count)
-                    .font(.glabCaption.weight(.semibold))
+                    .font(.appCaption.weight(.semibold))
                     .monospacedDigit()
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
                     .background(
-                        Color.glabAccent.opacity(0.12),
+                        Color.accentColor.opacity(0.12),
                         in: .capsule
                     )
-                    .foregroundStyle(Color.glabAccent)
+                    .foregroundStyle(Color.accentColor)
             }
 
             Spacer(minLength: 8)
 
             Button("See all", action: onSeeAll)
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .accessibilityIdentifier(identifier)
         }
         .textCase(nil)
@@ -117,26 +117,26 @@ struct HomeMergeRequestRow: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Text(status.title)
-                    .font(.glabCaption.weight(.semibold))
+                    .font(.appCaption.weight(.semibold))
                     .foregroundStyle(statusColor)
 
                 Spacer(minLength: 8)
 
                 Text(
-                    GitLabRelativeTimeFormatter.string(
+                    RelativeTimeFormatter.string(
                         from: mergeRequest.updatedAt
                     )
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
             }
 
             Text(mergeRequest.title)
-                .font(.glabBody.weight(.medium))
+                .font(.appBody.weight(.medium))
                 .lineLimit(2)
 
             Text(footer)
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
@@ -177,11 +177,11 @@ struct HomeIssueRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(issue.title)
-                .font(.glabBody.weight(.medium))
+                .font(.appBody.weight(.medium))
                 .lineLimit(2)
 
             Text(footer)
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
@@ -192,7 +192,7 @@ struct HomeIssueRow: View {
     private var footer: String {
         [
             issue.references.full,
-            GitLabRelativeTimeFormatter.string(
+            RelativeTimeFormatter.string(
                 from: issue.updatedAt
             ),
         ].joined(separator: " · ")
@@ -213,13 +213,13 @@ struct HomeDashboardSectionPlaceholder: View {
             }
 
             Text(message)
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .foregroundStyle(.secondary)
 
             if let retry {
                 Spacer(minLength: 8)
                 Button("Retry", action: retry)
-                    .font(.glabSubheadline)
+                    .font(.appSubheadline)
             }
         }
         .padding(.vertical, 2)
@@ -232,20 +232,20 @@ struct HomeCatchUpShortcutRow: View {
     var body: some View {
         HStack(spacing: 14) {
             GitLabIconView(.todoDone)
-                .foregroundStyle(Color.glabAccent)
+                .foregroundStyle(Color.accentColor)
                 .frame(width: 38, height: 38)
                 .background(
-                    Color.glabAccent.opacity(0.12),
+                    Color.accentColor.opacity(0.12),
                     in: .rect(cornerRadius: 10)
                 )
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("Catch Up")
-                    .font(.glabBody.weight(.semibold))
+                    .font(.appBody.weight(.semibold))
 
                 Text("Swipe through pending Todos")
-                    .font(.glabSubheadline)
+                    .font(.appSubheadline)
                     .foregroundStyle(.secondary)
             }
 
@@ -253,9 +253,9 @@ struct HomeCatchUpShortcutRow: View {
 
             if let count, count > 0 {
                 Text("\(count)")
-                    .font(.glabSubheadline.weight(.semibold))
+                    .font(.appSubheadline.weight(.semibold))
                     .monospacedDigit()
-                    .foregroundStyle(Color.glabAccent)
+                    .foregroundStyle(Color.accentColor)
                     .accessibilityLabel(
                         "\(count) Todos"
                     )
@@ -317,13 +317,13 @@ struct HomeWorkShortcutRow: View {
                 GitLabIconView(gitLabIcon)
             } else {
                 Image(systemName: section.systemImage)
-                    .font(.glabHeadline)
+                    .font(.appHeadline)
             }
         }
-            .foregroundStyle(Color.glabAccent)
+            .foregroundStyle(Color.accentColor)
             .frame(width: 38, height: 38)
             .background(
-                Color.glabAccent.opacity(0.12),
+                Color.accentColor.opacity(0.12),
                 in: .rect(cornerRadius: 10)
             )
             .accessibilityHidden(true)
@@ -332,10 +332,10 @@ struct HomeWorkShortcutRow: View {
     private var textContent: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(section.title)
-                .font(.glabBody.weight(.medium))
+                .font(.appBody.weight(.medium))
 
             Text(presentation.subtitle)
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .foregroundStyle(
                     presentation.status == .failed
                         ? AnyShapeStyle(.red)

@@ -140,7 +140,7 @@ where Transport: GitLabHTTPTransport {
             scopes: tokenDetails.scopes,
             expiresOn: tokenDetails.expiresOn
         )
-        guard tokenMetadata.supportsGlabAPI else {
+        guard tokenMetadata.supportsReadWriteScopes else {
             throw .insufficientScope
         }
 

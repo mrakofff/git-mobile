@@ -124,7 +124,7 @@ struct GitLabMergeRequestDiffListView: View {
 
         content
             .background(
-                Color.glabCanvas
+                Color.appCanvas
             )
             .navigationTitle("Changed Files")
             .navigationBarTitleDisplayMode(.inline)
@@ -132,7 +132,7 @@ struct GitLabMergeRequestDiffListView: View {
                 edge: .top,
                 spacing: 0
             ) {
-                GitLabSearchField(
+                SearchField(
                     text: $model.searchText,
                     prompt:
                         "Search loaded file paths",
@@ -164,7 +164,7 @@ struct GitLabMergeRequestDiffListView: View {
     private var content: some View {
         if model.isLoadingInitial {
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message: "Loading changed files"
                 )
                 .padding(20)
@@ -173,8 +173,8 @@ struct GitLabMergeRequestDiffListView: View {
             model.files.isEmpty,
             let error = model.loadError
         {
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(
+            ContentStateScrollView {
+                RetryStateView(
                     error: error
                 ) {
                     Task {
@@ -186,8 +186,8 @@ struct GitLabMergeRequestDiffListView: View {
             model.files.isEmpty,
             model.hasLoaded
         {
-            GitLabContentStateScrollView {
-                GitLabEmptyStateView(
+            ContentStateScrollView {
+                EmptyStateView(
                     title: "No changed files",
                     message:
                         "GitLab did not return any changed files "
@@ -202,13 +202,13 @@ struct GitLabMergeRequestDiffListView: View {
     }
 
     private var fileList: some View {
-        GlabList {
+        PlainList {
             if model.isRefreshing {
                 Label(
                     "Updating changed files…",
                     systemImage: "arrow.clockwise"
                 )
-                .font(.glabFootnote)
+                .font(.appFootnote)
                 .foregroundStyle(.secondary)
                 .listRowBackground(Color.clear)
                 .accessibilityIdentifier(
@@ -218,7 +218,7 @@ struct GitLabMergeRequestDiffListView: View {
                 model.didFailRefresh,
                 let error = model.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         "Couldn’t refresh changed files",
                     error: error,
@@ -300,7 +300,7 @@ struct GitLabMergeRequestDiffListView: View {
                 HStack {
                     Spacer()
                     ProgressView("Loading more files…")
-                        .font(.glabFootnote)
+                        .font(.appFootnote)
                     Spacer()
                 }
                 .listRowBackground(Color.clear)
@@ -308,7 +308,7 @@ struct GitLabMergeRequestDiffListView: View {
                 model.didFailNextPage,
                 let error = model.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         "Couldn’t load more changed files",
                     error: error,
@@ -407,7 +407,7 @@ struct GitLabMergeRequestDiffListView: View {
                 systemImage:
                     "bubble.left.and.text.bubble.right"
             )
-            .font(.glabFootnote)
+            .font(.appFootnote)
             .foregroundStyle(.secondary)
             .listRowBackground(Color.clear)
             .accessibilityIdentifier(
@@ -416,7 +416,7 @@ struct GitLabMergeRequestDiffListView: View {
         } else if
             let error = discussionModel.loadError
         {
-            GitLabInlineRetryRow(
+            InlineRetryRow(
                 title:
                     "Couldn’t load all inline discussions",
                 error: error,
@@ -453,12 +453,12 @@ private struct GitLabMergeRequestDiffFileRow: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(file.newPath)
-                    .font(.glabBody.weight(.medium))
+                    .font(.appBody.weight(.medium))
                     .lineLimit(2)
 
                 if file.kind == .renamed {
                     Text("From \(file.oldPath)")
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
@@ -578,7 +578,7 @@ private struct GitLabDiffBadge: View {
 
     var body: some View {
         Text(title)
-            .font(.glabCaption2.weight(.semibold))
+            .font(.appCaption2.weight(.semibold))
             .foregroundStyle(color)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
@@ -600,7 +600,7 @@ private struct GitLabDiffLineChangesBadge: View {
                 .foregroundStyle(.red)
         }
         .font(
-            .glabCaption2
+            .appCaption2
                 .weight(.semibold)
                 .monospacedDigit()
         )
@@ -732,8 +732,8 @@ private struct GitLabMergeRequestDiffFileView: View {
                     fileContent(file)
                 }
             } else {
-                GitLabContentStateScrollView {
-                    GitLabEmptyStateView(
+                ContentStateScrollView {
+                    EmptyStateView(
                         title: "File no longer loaded",
                         message:
                             "Return to the changed-file list "
@@ -744,7 +744,7 @@ private struct GitLabMergeRequestDiffFileView: View {
             }
         }
         .background(
-            Color.glabSurface
+            Color.appSurface
         )
         .safeAreaInset(
             edge: .bottom,
@@ -907,7 +907,7 @@ private struct GitLabMergeRequestDiffFileView: View {
         switch model.state {
         case .idle, .loading:
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message: "Preparing file diff"
                 )
                 .padding(20)
@@ -956,9 +956,9 @@ private struct GitLabMergeRequestDiffFileView: View {
         title: String,
         message: String
     ) -> some View {
-        GitLabContentStateScrollView {
+        ContentStateScrollView {
             VStack(spacing: 6) {
-                GitLabEmptyStateView(
+                EmptyStateView(
                     title: title,
                     message: message,
                     systemImage:
@@ -981,7 +981,7 @@ private struct GitLabMergeRequestDiffFileView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(file.newPath)
-                .font(.glabSubheadline.weight(.semibold))
+                .font(.appSubheadline.weight(.semibold))
                 .textSelection(.enabled)
                 .frame(
                     maxWidth: .infinity,
@@ -990,7 +990,7 @@ private struct GitLabMergeRequestDiffFileView: View {
 
             if file.kind == .renamed {
                 Text("Renamed from \(file.oldPath)")
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
             }
@@ -1033,7 +1033,7 @@ private struct GitLabMergeRequestDiffFileView: View {
                         systemImage:
                             "bubble.left.and.exclamationmark.bubble.right"
                     )
-                    .font(.glabCaption.weight(.semibold))
+                    .font(.appCaption.weight(.semibold))
                 }
                 .buttonStyle(.glass)
                 .accessibilityIdentifier(

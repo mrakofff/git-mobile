@@ -39,7 +39,7 @@ struct TodosView: View {
         @Bindable var model = model
 
         NavigationStack {
-            GlabList {
+            PlainList {
                 filterControls(model: $model)
                     .listRowInsets(
                         EdgeInsets(
@@ -77,7 +77,7 @@ struct TodosView: View {
             .id(model.query)
             .listStyle(.plain)
             .accessibilityIdentifier("todos.list")
-            .background(Color.glabSurface)
+            .background(Color.appSurface)
             .navigationTitle(screenTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -134,7 +134,7 @@ struct TodosView: View {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(
-                    "This updates every pending Todo on GitLab. "
+                    "This updates every pending Todo. "
                         + "Completed items remain available under Done."
                 )
             }
@@ -212,7 +212,7 @@ struct TodosView: View {
     @ViewBuilder
     private var resourceRows: some View {
         if model.isLoadingInitial {
-            GitLabLoadingStateView(
+            LoadingStateView(
                 message: "Loading \(listDescription)"
             )
             .padding(.vertical, 8)
@@ -225,11 +225,11 @@ struct TodosView: View {
                 ProgressView()
                     .controlSize(.large)
                 Text(completionProgressTitle)
-                    .font(.glabHeadline)
+                    .font(.appHeadline)
                 Text(
-                    "The change is being saved to GitLab."
+                    "The change is being saved."
                 )
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)
@@ -248,7 +248,7 @@ struct TodosView: View {
             model.todos.isEmpty,
             let error = model.loadError
         {
-            GitLabRetryStateView(
+            RetryStateView(
                 error: error
             ) {
                 Task {
@@ -266,10 +266,10 @@ struct TodosView: View {
                 model.selectedState == .pending,
                 model.selectedTargetFilter == .all
             {
-                GitLabEmptyStateView(
+                EmptyStateView(
                     title: "All caught up",
                     message:
-                        "Your GitLab todos inbox is empty. "
+                        "Your todos inbox is empty. "
                             + "Pull down to refresh.",
                     gitLabIcon: .todoDone
                 )
@@ -277,7 +277,7 @@ struct TodosView: View {
                 .frame(minHeight: 430)
                 .listRowSeparator(.hidden)
             } else {
-                GitLabEmptyStateView(
+                EmptyStateView(
                     title: emptyTitle,
                     message: emptyMessage,
                     gitLabIcon:
@@ -294,7 +294,7 @@ struct TodosView: View {
                 model.didFailRefresh,
                 let error = model.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title: "Couldn’t refresh Todos",
                     error: error,
                     accessibilityIdentifier:
@@ -314,7 +314,7 @@ struct TodosView: View {
                 HStack {
                     Spacer()
                     ProgressView("Loading more…")
-                        .font(.glabFootnote)
+                        .font(.appFootnote)
                     Spacer()
                 }
                 .listRowBackground(Color.clear)
@@ -322,7 +322,7 @@ struct TodosView: View {
                 model.didFailNextPage,
                 let error = model.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title: "Couldn’t load more Todos",
                     error: error,
                     accessibilityIdentifier:
@@ -356,7 +356,7 @@ struct TodosView: View {
                     .contentShape(.circle)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Color.glabAccent)
+                .foregroundStyle(Color.accentColor)
                 .disabled(
                     !model.canComplete
                         || model.isMarkingAllDone
@@ -469,7 +469,7 @@ struct TodosView: View {
                 "Read-only access. The api scope is required "
                     + "to complete Todos."
             )
-            .font(.glabFootnote)
+            .font(.appFootnote)
         } icon: {
             Image(systemName: "lock.fill")
         }
@@ -486,7 +486,7 @@ struct TodosView: View {
         HStack(spacing: 10) {
             ProgressView()
             Text(completionProgressTitle)
-                .font(.glabFootnote.weight(.medium))
+                .font(.appFootnote.weight(.medium))
         }
         .foregroundStyle(.secondary)
         .accessibilityElement(children: .combine)
@@ -501,7 +501,7 @@ struct TodosView: View {
     private func mutationFailureRow(
         _ failure: GitLabTodoMutationFailure
     ) -> some View {
-        GitLabInlineRetryRow(
+        InlineRetryRow(
             title: mutationFailureTitle(failure),
             error: failure.error,
             accessibilityIdentifier:
@@ -527,7 +527,7 @@ struct TodosView: View {
 
     private var completionAccessibilityHint: String {
         model.canComplete
-            ? "Updates this Todo on GitLab."
+            ? "Updates this Todo."
             : "Requires a personal access token with the api scope."
     }
 
@@ -545,7 +545,7 @@ struct TodosView: View {
     private var targetDescription: String {
         switch model.selectedTargetFilter {
         case .all:
-            "GitLab"
+            "all"
         case .issues:
             "issue"
         case .mergeRequests:
@@ -560,7 +560,7 @@ struct TodosView: View {
     private var emptyMessage: String {
         switch model.selectedTargetFilter {
         case .all:
-            "You have no \(model.selectedState.rawValue) GitLab Todos."
+            "You have no \(model.selectedState.rawValue) Todos."
         case .issues:
             "You have no \(model.selectedState.rawValue) issue Todos."
         case .mergeRequests:
@@ -599,7 +599,7 @@ private struct GitLabTodoRow: View {
                 header
 
                 Text(todo.title)
-                    .font(.glabBody.weight(.semibold))
+                    .font(.appBody.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(
                         dynamicTypeSize.isAccessibilitySize
@@ -609,7 +609,7 @@ private struct GitLabTodoRow: View {
 
                 if let body = todo.displayBody {
                     Text(body)
-                        .font(.glabSubheadline)
+                        .font(.appSubheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(
                             dynamicTypeSize.isAccessibilitySize
@@ -635,7 +635,7 @@ private struct GitLabTodoRow: View {
                 Text(todo.projectTitle)
                 updatedTime
             }
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
         } else {
             HStack(spacing: 6) {
@@ -651,14 +651,14 @@ private struct GitLabTodoRow: View {
                 Spacer(minLength: 8)
                 updatedTime
             }
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
         }
     }
 
     private var updatedTime: some View {
         Text(
-            GitLabRelativeTimeFormatter.string(
+            RelativeTimeFormatter.string(
                 from: todo.updatedAt
             )
         )
@@ -679,7 +679,7 @@ private struct GitLabTodoRow: View {
                 author
                 Text(todo.action.title)
             }
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
         } else {
             HStack(spacing: 6) {
@@ -691,7 +691,7 @@ private struct GitLabTodoRow: View {
                 Text(todo.action.title)
                     .lineLimit(1)
             }
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
         }
     }
@@ -733,7 +733,7 @@ private struct GitLabTodoRow: View {
                         todo.targetType.systemImage
                 )
                 .font(
-                    .glabCallout.weight(
+                    .appCallout.weight(
                         .semibold
                     )
                 )
@@ -750,7 +750,7 @@ private struct GitLabTodoRow: View {
 
     private var accentColor: Color {
         todo.state == .pending
-            ? Color.glabAccent
+            ? Color.accentColor
             : .secondary
     }
 

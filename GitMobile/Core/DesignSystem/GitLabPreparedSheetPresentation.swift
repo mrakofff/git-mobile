@@ -1,6 +1,6 @@
 import Foundation
 
-struct GitLabPreparedSheetPresentationState<
+struct PreparedSheetPresentationState<
     Destination
 >
 where

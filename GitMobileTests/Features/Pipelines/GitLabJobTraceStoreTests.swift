@@ -152,7 +152,7 @@ struct GitLabJobTraceStoreTests {
             FileManager.default.temporaryDirectory
             .appending(
                 path:
-                    "GlabJobTraceStoreTests-"
+                    "GitMobileJobTraceStoreTests-"
                     + UUID().uuidString,
                 directoryHint: .isDirectory
             )
@@ -271,7 +271,7 @@ struct GitLabJobTraceStoreTests {
             FileManager.default.temporaryDirectory
             .appending(
                 path:
-                    "GlabJobTraceStoreTests-"
+                    "GitMobileJobTraceStoreTests-"
                     + UUID().uuidString,
                 directoryHint: .isDirectory
             )
@@ -921,7 +921,7 @@ extension GitLabJobTraceStoreTests {
             FileManager.default.temporaryDirectory
             .appending(
                 path:
-                    "GlabJobTraceStoreTests-"
+                    "GitMobileJobTraceStoreTests-"
                     + UUID().uuidString,
                 directoryHint: .isDirectory
             )
@@ -929,7 +929,7 @@ extension GitLabJobTraceStoreTests {
             FileManager.default.temporaryDirectory
             .appending(
                 path:
-                    "GlabJobTraceStoreOutside-"
+                    "GitMobileJobTraceStoreOutside-"
                     + UUID().uuidString,
                 directoryHint: .isDirectory
             )
@@ -1056,7 +1056,7 @@ extension GitLabJobTraceStoreTests {
             FileManager.default.temporaryDirectory
             .appending(
                 path:
-                    "GlabJobTraceStoreTests-"
+                    "GitMobileJobTraceStoreTests-"
                     + UUID().uuidString,
                 directoryHint: .isDirectory
             )
@@ -1144,7 +1144,7 @@ extension GitLabJobTraceStoreTests {
             FileManager.default.temporaryDirectory
             .appending(
                 path:
-                    "GlabJobTraceStoreTests-"
+                    "GitMobileJobTraceStoreTests-"
                     + UUID().uuidString,
                 directoryHint: .isDirectory
             )
@@ -1379,7 +1379,7 @@ extension GitLabJobTraceStoreTests {
             FileManager.default.temporaryDirectory
             .appending(
                 path:
-                    "GlabJobTraceStoreTests-"
+                    "GitMobileJobTraceStoreTests-"
                     + UUID().uuidString,
                 directoryHint: .isDirectory
             )

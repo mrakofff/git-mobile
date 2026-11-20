@@ -7,11 +7,14 @@ nonisolated enum PersonalAccessTokenSignInFailure:
     CustomStringConvertible
 {
     case authentication(PersonalAccessTokenSignInError)
+    case githubAuthentication(GitHubSignInError)
     case storage(GitLabCredentialStoreError)
 
     var description: String {
         switch self {
         case let .authentication(error):
+            error.description
+        case let .githubAuthentication(error):
             error.description
         case let .storage(error):
             error.description
@@ -19,14 +22,28 @@ nonisolated enum PersonalAccessTokenSignInFailure:
     }
 }
 
+/// SPIKE: lets the PAT sign-in sheet pick which provider the token
+/// belongs to. GitHub runs the read-only spike horizon; self-managed
+/// instances stay GitLab-only.
+nonisolated enum PatSignInProvider:
+    Equatable,
+    CaseIterable,
+    Sendable
+{
+    case gitlab
+    case github
+}
+
 @MainActor
 @Observable
 final class PersonalAccessTokenSignInModel {
     static let gitLabDotComURL = "https://gitlab.com"
 
-    var usesCustomInstance = false {
+    var provider = PatSignInProvider.gitlab {
         didSet {
-            clearFailureWhenChanged(from: oldValue, to: usesCustomInstance)
+            if oldValue != provider {
+                failure = nil
+            }
         }
     }
     var customInstanceURL = "" {
@@ -43,6 +60,14 @@ final class PersonalAccessTokenSignInModel {
     private(set) var isSubmitting = false
     private(set) var failure: PersonalAccessTokenSignInFailure?
 
+    /// Blank instance URL means the cloud; a filled host selects a
+    /// self-managed instance.
+    var isGitLabDotCom: Bool {
+        customInstanceURL.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        ).isEmpty
+    }
+
     var canSubmit: Bool {
         guard !isSubmitting else {
             return false
@@ -51,19 +76,26 @@ final class PersonalAccessTokenSignInModel {
         let hasToken = !token.trimmingCharacters(
             in: .whitespacesAndNewlines
         ).isEmpty
-        let hasInstance = !usesCustomInstance
-            || !customInstanceURL.trimmingCharacters(
-                in: .whitespacesAndNewlines
-            ).isEmpty
 
-        return hasToken && hasInstance
+        return hasToken
     }
 
     var instanceURL: String {
-        usesCustomInstance ? customInstanceURL : Self.gitLabDotComURL
+        isGitLabDotCom ? Self.gitLabDotComURL : customInstanceURL
+    }
+
+    var hostDisplayURL: String {
+        (try? GitLabHost(instanceURL))?.siteURL.absoluteString
+            ?? Self.gitLabDotComURL
     }
 
     var personalAccessTokenSetupURL: URL? {
+        if provider == .github {
+            // Fine-grained PATs need Contents: read; classic PATs
+            // need the repo scope. Both are created at the same page.
+            return URL(string: "https://github.com/settings/personal-access-tokens/new")
+        }
+
         guard
             let host = try? GitLabHost(instanceURL),
             var components = URLComponents(
@@ -84,14 +116,25 @@ final class PersonalAccessTokenSignInModel {
     }
 
     private let authenticator: any PersonalAccessTokenAuthenticating
+    // SPIKE: two typed authenticators instead of an erased
+    // provider-generic one — the factory split is Phase C work.
+    private let gitHubAuthenticator:
+        any GitHubPersonalAccessTokenAuthenticating
     private let appSession: AppSession
 
     init(
         authenticator: any PersonalAccessTokenAuthenticating,
-        appSession: AppSession
+        gitHubAuthenticator: any GitHubPersonalAccessTokenAuthenticating =
+            GitHubPersonalAccessTokenAuthenticator(
+                transport: URLSessionGitLabHTTPTransport()
+            ),
+        appSession: AppSession,
+        provider: PatSignInProvider = .gitlab
     ) {
         self.authenticator = authenticator
+        self.gitHubAuthenticator = gitHubAuthenticator
         self.appSession = appSession
+        self.provider = provider
     }
 
     func signIn() async {
@@ -105,30 +148,71 @@ final class PersonalAccessTokenSignInModel {
             isSubmitting = false
         }
 
-        let session: GitLabStoredSession
+        switch provider {
+        case .gitlab:
+            let session: GitLabStoredSession
 
-        do {
-            session = try await authenticator.authenticate(
-                instanceURL: instanceURL,
-                token: token
-            )
-        } catch {
+            do {
+                session = try await authenticator.authenticate(
+                    instanceURL: instanceURL,
+                    token: token
+                )
+            } catch {
+                guard !Task.isCancelled else {
+                    return
+                }
+                failure = .authentication(error)
+                return
+            }
+
             guard !Task.isCancelled else {
                 return
             }
-            failure = .authentication(error)
-            return
-        }
 
-        guard !Task.isCancelled else {
-            return
-        }
+            do {
+                try await appSession.establish(session)
+            } catch {
+                failure = .storage(error)
+                return
+            }
+        case .github:
+            // SPIKE: GitHub signs in through its own authenticator,
+            // then rides the GitLab session container so the
+            // existing keychain/account-index storage keeps
+            // working until Phase C splits storage per provider.
+            let session: GitHubStoredSession
 
-        do {
-            try await appSession.establish(session)
-        } catch {
-            failure = .storage(error)
-            return
+            do {
+                session = try await gitHubAuthenticator.authenticate(
+                    token: token
+                )
+            } catch {
+                guard !Task.isCancelled else {
+                    return
+                }
+                failure = .githubAuthentication(error)
+                return
+            }
+
+            guard !Task.isCancelled else {
+                return
+            }
+
+            let storedSession: GitLabStoredSession
+
+            do {
+                storedSession = try session.spikeGitLabStoredSession()
+            } catch {
+                failure = .storage(.corruptData)
+                return
+            }
+
+            do {
+                try await appSession.establish(storedSession)
+            } catch {
+                failure = .storage(error)
+                return
+            }
         }
 
         token = ""

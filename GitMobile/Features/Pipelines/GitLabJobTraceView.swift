@@ -365,7 +365,7 @@ struct GitLabJobTraceView: View {
                         .tertiary
                     )
                 Text(
-                    "Cached \(GitLabRelativeTimeFormatter.string(from: descriptor.storedAt))"
+                    "Cached \(RelativeTimeFormatter.string(from: descriptor.storedAt))"
                 )
             }
 
@@ -379,7 +379,7 @@ struct GitLabJobTraceView: View {
                     )
             }
         }
-        .font(.glabCaption)
+        .font(.appCaption)
         .foregroundStyle(.secondary)
         .lineLimit(1)
         .padding(.horizontal, 12)
@@ -401,7 +401,7 @@ struct GitLabJobTraceView: View {
         ) {
             if let text = status.text {
                 Text(text)
-                    .font(.glabCaption2)
+                    .font(.appCaption2)
                     .foregroundStyle(
                         status.isWarning
                         ? Color.orange
@@ -663,7 +663,7 @@ struct GitLabJobTraceView: View {
                 systemName: systemImage
             )
             .font(
-                .glabBody.weight(.semibold)
+                .appBody.weight(.semibold)
             )
             .frame(
                 width: 44,

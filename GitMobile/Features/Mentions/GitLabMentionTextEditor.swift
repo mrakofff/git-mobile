@@ -517,7 +517,7 @@ private struct GitLabMentionLoadingView:
             ProgressView()
                 .controlSize(.small)
             Text("Finding people…")
-                .font(.glabCallout)
+                .font(.appCallout)
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
         }
@@ -566,7 +566,7 @@ private struct GitLabMentionSuggestionsView:
                                 summary.displayName
                             )
                             .font(
-                                .glabSubheadline
+                                .appSubheadline
                                     .weight(
                                         .medium
                                     )
@@ -579,7 +579,7 @@ private struct GitLabMentionSuggestionsView:
                             Text(
                                 "@\(member.username)"
                             )
-                            .font(.glabCaption)
+                            .font(.appCaption)
                             .foregroundStyle(
                                 .secondary
                             )

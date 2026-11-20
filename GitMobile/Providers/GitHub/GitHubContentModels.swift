@@ -13,6 +13,9 @@ nonisolated struct GitHubContentEntry:
     let sha: String
     let size: Int
     let type: String
+    /// Git file mode (`100644` etc.). GitHub omits it on some
+    /// entry shapes; the neutral `RepositoryEntry` expects a value.
+    let mode: String
     let isFile: Bool
     let htmlURL: URL?
 
@@ -22,6 +25,7 @@ nonisolated struct GitHubContentEntry:
         case sha
         case size
         case type
+        case mode
         case htmlURL = "html_url"
     }
 
@@ -36,6 +40,10 @@ nonisolated struct GitHubContentEntry:
             Int.self,
             forKey: .size
         ) ?? 0
+        mode = try container.decodeIfPresent(
+            String.self,
+            forKey: .mode
+        ) ?? ""
         let type = try container.decode(
             String.self,
             forKey: .type

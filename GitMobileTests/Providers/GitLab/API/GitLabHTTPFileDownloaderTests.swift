@@ -444,7 +444,7 @@ struct GitLabHTTPFileDownloaderTests {
             .temporaryDirectory
             .appending(
                 path:
-                    "GlabHTTPFileDownloaderTests-"
+                    "GitMobileHTTPFileDownloaderTests-"
                     + UUID().uuidString,
                 directoryHint: .isDirectory
             )
