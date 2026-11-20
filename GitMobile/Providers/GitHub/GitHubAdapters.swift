@@ -155,7 +155,7 @@ nonisolated private func mapGitHubAPIError(
     return .transport
 }
 
-nonisolated extension GitLabSessionClientError {
+nonisolated extension ProviderError {
     /// Maps a GitHub REST failure into the session error the
     /// neutral protocol signatures use.
     static func github(
@@ -217,7 +217,7 @@ nonisolated enum GitHubPagination {
     static func validatedRelativePath(
         _ nextPageURL: URL?,
         apiBaseURL: URL
-    ) throws(GitLabSessionClientError) -> String? {
+    ) throws(ProviderError) -> String? {
         guard let nextPageURL else {
             return nil
         }
@@ -313,7 +313,7 @@ nonisolated final class GitHubRepositoryPathResolver<
     @concurrent
     func resolve(
         repositoryID: Int
-    ) async throws(GitLabSessionClientError) -> String {
+    ) async throws(ProviderError) -> String {
         if let known = state.withLock({ repositoryPaths in
             repositoryPaths.pathsByRepositoryID[repositoryID]
         }) {
@@ -410,8 +410,8 @@ nonisolated struct GitHubProjectLoaderAdapter<
     private func loadRepositoriesPage(
         path: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<Project>
+    ) async throws(ProviderError)
+        -> ResourcePage<Project>
     {
         let response: GitHubRawRESTResponse
 
@@ -461,7 +461,7 @@ nonisolated struct GitHubProjectLoaderAdapter<
             )
         }
 
-        return GitLabResourcePage(
+        return ResourcePage(
             items: repositories.map(Project.init),
             nextPageURL: response.nextPageURL
         )
@@ -471,8 +471,8 @@ nonisolated struct GitHubProjectLoaderAdapter<
     func loadProjectsPage(
         for mode: GitLabProjectListMode,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<Project>
+    ) async throws(ProviderError)
+        -> ResourcePage<Project>
     {
         switch mode {
         case .recent:
@@ -491,7 +491,7 @@ nonisolated struct GitHubProjectLoaderAdapter<
     @concurrent
     func loadProject(
         pathWithNamespace: String
-    ) async throws(GitLabSessionClientError) -> Project {
+    ) async throws(ProviderError) -> Project {
         do {
             let repository = try await client.send(
                 GitHubRESTRequest<GitHubRepository>.json(
@@ -551,8 +551,8 @@ nonisolated struct GitHubCommitLoaderAdapter<
         path: String?,
         all: Bool,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<Commit>
+    ) async throws(ProviderError)
+        -> ResourcePage<Commit>
     {
         let fullPath = try await resolver.resolve(
             repositoryID: projectID
@@ -606,7 +606,7 @@ nonisolated struct GitHubCommitLoaderAdapter<
         }
 
         let commits = page.repositories
-        return GitLabResourcePage(
+        return ResourcePage(
             items: commits.map(Commit.init),
             nextPageURL: page.nextPageURL
         )
@@ -615,7 +615,7 @@ nonisolated struct GitHubCommitLoaderAdapter<
     @concurrent
     func loadCommitDiff(
         at route: CommitDiffRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabDiffFile]
     {
         let fullPath = try await resolver.resolve(
@@ -681,8 +681,8 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
         ref: String,
         path: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<RepositoryEntry>
+    ) async throws(ProviderError)
+        -> ResourcePage<RepositoryEntry>
     {
         let fullPath = try await resolver.resolve(
             repositoryID: projectID
@@ -728,7 +728,7 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
             throw .api(mapGitHubAPIError(error))
         }
 
-        return GitLabResourcePage(
+        return ResourcePage(
             items: entries
                 .map(RepositoryEntry.init)
                 .sorted {
@@ -744,8 +744,8 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
         projectID: Int,
         search: String?,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<RepositoryBranch>
+    ) async throws(ProviderError)
+        -> ResourcePage<RepositoryBranch>
     {
         // Spike gap: the branch list endpoint has no server-side
         // search or pagination in scope — one page of 100.
@@ -759,7 +759,7 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
                     query: [("per_page", "100")]
                 )
             )
-            return GitLabResourcePage(
+            return ResourcePage(
                 items: branches.map(RepositoryBranch.init),
                 nextPageURL: nil
             )
@@ -772,7 +772,7 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
     func loadBranch(
         projectID: Int,
         name: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> RepositoryBranch
     {
         let fullPath = try await resolver.resolve(
@@ -807,8 +807,8 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
     func loadTagsPage(
         projectID: Int,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<RepositoryTag>
+    ) async throws(ProviderError)
+        -> ResourcePage<RepositoryTag>
     {
         let fullPath = try await resolver.resolve(
             repositoryID: projectID
@@ -820,7 +820,7 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
                     query: [("per_page", "100")]
                 )
             )
-            return GitLabResourcePage(
+            return ResourcePage(
                 items: tags.map(RepositoryTag.init),
                 nextPageURL: nil
             )
@@ -835,8 +835,8 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
         ref: String,
         query: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<RepositorySearchResult>
+    ) async throws(ProviderError)
+        -> ResourcePage<RepositorySearchResult>
     {
         // SPIKE: in-repo code search is a dedicated REST endpoint
         // with its own auth/preview requirements; not in the
@@ -849,7 +849,7 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
         projectID: Int,
         ref: String,
         path: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [BlameRange]
     {
         // SPIKE: GitHub has no blame in REST or GraphQL; the UI
@@ -913,7 +913,7 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
 
     private func resolveRepositoryPath(
         for route: RepositoryFileRoute
-    ) async throws(GitLabSessionClientError) -> String {
+    ) async throws(ProviderError) -> String {
         // projectWebURL carries owner/name; fall back to the id
         // resolver when the route came from a stale session.
         if
@@ -938,7 +938,7 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
         ref: String,
         path: String,
         commitMessage: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> RepositoryFileCommitResponse
     {
         // SPIKE: file mutation is out of the read-only horizon.
