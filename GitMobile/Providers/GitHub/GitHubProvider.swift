@@ -6,7 +6,7 @@ import Foundation
 
 /// Stub for every capability outside the spike's read-only horizon.
 nonisolated struct GitHubUnavailableService {
-    static func notFound() -> GitLabSessionClientError {
+    static func notFound() -> ProviderError {
         // SPIKE: capability not wired for GitHub sessions yet.
         .api(.notFound)
     }
@@ -19,7 +19,7 @@ nonisolated struct GitHubUnavailableIssueLoader:
     func loadIssuesPage(
         for mode: GitLabIssueListMode,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssuePage
     {
         throw GitHubUnavailableService.notFound()
@@ -29,15 +29,15 @@ nonisolated struct GitHubUnavailableIssueLoader:
         projectID: Int,
         state: GitLabProjectIssueState,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabIssue>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabIssue>
     {
         throw GitHubUnavailableService.notFound()
     }
 
     func loadIssue(
         at route: GitLabIssueRoute
-    ) async throws(GitLabSessionClientError) -> GitLabIssue {
+    ) async throws(ProviderError) -> GitLabIssue {
         throw GitHubUnavailableService.notFound()
     }
 }
@@ -52,7 +52,7 @@ nonisolated struct GitHubUnavailableMergeRequestLoader:
     func loadMergeRequestsPage(
         for mode: GitLabMergeRequestListMode,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestPage
     {
         throw GitHubUnavailableService.notFound()
@@ -62,15 +62,15 @@ nonisolated struct GitHubUnavailableMergeRequestLoader:
         projectID: Int,
         state: GitLabProjectMergeRequestState,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabMergeRequest>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabMergeRequest>
     {
         throw GitHubUnavailableService.notFound()
     }
 
     func loadMergeRequest(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequest
     {
         throw GitHubUnavailableService.notFound()
@@ -78,7 +78,7 @@ nonisolated struct GitHubUnavailableMergeRequestLoader:
 
     func loadMergeRequestApproval(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalAvailability
     {
         throw GitHubUnavailableService.notFound()
@@ -88,7 +88,7 @@ nonisolated struct GitHubUnavailableMergeRequestLoader:
         at route: GitLabMergeRequestRoute,
         headSHA: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestDiffPage
     {
         throw GitHubUnavailableService.notFound()
@@ -96,7 +96,7 @@ nonisolated struct GitHubUnavailableMergeRequestLoader:
 
     func loadMergeRequestDiffSummary(
         mergeRequestID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestDiffSummaryAvailability
     {
         throw GitHubUnavailableService.notFound()
@@ -109,7 +109,7 @@ nonisolated struct GitHubUnavailableMergeRequestApprovalService:
 {
     func loadLatestMergeRequest(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequest
     {
         throw GitHubUnavailableService.notFound()
@@ -117,7 +117,7 @@ nonisolated struct GitHubUnavailableMergeRequestApprovalService:
 
     func loadApprovalSummary(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalSummary
     {
         throw GitHubUnavailableService.notFound()
@@ -125,7 +125,7 @@ nonisolated struct GitHubUnavailableMergeRequestApprovalService:
 
     func loadApprovalDetails(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalDetailsAvailability
     {
         throw GitHubUnavailableService.notFound()
@@ -134,21 +134,21 @@ nonisolated struct GitHubUnavailableMergeRequestApprovalService:
     func loadApprovalDetails(
         at route: GitLabMergeRequestRoute,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabMergeRequestApprovalDetailsAvailability
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw GitHubUnavailableService.notFound()
     }
 
     func loadApprovalRule(
         at route: GitLabMergeRequestRoute,
         ruleID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalRule
     {
         throw GitHubUnavailableService.notFound()
@@ -158,8 +158,8 @@ nonisolated struct GitHubUnavailableMergeRequestApprovalService:
         projectID: Int,
         search: String?,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<
+    ) async throws(ProviderError)
+        -> ResourcePage<
             GitLabProjectMember
         >
     {
@@ -169,7 +169,7 @@ nonisolated struct GitHubUnavailableMergeRequestApprovalService:
     func approve(
         at route: GitLabMergeRequestRoute,
         sha: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalSummary
     {
         throw GitHubUnavailableService.notFound()
@@ -177,7 +177,7 @@ nonisolated struct GitHubUnavailableMergeRequestApprovalService:
 
     func unapprove(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalSummary
     {
         throw GitHubUnavailableService.notFound()
@@ -188,7 +188,7 @@ nonisolated struct GitHubUnavailableMergeRequestApprovalService:
         ruleID: Int,
         replacement:
             GitLabMergeRequestApprovalRuleReplacement
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalRule
     {
         throw GitHubUnavailableService.notFound()
@@ -201,7 +201,7 @@ nonisolated struct GitHubUnavailableMergeRequestMergeService:
 {
     func preflight(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestMergePreflight
     {
         throw GitHubUnavailableService.notFound()
@@ -212,7 +212,7 @@ nonisolated struct GitHubUnavailableMergeRequestMergeService:
         sha: String,
         action:
             GitLabMergeRequestMergeAction
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequest
     {
         throw GitHubUnavailableService.notFound()
@@ -227,7 +227,7 @@ nonisolated struct GitHubUnavailableMergeRequestCreationService:
         projectID: Int,
         input: GitLabMergeRequestCreationInput
     ) async throws(
-        GitLabSessionClientError
+        ProviderError
     ) -> GitLabMergeRequest {
         throw GitHubUnavailableService.notFound()
     }
@@ -244,8 +244,8 @@ nonisolated struct GitHubUnavailablePipelineLoader:
     func loadMergeRequestPipelinesPage(
         at route: GitLabMergeRequestRoute,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabPipeline>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabPipeline>
     {
         throw GitHubUnavailableService.notFound()
     }
@@ -253,14 +253,14 @@ nonisolated struct GitHubUnavailablePipelineLoader:
     func loadMergeRequestPipelinesFirstPage(
         at route: GitLabMergeRequestRoute,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabPipeline
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw GitHubUnavailableService.notFound()
     }
 
@@ -269,22 +269,22 @@ nonisolated struct GitHubUnavailablePipelineLoader:
         cacheLifetime:
             GitLabPipelineCacheLifetime,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabPipeline
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw GitHubUnavailableService.notFound()
     }
 
     func loadPipelineJobsPage(
         at route: GitLabPipelineRoute,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabPipelineJob>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabPipelineJob>
     {
         throw GitHubUnavailableService.notFound()
     }
@@ -294,14 +294,14 @@ nonisolated struct GitHubUnavailablePipelineLoader:
         cacheLifetime:
             GitLabPipelineCacheLifetime,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabPipelineJob
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw GitHubUnavailableService.notFound()
     }
 
@@ -310,7 +310,7 @@ nonisolated struct GitHubUnavailablePipelineLoader:
         capability:
             GitLabPipelineTriggerJobsCapability,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTriggerJobsPage
     {
         throw GitHubUnavailableService.notFound()
@@ -323,14 +323,14 @@ nonisolated struct GitHubUnavailablePipelineLoader:
         cacheLifetime:
             GitLabPipelineCacheLifetime,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabPipelineTriggerJob
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTriggerJobsCapability
     {
         throw GitHubUnavailableService.notFound()
@@ -338,7 +338,7 @@ nonisolated struct GitHubUnavailablePipelineLoader:
 
     func loadPipelineTestReport(
         at route: GitLabPipelineRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTestReport
     {
         throw GitHubUnavailableService.notFound()
@@ -351,7 +351,7 @@ nonisolated struct GitHubUnavailablePipelineActionService:
 {
     func retryPipeline(
         at route: GitLabPipelineRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline
     {
         throw GitHubUnavailableService.notFound()
@@ -359,7 +359,7 @@ nonisolated struct GitHubUnavailablePipelineActionService:
 
     func cancelPipeline(
         at route: GitLabPipelineRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline
     {
         throw GitHubUnavailableService.notFound()
@@ -367,7 +367,7 @@ nonisolated struct GitHubUnavailablePipelineActionService:
 
     func retryJob(
         at route: GitLabJobRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineJob
     {
         throw GitHubUnavailableService.notFound()
@@ -375,7 +375,7 @@ nonisolated struct GitHubUnavailablePipelineActionService:
 
     func cancelJob(
         at route: GitLabJobRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineJob
     {
         throw GitHubUnavailableService.notFound()
@@ -383,7 +383,7 @@ nonisolated struct GitHubUnavailablePipelineActionService:
 
     func playJob(
         at route: GitLabJobRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineJob
     {
         throw GitHubUnavailableService.notFound()
@@ -391,7 +391,7 @@ nonisolated struct GitHubUnavailablePipelineActionService:
 
     func playTriggerJob(
         at route: GitLabJobRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTriggerJob
     {
         throw GitHubUnavailableService.notFound()
@@ -399,7 +399,7 @@ nonisolated struct GitHubUnavailablePipelineActionService:
 
     func createMergeRequestPipeline(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline
     {
         throw GitHubUnavailableService.notFound()
@@ -414,8 +414,8 @@ nonisolated struct GitHubUnavailableDiscussionService:
     func loadDiscussionsPage(
         for resource: GitLabDiscussionResource,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabDiscussion>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabDiscussion>
     {
         throw GitHubUnavailableService.notFound()
     }
@@ -510,8 +510,8 @@ nonisolated struct GitHubUnavailableReactionService:
     func loadReactionsPage(
         for awardable: GitLabEmojiAwardable,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<
+    ) async throws(ProviderError)
+        -> ResourcePage<
             GitLabEmojiAward
         >
     {
@@ -521,7 +521,7 @@ nonisolated struct GitHubUnavailableReactionService:
     func addReaction(
         named name: String,
         to awardable: GitLabEmojiAwardable
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabEmojiAward
     {
         throw GitHubUnavailableService.notFound()
@@ -531,7 +531,7 @@ nonisolated struct GitHubUnavailableReactionService:
         awardID: Int,
         from awardable:
             GitLabEmojiAwardable
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw GitHubUnavailableService.notFound()
     }
 }
@@ -542,7 +542,7 @@ nonisolated struct GitHubUnavailableIssueStatusService:
 {
     func loadStatus(
         at route: GitLabIssueRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssueStatusAvailability
     {
         throw GitHubUnavailableService.notFound()
@@ -551,7 +551,7 @@ nonisolated struct GitHubUnavailableIssueStatusService:
     func refreshStatus(
         projectPath: String,
         issueIID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssueStatusAvailability
     {
         throw GitHubUnavailableService.notFound()
@@ -562,7 +562,7 @@ nonisolated struct GitHubUnavailableIssueStatusService:
             GitLabIssueStatusSnapshot,
         to selectedStatus:
             GitLabIssueWorkItemStatus
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssueStatusMutationOutcome
     {
         throw GitHubUnavailableService.notFound()
@@ -575,7 +575,7 @@ nonisolated struct GitHubUnavailableIssueCreationService:
 {
     func loadProject(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Project
     {
         throw GitHubUnavailableService.notFound()
@@ -584,8 +584,8 @@ nonisolated struct GitHubUnavailableIssueCreationService:
     func loadProjectsPage(
         search: String?,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<Project>
+    ) async throws(ProviderError)
+        -> ResourcePage<Project>
     {
         throw GitHubUnavailableService.notFound()
     }
@@ -593,22 +593,22 @@ nonisolated struct GitHubUnavailableIssueCreationService:
     func loadProjectsFirstPage(
         search: String?,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     Project
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw GitHubUnavailableService.notFound()
     }
 
     func loadLabelsPage(
         projectID: Int,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<
+    ) async throws(ProviderError)
+        -> ResourcePage<
             GitLabProjectLabel
         >
     {
@@ -618,22 +618,22 @@ nonisolated struct GitHubUnavailableIssueCreationService:
     func loadLabelsFirstPage(
         projectID: Int,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabProjectLabel
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw GitHubUnavailableService.notFound()
     }
 
     func loadMembersPage(
         projectID: Int,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<
+    ) async throws(ProviderError)
+        -> ResourcePage<
             GitLabProjectMember
         >
     {
@@ -643,20 +643,20 @@ nonisolated struct GitHubUnavailableIssueCreationService:
     func loadMembersFirstPage(
         projectID: Int,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabProjectMember
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw GitHubUnavailableService.notFound()
     }
 
     func createIssue(
         _ input: GitLabIssueCreationInput
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssue
     {
         throw GitHubUnavailableService.notFound()
@@ -674,7 +674,7 @@ nonisolated struct GitHubUnavailableMentionService:
     func searchProjectMembers(
         projectID: Int,
         query: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabProjectMember]
     {
         throw GitHubUnavailableService.notFound()
@@ -689,7 +689,7 @@ nonisolated struct GitHubUnavailableSearchLoader:
         scope: GitLabSearchScope,
         query: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabSearchPage
     {
         throw GitHubUnavailableService.notFound()
@@ -702,7 +702,7 @@ nonisolated struct GitHubUnavailableResourceEditService:
 {
     func loadLatest(
         _ target: GitLabResourceEditTarget
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabResourceEditResult
     {
         throw GitHubUnavailableService.notFound()
@@ -711,7 +711,7 @@ nonisolated struct GitHubUnavailableResourceEditService:
     func update(
         _ target: GitLabResourceEditTarget,
         changes: GitLabResourceEditChanges
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabResourceEditResult
     {
         throw GitHubUnavailableService.notFound()
@@ -732,14 +732,14 @@ nonisolated struct GitHubUnavailableProjectStarringService:
 {
     func isStarred(
         _ project: Project
-    ) async throws(GitLabSessionClientError) -> Bool {
+    ) async throws(ProviderError) -> Bool {
         throw GitHubUnavailableService.notFound()
     }
 
     func setStarred(
         _ isStarred: Bool,
         for project: Project
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Project
     {
         throw GitHubUnavailableService.notFound()
@@ -752,18 +752,18 @@ nonisolated struct GitHubUnavailableUserService:
 {
     func loadProfile(
         userID: Int,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<GitLabUserProfile>
+                APIResponseEvent<GitLabUserProfile>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw GitHubUnavailableService.notFound()
     }
 
     func loadStatus(
         userID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabUserStatus
     {
         throw GitHubUnavailableService.notFound()
@@ -771,7 +771,7 @@ nonisolated struct GitHubUnavailableUserService:
 
     func loadGPGKeys(
         userID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabUserGPGKey]
     {
         throw GitHubUnavailableService.notFound()
@@ -780,7 +780,7 @@ nonisolated struct GitHubUnavailableUserService:
     func setFollowed(
         _ isFollowed: Bool,
         userID: Int
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw GitHubUnavailableService.notFound()
     }
 }
@@ -791,7 +791,7 @@ nonisolated struct GitHubUnavailableProjectOverviewLoader:
 {
     func loadLanguages(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabProjectLanguage]
     {
         throw GitHubUnavailableService.notFound()
@@ -799,7 +799,7 @@ nonisolated struct GitHubUnavailableProjectOverviewLoader:
 
     func loadOpenMergeRequestCount(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Int?
     {
         throw GitHubUnavailableService.notFound()
@@ -807,7 +807,7 @@ nonisolated struct GitHubUnavailableProjectOverviewLoader:
 
     func loadBranchCount(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Int?
     {
         throw GitHubUnavailableService.notFound()
@@ -815,7 +815,7 @@ nonisolated struct GitHubUnavailableProjectOverviewLoader:
 
     func loadReleaseCount(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Int?
     {
         throw GitHubUnavailableService.notFound()
@@ -823,7 +823,7 @@ nonisolated struct GitHubUnavailableProjectOverviewLoader:
 
     func loadLatestPipeline(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline?
     {
         throw GitHubUnavailableService.notFound()
@@ -832,8 +832,8 @@ nonisolated struct GitHubUnavailableProjectOverviewLoader:
     func loadPipelinesPage(
         projectID: Int,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabPipeline>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabPipeline>
     {
         throw GitHubUnavailableService.notFound()
     }
@@ -848,7 +848,7 @@ nonisolated struct GitHubUnavailableTodoLoader:
         state: GitLabTodoState,
         targetFilter: GitLabTodoTargetFilter,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabTodoPage
     {
         throw GitHubUnavailableService.notFound()
@@ -856,12 +856,12 @@ nonisolated struct GitHubUnavailableTodoLoader:
 
     func markDone(
         id: Int
-    ) async throws(GitLabSessionClientError) -> GitLabTodo {
+    ) async throws(ProviderError) -> GitLabTodo {
         throw GitHubUnavailableService.notFound()
     }
 
     func markAllDone()
-        async throws(GitLabSessionClientError) {
+        async throws(ProviderError) {
         throw GitHubUnavailableService.notFound()
     }
 }
@@ -872,7 +872,7 @@ nonisolated struct GitHubUnavailableInboxLoader:
 {
     func loadInboxItems(
         for filter: GitLabInboxFilter
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabInboxItem]
     {
         throw GitHubUnavailableService.notFound()
@@ -884,7 +884,7 @@ nonisolated struct GitHubUnavailableHomeDashboardLoader:
     Sendable
 {
     func load(
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onUpdate:
             @escaping @Sendable (
                 HomeDashboardLoadUpdate
@@ -901,14 +901,14 @@ nonisolated struct GitHubUnavailableHomePipelinesLoader:
     Sendable
 {
     func loadProjects() async throws(
-        GitLabSessionClientError
+        ProviderError
     ) -> [GitLabHomeProject] {
         throw GitHubUnavailableService.notFound()
     }
 
     func loadPipelines(
         _ endpoint: GitLabAPIRequest<[GitLabPipeline]>
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabPipeline]
     {
         throw GitHubUnavailableService.notFound()
