@@ -34,7 +34,8 @@
 +++ ### Порядок
 
 1. Vocabulary-файл + миграция Core (Model, DesignSystem) → verify:
-   build + тесты Core.
+   build + тесты Core. ✅ 2026-11-20 (1061fdf); LESSON: nonisolated
+   typealias не компилируется — модификатор неприменим.
 2. Перенос определений из Providers/GitLab/API в Core с alias-ами
    → verify: build + точечные тесты GitLab API.
 3. Providers/GitHub на нейтральные имена → verify: build + GitHub-тесты.
