@@ -43,6 +43,8 @@
    WebURL в Core; FirstPageRefreshMode — в файл модели. Родовые модели
    (PaginatedResourceModel, ResourceDetailModel) НЕ перенесены —
    отдельный шаг 2b (крупные, 734+191 строк, свои тесты 1050).
+   ✅ 2026-11-20 2b (1c3ba62): обе модели в Core с нейтральными
+   сигнатурами; в GitLab-слое остались обратные alias-ы.
 3. Providers/GitHub на нейтральные имена → verify: build + GitHub-тесты.
 4. Вертикали по одной: projects → commits → repository → verify: build +
    тесты вертикали; симулятор-смок repository.
