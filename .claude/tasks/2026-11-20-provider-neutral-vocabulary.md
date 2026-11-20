@@ -38,6 +38,11 @@
    typealias не компилируется — модификатор неприменим.
 2. Перенос определений из Providers/GitLab/API в Core с alias-ами
    → verify: build + точечные тесты GitLab API.
+   ✅ 2026-11-20 (c57dd80): response-словарь (Freshness, Source,
+   APIResponseEvent, Metadata, RefreshBehavior) + ResourcePage/Event +
+   WebURL в Core; FirstPageRefreshMode — в файл модели. Родовые модели
+   (PaginatedResourceModel, ResourceDetailModel) НЕ перенесены —
+   отдельный шаг 2b (крупные, 734+191 строк, свои тесты 1050).
 3. Providers/GitHub на нейтральные имена → verify: build + GitHub-тесты.
 4. Вертикали по одной: projects → commits → repository → verify: build +
    тесты вертикали; симулятор-смок repository.
