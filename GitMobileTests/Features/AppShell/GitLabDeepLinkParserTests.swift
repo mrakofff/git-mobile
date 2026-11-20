@@ -59,6 +59,15 @@ struct GitLabDeepLinkParserTests {
                 )
             ),
             (
+                selfManaged,
+                "https://gitlab.example.com/gitlab/"
+                    + "group/project/-/pipelines/4521",
+                .pipeline(
+                    pathWithNamespace: "group/project",
+                    pipelineID: 4521
+                )
+            ),
+            (
                 gitLabCom,
                 "https://gitlab.com/ark-bitcoin/bark/"
                     + "-/blob/master/docs/CONTRIBUTING.md#setup",
@@ -126,6 +135,9 @@ struct GitLabDeepLinkParserTests {
             "https://gitlab.example.com/gitlab/group/project/-/wiki/home",
             "https://gitlab.example.com/gitlab/group/project/-/issues/1/extra",
             "https://gitlab.example.com/gitlab/group/project/-/issues",
+            "https://gitlab.example.com/gitlab/group/project/-/pipelines",
+            "https://gitlab.example.com/gitlab/group/project/-/pipelines/0",
+            "https://gitlab.example.com/gitlab/group/project/-/pipelines/9/failures",
             "https://gitlab.example.com/gitlab/group/project/-/blob/main",
             "https://gitlab.example.com/gitlab/one-component",
             "https://gitlab.example.com/gitlab/group/project/-/issues/01",

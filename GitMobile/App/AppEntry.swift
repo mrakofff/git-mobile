@@ -28,7 +28,10 @@ struct GitMobileApp: App {
         resourceEditDraftStore:
             FileGitLabResourceEditDraftStore(),
         issueCreationDraftStore:
-            FileGitLabIssueCreationDraftStore()
+            FileGitLabIssueCreationDraftStore(),
+        snapshotWriter: SharedSnapshotWriter(
+            store: SnapshotStore.appGroup()
+        )
     )
     @State private var incomingLinkModel =
         GitLabIncomingLinkModel()
@@ -87,6 +90,12 @@ struct GitMobileApp: App {
                     if let accountID = appSession.activeAccountID {
                         accountAccentStore.load(for: accountID)
                     }
+                    appSession.snapshotWriter.removeAll(
+                        keeping: Set(
+                            appSession.committedAccountIDs
+                                .map(\.snapshotKey)
+                        )
+                    )
                     await todoNotificationManager
                         .refreshAuthorization()
                     await todoNotificationManager
