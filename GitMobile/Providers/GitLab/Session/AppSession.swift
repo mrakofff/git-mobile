@@ -73,6 +73,7 @@ final class AppSession {
         any GitLabIssueCreationDraftStoring
     let projectStarStateStore:
         GitLabProjectStarStateStore
+    let snapshotWriter: SharedSnapshotWriter
 
     private let accountIndexStore:
         any GitLabAccountIndexStoring
@@ -112,6 +113,8 @@ final class AppSession {
         projectStarStateStore:
             GitLabProjectStarStateStore =
                 GitLabProjectStarStateStore(),
+        snapshotWriter: SharedSnapshotWriter =
+            SharedSnapshotWriter(store: nil),
         currentDate: @escaping () -> Date = Date.init
     ) {
         self.credentialStore = credentialStore
@@ -128,6 +131,7 @@ final class AppSession {
             issueCreationDraftStore
         self.projectStarStateStore =
             projectStarStateStore
+        self.snapshotWriter = snapshotWriter
         self.currentDate = currentDate
     }
 
@@ -490,6 +494,23 @@ final class AppSession {
         authenticationNotice = nil
     }
 
+    /// Merges `mutate` into the account's shared snapshot. Skipped once
+    /// the account is gone so a late load cannot resurrect its data.
+    func updateSnapshot(
+        for accountID: GitLabAccountID,
+        _ mutate: (inout SharedSnapshot) -> Void
+    ) {
+        guard
+            accounts.contains(where: { $0.id == accountID })
+        else {
+            return
+        }
+        snapshotWriter.update(
+            accountID: accountID.snapshotKey,
+            mutate
+        )
+    }
+
     func synchronizeRefreshedSession(
         _ refreshedSession: GitLabStoredSession,
         for accountID: GitLabAccountID
@@ -602,6 +623,9 @@ final class AppSession {
         )
         projectStarStateStore.removeAll(
             for: accountID
+        )
+        snapshotWriter.remove(
+            accountID: accountID.snapshotKey
         )
         if
             cancelIfAccountReturns,

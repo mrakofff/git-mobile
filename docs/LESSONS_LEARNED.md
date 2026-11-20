@@ -32,3 +32,7 @@
 - Bundle display names live in both Info.plist and pbxproj INFOPLIST_KEY; Info.plist wins, keep both in sync during rebranding.
 - Xcode projects with fileSystemSynchronizedGroups pick up new files automatically — no pbxproj edits needed for new sources or bundled resources.
 - When replacing stored properties with computed wrappers via one big Edit, check for leftover duplicates below the replaced block — redeclaration errors surface only at build.
+- App Group data goes through `SnapshotStore` in the `group.` container, never `Caches`: extensions are separate processes. Entitlement lives in `Configuration/GitMobile.entitlements` (`CODE_SIGN_ENTITLEMENTS`); the simulator honors it, real devices need the group registered by a signed device build.
+- `UserDefaults` is not `Sendable` in Swift 6: store it as `nonisolated(unsafe) let` in `Sendable` wrappers.
+- Adding a `GitLabNativeRoute` case breaks exhaustive switches in Home, Search, and the Todo catch-up fixture; grep for them before building.
+- Running tests shuts down the booted simulator; boot it again before `simctl install/launch`.

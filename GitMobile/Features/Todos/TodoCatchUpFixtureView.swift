@@ -310,6 +310,8 @@
                 "Merge request"
             case .project:
                 "Project"
+            case .pipeline:
+                "Pipeline"
             case .repositoryFile:
                 "Repository file"
             case .user:
@@ -325,6 +327,8 @@
                 "arrow.triangle.branch"
             case .project:
                 "folder"
+            case .pipeline:
+                "play.circle"
             case .repositoryFile:
                 "doc.text"
             case .user:

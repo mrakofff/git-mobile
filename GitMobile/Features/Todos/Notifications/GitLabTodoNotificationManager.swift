@@ -365,6 +365,13 @@ final class GitLabTodoNotificationManager {
             else {
                 return
             }
+            appSession.updateSnapshot(
+                for: accountID
+            ) { snapshot in
+                snapshot.counts.todos = todos.count
+                snapshot.todos =
+                    SharedSnapshot.todoRows(todos)
+            }
             let result =
                 GitLabTodoNotificationDetection
                     .evaluate(
