@@ -94,7 +94,7 @@ nonisolated struct GitLabJobTraceIndexer:
         let indexFileURL =
             workspace.directoryURL.appending(
                 path:
-                    ".glab-index-"
+                    ".gitmobile-index-"
                     + UUID().uuidString,
                 directoryHint: .notDirectory
             )

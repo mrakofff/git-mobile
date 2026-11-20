@@ -224,7 +224,7 @@ struct GitLabMergeRequestListView: View {
 
         content
             .background(
-                Color.glabCanvas
+                Color.appCanvas
             )
             .navigationTitle(
                 configuration.title
@@ -234,7 +234,7 @@ struct GitLabMergeRequestListView: View {
                 edge: .top,
                 spacing: 0
             ) {
-                GitLabSearchField(
+                SearchField(
                     text: $model.searchText,
                     prompt:
                         "Search loaded merge requests",
@@ -261,7 +261,7 @@ struct GitLabMergeRequestListView: View {
     private var content: some View {
         if model.isLoadingInitial {
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message:
                         configuration
                         .loadingMessage
@@ -272,8 +272,8 @@ struct GitLabMergeRequestListView: View {
             model.mergeRequests.isEmpty,
             let error = model.loadError
         {
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(
+            ContentStateScrollView {
+                RetryStateView(
                     error: error
                 ) {
                     Task {
@@ -285,8 +285,8 @@ struct GitLabMergeRequestListView: View {
             model.mergeRequests.isEmpty,
             model.hasLoaded
         {
-            GitLabContentStateScrollView {
-                GitLabEmptyStateView(
+            ContentStateScrollView {
+                EmptyStateView(
                     title:
                         configuration
                         .emptyTitle,
@@ -304,12 +304,12 @@ struct GitLabMergeRequestListView: View {
     }
 
     private var mergeRequestList: some View {
-        GlabList {
+        PlainList {
             if
                 model.didFailRefresh,
                 let error = model.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         "Couldn’t refresh merge requests",
                     error: error,
@@ -365,7 +365,7 @@ struct GitLabMergeRequestListView: View {
                 HStack {
                     Spacer()
                     ProgressView("Loading more…")
-                        .font(.glabFootnote)
+                        .font(.appFootnote)
                     Spacer()
                 }
                 .listRowBackground(Color.clear)
@@ -373,7 +373,7 @@ struct GitLabMergeRequestListView: View {
                 model.didFailNextPage,
                 let error = model.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title:
                         "Couldn’t load more merge requests",
                     error: error,
@@ -454,7 +454,7 @@ private struct GitLabMergeRequestRow: View {
             header
 
             Text(mergeRequest.title)
-                .font(.glabBody.weight(.semibold))
+                .font(.appBody.weight(.semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(
                     dynamicTypeSize.isAccessibilitySize
@@ -492,7 +492,7 @@ private struct GitLabMergeRequestRow: View {
 
     private var reference: some View {
         Text(mergeRequest.references.full)
-            .font(.glabCaption.weight(.medium))
+            .font(.appCaption.weight(.medium))
             .foregroundStyle(.secondary)
             .lineLimit(
                 dynamicTypeSize.isAccessibilitySize
@@ -507,7 +507,7 @@ private struct GitLabMergeRequestRow: View {
 
     private var updatedTime: some View {
         Text(
-            GitLabRelativeTimeFormatter.string(
+            RelativeTimeFormatter.string(
                 from: mergeRequest.updatedAt
             )
         )
@@ -541,14 +541,14 @@ private struct GitLabMergeRequestRow: View {
             mergeRequest.labels.prefix(3),
             id: \.self
         ) {
-            GitLabLabelPill(name: $0)
+            LabelPill(name: $0)
         }
 
         if mergeRequest.labels.count > 3 {
             Text(
                 "+\(mergeRequest.labels.count - 3)"
             )
-            .font(.glabCaption2.weight(.semibold))
+            .font(.appCaption2.weight(.semibold))
             .foregroundStyle(.secondary)
         }
     }
@@ -587,7 +587,7 @@ private struct GitLabMergeRequestRow: View {
                 mergeRequest: mergeRequest
             )
         }
-        .font(.glabCaption)
+        .font(.appCaption)
         .lineLimit(
             dynamicTypeSize.isAccessibilitySize
                 ? nil
@@ -606,7 +606,7 @@ private struct GitLabMergeRequestRow: View {
     private var draft: some View {
         if mergeRequest.isDraft {
             GitLabMergeRequestDraftLabel()
-                .font(.glabCaption)
+                .font(.appCaption)
         }
     }
 
@@ -615,7 +615,7 @@ private struct GitLabMergeRequestRow: View {
             "\(mergeRequest.userNotesCount)",
             systemImage: "bubble.left"
         )
-        .font(.glabCaption)
+        .font(.appCaption)
         .foregroundStyle(.secondary)
     }
 
@@ -628,7 +628,7 @@ private struct GitLabMergeRequestRow: View {
                     Text(peopleSummary)
                 }
             }
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
         } else {
             HStack(spacing: 6) {
@@ -640,7 +640,7 @@ private struct GitLabMergeRequestRow: View {
                         .lineLimit(1)
                 }
             }
-            .font(.glabCaption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
         }
     }
@@ -734,7 +734,7 @@ private struct GitLabMergeRequestStateIcon: View {
                     : "questionmark.circle"
             )
             .font(
-                .glabCallout.weight(
+                .appCallout.weight(
                     .semibold
                 )
             )
@@ -748,8 +748,7 @@ private struct GitLabMergeRequestStateIcon: View {
         case .closed:
             .secondary
         case .merged:
-            .glabAccent
-        case .locked:
+            .accentColor        case .locked:
             .orange
         case .unknown:
             .secondary
@@ -1094,7 +1093,7 @@ struct GitLabMergeRequestDetailView: View {
     var body: some View {
         content
             .background(
-                Color.glabCanvas
+                Color.appCanvas
             )
             .navigationTitle("Merge Request")
             .navigationBarTitleDisplayMode(.inline)
@@ -1303,13 +1302,13 @@ struct GitLabMergeRequestDetailView: View {
         switch model.state {
         case .idle, .loading:
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message: "Loading merge request"
                 )
                 .padding(20)
             }
         case let .failed(error):
-            GitLabRetryStateView(
+            RetryStateView(
                 error: error
             ) {
                 Task {
@@ -1319,7 +1318,7 @@ struct GitLabMergeRequestDetailView: View {
         case let .loaded(mergeRequest):
             VStack(spacing: 0) {
                 if let error = model.refreshError {
-                    GitLabInlineRetryRow(
+                    InlineRetryRow(
                         title:
                             "Couldn’t refresh merge request",
                         error: error,
@@ -1791,7 +1790,7 @@ private struct GitLabMergeRequestDetailContent: View {
 
     var body: some View {
         ScrollView {
-            GitLabDetailScrollContent(
+            DetailScrollContent(
                 bottomPadding: 76
             ) {
                 header
@@ -1873,7 +1872,7 @@ private struct GitLabMergeRequestDetailContent: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let projectRoute {
-                GitLabProjectBreadcrumbButton(
+                ProjectBreadcrumbButton(
                     reference:
                         mergeRequest
                             .references.full
@@ -1887,14 +1886,14 @@ private struct GitLabMergeRequestDetailContent: View {
                     mergeRequest.references.full
                 )
                 .font(
-                    .glabSubheadline
+                    .appSubheadline
                         .weight(.medium)
                 )
                 .foregroundStyle(.secondary)
             }
 
             Text(mergeRequest.title)
-                .font(.glabTitle2.bold())
+                .font(.appTitle2.bold())
                 .textSelection(.enabled)
 
             HStack(spacing: 12) {
@@ -1912,7 +1911,7 @@ private struct GitLabMergeRequestDetailContent: View {
                 )
                 .foregroundStyle(.secondary)
             }
-            .font(.glabSubheadline.weight(.medium))
+            .font(.appSubheadline.weight(.medium))
 
             compactMetadata
         }
@@ -1935,7 +1934,7 @@ private struct GitLabMergeRequestDetailContent: View {
                     + " ← "
                     + mergeRequest.sourceBranch
             )
-            .font(.glabCaption.weight(.medium))
+            .font(.appCaption.weight(.medium))
             .fontDesign(.monospaced)
             .foregroundStyle(.secondary)
             .lineLimit(
@@ -2000,7 +1999,7 @@ private struct GitLabMergeRequestDetailContent: View {
             .map {
                 $0.label
                     + " "
-                    + GitLabRelativeTimeFormatter
+                    + RelativeTimeFormatter
                     .string(from: $0.date)
             }
             .joined(separator: " · ")
@@ -2053,7 +2052,7 @@ private struct GitLabMergeRequestDetailContent: View {
     }
 
     private var descriptionSection: some View {
-        GitLabDetailSection(title: "Description") {
+        DetailSection(title: "Description") {
             if
                 let request =
                     GitLabDescriptionMarkdownRequest
@@ -2073,7 +2072,7 @@ private struct GitLabMergeRequestDetailContent: View {
                 )
             } else {
                 Text("No description provided.")
-                    .font(.glabBody)
+                    .font(.appBody)
                     .foregroundStyle(.secondary)
             }
         }
@@ -2119,7 +2118,7 @@ private struct GitLabMergeRequestDetailContent: View {
                         "hourglass"
                 )
                 .font(
-                    .glabCaption
+                    .appCaption
                         .weight(.medium)
                 )
                 .foregroundStyle(
@@ -2135,7 +2134,7 @@ private struct GitLabMergeRequestDetailContent: View {
     }
 
     private var labelsSection: some View {
-        GitLabDetailSection(title: "Labels") {
+        DetailSection(title: "Labels") {
             ScrollView(
                 .horizontal,
                 showsIndicators: false
@@ -2145,7 +2144,7 @@ private struct GitLabMergeRequestDetailContent: View {
                         mergeRequest.labels,
                         id: \.self
                     ) {
-                        GitLabLabelPill(name: $0)
+                        LabelPill(name: $0)
                     }
                 }
             }
@@ -2189,11 +2188,11 @@ private struct GitLabMergeRequestCompactPeople: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(role)
-                    .font(.glabCaption2)
+                    .font(.appCaption2)
                     .foregroundStyle(.secondary)
 
                 Text(displaySummary)
-                    .font(.glabCaption.weight(.semibold))
+                    .font(.appCaption.weight(.semibold))
                     .lineLimit(
                         dynamicTypeSize.isAccessibilitySize
                             ? nil
@@ -2217,7 +2216,7 @@ private struct GitLabMergeRequestCompactPeople: View {
                 systemName:
                     "person.crop.circle.badge.questionmark"
             )
-            .font(.glabTitle3)
+            .font(.appTitle3)
             .foregroundStyle(.secondary)
             .frame(width: 26, height: 26)
         }
@@ -2433,7 +2432,7 @@ private struct
                     systemName:
                         "doc.on.doc"
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .accessibilityHidden(true)
             }
 
@@ -2456,7 +2455,7 @@ private struct
             }
         }
         .font(
-            .glabSubheadline
+            .appSubheadline
                 .weight(.semibold)
                 .monospacedDigit()
         )

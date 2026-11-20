@@ -26,7 +26,7 @@ nonisolated struct GitLabPersonalAccessTokenMetadata:
         scopes.contains("api") ? .readWrite : .readOnly
     }
 
-    var supportsGlabAPI: Bool {
+    var supportsReadWriteScopes: Bool {
         scopes.contains("api") || scopes.contains("read_api")
     }
 

@@ -214,7 +214,7 @@ nonisolated enum GitLabIssueEndpoints {
 
     private static let createIssueMutation =
         """
-        mutation GlabCreateIssue(
+        mutation CreateIssue(
           $projectPath: ID!
           $title: String!
           $description: String

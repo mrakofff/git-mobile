@@ -191,9 +191,9 @@
                     name: GitLabAppBranding.appName,
                     nameWithNamespace:
                         "Mobile / \(GitLabAppBranding.appName)",
-                    path: "glab",
+                    path: "demo",
                     pathWithNamespace:
-                        "mobile/glab"
+                        "mobile/demo"
                 ),
                 author: GitLabAPIUser(
                     id: 7,
@@ -244,7 +244,7 @@
                 : "issues"
             return URL(
                 string:
-                    "https://gitlab.example.com/mobile/glab/-/\(path)/\(id)"
+                    "https://gitlab.example.com/mobile/demo/-/\(path)/\(id)"
             )
         }
 
@@ -279,16 +279,16 @@
                         detailType,
                         systemImage: detailIcon
                     )
-                    .font(.glabSubheadline.weight(.semibold))
-                    .foregroundStyle(Color.glabAccent)
+                    .font(.appSubheadline.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
 
                     Text("Fixture Todo detail")
-                        .font(.glabTitle.bold())
+                        .font(.appTitle.bold())
 
                     Text(
                         "This fixture verifies that tapping a card pushes a detail screen and the native Back button returns to the same Catch Up deck position."
                     )
-                    .font(.glabBody)
+                    .font(.appBody)
                     .foregroundStyle(.secondary)
                 }
                 .frame(
@@ -297,7 +297,7 @@
                 )
                 .padding(20)
             }
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
             .navigationTitle(detailType)
             .navigationBarTitleDisplayMode(.inline)
         }

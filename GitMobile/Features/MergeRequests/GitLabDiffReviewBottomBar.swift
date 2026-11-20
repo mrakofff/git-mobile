@@ -23,7 +23,7 @@ struct GitLabDiffReviewBottomBar: View {
                     failure.userMessage,
                     systemImage: "exclamationmark.circle"
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.orange)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier(
@@ -104,7 +104,7 @@ struct GitLabDiffReviewBottomBar: View {
     private var commentButton: some View {
         Button(action: startComment) {
             Image(systemName: "bubble.left")
-                .font(.glabBody)
+                .font(.appBody)
                 .frame(width: 40, height: 38)
         }
         .buttonStyle(.glass)
@@ -124,7 +124,7 @@ struct GitLabDiffReviewBottomBar: View {
                         approvalManagementModel.phase
                     )
                 )
-                .font(.glabSubheadline.weight(.semibold))
+                .font(.appSubheadline.weight(.semibold))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
@@ -221,7 +221,7 @@ struct GitLabDiffReviewBottomBar: View {
             )
         }
         .buttonStyle(.glassProminent)
-        .tint(Color.glabAccent)
+        .tint(Color.accentColor)
         .disabled(mergeModel.isBusy)
         .accessibilityLabel(action.title)
         .accessibilityIdentifier(
@@ -275,9 +275,9 @@ struct GitLabDiffReviewBottomBar: View {
     ) -> some View {
         HStack(spacing: 6) {
             Image(systemName: systemImage)
-                .font(.glabCaption.weight(.semibold))
+                .font(.appCaption.weight(.semibold))
             Text(title)
-                .font(.glabSubheadline.weight(.semibold))
+                .font(.appSubheadline.weight(.semibold))
         }
         .lineLimit(1)
         .padding(.horizontal, 14)

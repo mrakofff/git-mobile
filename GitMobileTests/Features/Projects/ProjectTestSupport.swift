@@ -5,13 +5,13 @@ nonisolated func makeTestProject(
     id: Int = 42,
     name: String = "Git Mobile",
     nameWithNamespace: String = "Mobile / Git Mobile",
-    pathWithNamespace: String = "mobile/glab-ios",
+    pathWithNamespace: String = "mobile/demo-ios",
     webURL: URL? = URL(
-        string: "https://gitlab.example.com/mobile/glab-ios"
+        string: "https://gitlab.example.com/mobile/demo-ios"
     ),
     readmeURL: URL? = URL(
         string:
-            "https://gitlab.example.com/mobile/glab-ios/-/blob/main/README.md"
+            "https://gitlab.example.com/mobile/demo-ios/-/blob/main/README.md"
     ),
     avatarURL: URL? = nil,
     starCount: Int = 17,

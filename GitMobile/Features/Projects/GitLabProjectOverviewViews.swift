@@ -13,9 +13,9 @@ struct GitLabProjectSummaryCard: View {
                     spacing: 4
                 ) {
                     Text(project.name)
-                        .font(.glabTitle2.bold())
+                        .font(.appTitle2.bold())
                     Text(project.pathWithNamespace)
-                        .font(.glabSubheadline)
+                        .font(.appSubheadline)
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }
@@ -28,12 +28,12 @@ struct GitLabProjectSummaryCard: View {
                         project.visibility
                         .systemImage
                 )
-                .font(.glabCaption.weight(.medium))
-                .foregroundStyle(Color.glabAccent)
+                .font(.appCaption.weight(.medium))
+                .foregroundStyle(Color.accentColor)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 4)
                 .background(
-                    Color.glabAccent.opacity(0.12),
+                    Color.accentColor.opacity(0.12),
                     in: .capsule
                 )
 
@@ -41,7 +41,7 @@ struct GitLabProjectSummaryCard: View {
                     project.starCount.formatted(),
                     systemImage: "star"
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
 
                 if let forks = project.forksCount {
@@ -50,7 +50,7 @@ struct GitLabProjectSummaryCard: View {
                         systemImage:
                             "arrow.triangle.branch"
                     )
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
                 }
             }
@@ -59,7 +59,7 @@ struct GitLabProjectSummaryCard: View {
                 project.trimmedDescription
             {
                 Text(description)
-                    .font(.glabSubheadline)
+                    .font(.appSubheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(4)
                     .frame(
@@ -87,13 +87,13 @@ struct GitLabProjectSummaryCard: View {
             default:
                 Text(project.avatarMark)
                     .font(
-                        .glabHeadline.weight(.bold)
+                        .appHeadline.weight(.bold)
                     )
-                    .foregroundStyle(Color.glabAccent)
+                    .foregroundStyle(Color.accentColor)
             }
         }
         .frame(width: 58, height: 58)
-        .background(Color.glabAccent.opacity(0.12))
+        .background(Color.accentColor.opacity(0.12))
         .clipShape(.rect(cornerRadius: 14))
         .overlay {
             RoundedRectangle(cornerRadius: 14)
@@ -194,12 +194,12 @@ struct GitLabProjectLanguageBar: View {
                                 height: 7
                             )
                         Text(entry.name)
-                            .font(.glabCaption)
+                            .font(.appCaption)
                             .lineLimit(1)
                         Text(
                             "\(entry.percentage.formatted(.number.precision(.fractionLength(1))))%"
                         )
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                     }
@@ -231,7 +231,7 @@ struct GitLabProjectLanguageBar: View {
 struct GitLabProjectActionItem: View {
     let title: String
     let systemImage: String
-    var tint: Color = .glabAccent
+    var tint: Color = .accentColor
     var isLoading = false
 
     var body: some View {
@@ -243,7 +243,7 @@ struct GitLabProjectActionItem: View {
                 } else {
                     Image(systemName: systemImage)
                         .font(
-                            .glabSubheadline.weight(
+                            .appSubheadline.weight(
                                 .semibold
                             )
                         )
@@ -253,7 +253,7 @@ struct GitLabProjectActionItem: View {
             .frame(height: 20)
 
             Text(title)
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.primary)
                 .lineLimit(1)
         }
@@ -276,18 +276,18 @@ struct GitLabProjectBranchChip: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: "arrow.triangle.branch")
-                .font(.glabCaption)
+                .font(.appCaption)
             Text(branch)
                 .font(
-                    .glabCaption.weight(.medium)
+                    .appCaption.weight(.medium)
                 )
                 .lineLimit(1)
         }
-        .foregroundStyle(Color.glabAccent)
+        .foregroundStyle(Color.accentColor)
         .padding(.horizontal, 9)
         .padding(.vertical, 4)
         .background(
-            Color.glabAccent.opacity(0.12),
+            Color.accentColor.opacity(0.12),
             in: .capsule
         )
     }
@@ -300,12 +300,12 @@ struct GitLabProjectCommitRow: View {
         HStack(alignment: .top, spacing: 10) {
             Text(commit.authorMark)
                 .font(
-                    .glabCaption.weight(.bold)
+                    .appCaption.weight(.bold)
                 )
-                .foregroundStyle(Color.glabAccent)
+                .foregroundStyle(Color.accentColor)
                 .frame(width: 32, height: 32)
                 .background(
-                    Color.glabAccent.opacity(0.12),
+                    Color.accentColor.opacity(0.12),
                     in: .circle
                 )
                 .accessibilityHidden(true)
@@ -313,7 +313,7 @@ struct GitLabProjectCommitRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(commit.title)
                     .font(
-                        .glabSubheadline.weight(
+                        .appSubheadline.weight(
                             .semibold
                         )
                     )
@@ -322,9 +322,9 @@ struct GitLabProjectCommitRow: View {
                     .multilineTextAlignment(.leading)
 
                 Text(
-                    "\(commit.authorName) · \(GitLabRelativeTimeFormatter.string(from: commit.authoredDate)) · \(commit.shortID)"
+                    "\(commit.authorName) · \(RelativeTimeFormatter.string(from: commit.authoredDate)) · \(commit.shortID)"
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             }

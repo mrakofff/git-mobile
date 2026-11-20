@@ -85,10 +85,10 @@ struct GitLabUserProfileView: View {
                 loadingHeader
                     .padding(20)
             }
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
         case let .failed(error):
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(
+            ContentStateScrollView {
+                RetryStateView(
                     error: error
                 ) {
                     Task {
@@ -139,7 +139,7 @@ struct GitLabUserProfileView: View {
 
                 if let bio = profile.bio {
                     Text(bio)
-                        .font(.glabBody)
+                        .font(.appBody)
                         .frame(
                             maxWidth: .infinity,
                             alignment: .leading
@@ -152,7 +152,7 @@ struct GitLabUserProfileView: View {
                 actionControls(profile)
 
                 if let refreshError = model.refreshError {
-                    GitLabInlineRetryRow(
+                    InlineRetryRow(
                         title: "Profile refresh failed",
                         error: refreshError,
                         accessibilityIdentifier:
@@ -194,7 +194,7 @@ struct GitLabUserProfileView: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 20)
         }
-        .background(Color.glabCanvas)
+        .background(Color.appCanvas)
         .refreshable {
             await model.refresh()
             await handleAuthenticationFailure()
@@ -234,7 +234,7 @@ struct GitLabUserProfileView: View {
                     )
                 }
             }
-            .font(.glabSubheadline)
+            .font(.appSubheadline)
             .foregroundStyle(.secondary)
             .accessibilityElement(
                 children: .combine
@@ -318,7 +318,7 @@ struct GitLabUserProfileView: View {
                 }
                 Text(title)
             }
-            .font(.glabSubheadline.weight(.semibold))
+            .font(.appSubheadline.weight(.semibold))
             .padding(.horizontal, 4)
         }
         .buttonBorderShape(.capsule)
@@ -345,7 +345,7 @@ struct GitLabUserProfileView: View {
                     Image(systemName: "key.horizontal")
                 }
             }
-            .font(.glabBody.weight(.semibold))
+            .font(.appBody.weight(.semibold))
             .frame(width: 22, height: 22)
         }
         .buttonStyle(.glass)
@@ -526,7 +526,7 @@ private struct GitLabUserProfileIdentityHeader:
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(summary.displayName)
-                    .font(.glabTitle2.bold())
+                    .font(.appTitle2.bold())
                     .lineLimit(2)
 
                 HStack(spacing: 6) {
@@ -536,7 +536,7 @@ private struct GitLabUserProfileIdentityHeader:
                         Text(pronouns)
                     }
                 }
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
 
@@ -572,7 +572,7 @@ private struct GitLabUserProfileIdentityHeader:
                         message,
                         systemImage: "message.fill"
                     )
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                 }
@@ -588,12 +588,12 @@ private struct GitLabUserProfileIdentityHeader:
         systemImage: String
     ) -> some View {
         Label(title, systemImage: systemImage)
-            .font(.glabCaption2.weight(.semibold))
+            .font(.appCaption2.weight(.semibold))
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
-            .foregroundStyle(Color.glabAccent)
+            .foregroundStyle(Color.accentColor)
             .background(
-                Color.glabAccent.opacity(0.12),
+                Color.accentColor.opacity(0.12),
                 in: .capsule
             )
     }
@@ -616,12 +616,12 @@ private struct GitLabUserProfileSection<Content: View>:
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(.glabTitle3.bold())
+                .font(.appTitle3.bold())
 
             content
                 .padding(.horizontal, 14)
                 .background(
-                    Color.glabSurface,
+                    Color.appSurface,
                     in: .rect(cornerRadius: 16)
                 )
                 .overlay {
@@ -661,10 +661,10 @@ private struct GitLabUserProfileRows: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.title)
-                            .font(.glabCaption)
+                            .font(.appCaption)
                             .foregroundStyle(.secondary)
                         Text(item.value)
-                            .font(.glabBody)
+                            .font(.appBody)
                             .textSelection(.enabled)
                     }
 
@@ -730,11 +730,11 @@ private struct GitLabUserContactRows: View {
             VStack(alignment: .leading, spacing: 2) {
                 if contact.showsTitle {
                     Text(contact.title)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(.secondary)
                 }
                 Text(contact.value)
-                    .font(.glabBody)
+                    .font(.appBody)
                     .foregroundStyle(.primary)
                     .lineLimit(2)
             }
@@ -743,7 +743,7 @@ private struct GitLabUserContactRows: View {
 
             if showsChevron {
                 Image(systemName: "arrow.up.right")
-                    .font(.glabCaption.weight(.semibold))
+                    .font(.appCaption.weight(.semibold))
                     .foregroundStyle(.tertiary)
                     .accessibilityHidden(true)
             }
@@ -801,20 +801,20 @@ private struct GitLabUserGPGKeysView: View {
     private var content: some View {
         switch model.gpgKeysState {
         case .idle, .loading:
-            GitLabContentStateScrollView {
+            ContentStateScrollView {
                 ProgressView("Loading GPG keys")
             }
         case let .failed(error):
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(error: error) {
+            ContentStateScrollView {
+                RetryStateView(error: error) {
                     Task {
                         await model.retryGPGKeys()
                     }
                 }
             }
         case let .loaded(keys) where keys.isEmpty:
-            GitLabContentStateScrollView {
-                GitLabEmptyStateView(
+            ContentStateScrollView {
+                EmptyStateView(
                     title: "No Public GPG Keys",
                     message:
                         "This user has not published a GPG key on GitLab.",
@@ -822,7 +822,7 @@ private struct GitLabUserGPGKeysView: View {
                 )
             }
         case let .loaded(keys):
-            GlabList {
+            PlainList {
                 Section {
                     ForEach(keys) { key in
                         NavigationLink {
@@ -838,7 +838,7 @@ private struct GitLabUserGPGKeysView: View {
                                     "GPG key #\(key.id)",
                                     systemImage: "key.horizontal"
                                 )
-                                .font(.glabBody.weight(.semibold))
+                                .font(.appBody.weight(.semibold))
 
                                 if let createdAt = key.createdAt {
                                     Text(
@@ -848,7 +848,7 @@ private struct GitLabUserGPGKeysView: View {
                                                 time: .omitted
                                             )
                                     )
-                                    .font(.glabCaption)
+                                    .font(.appCaption)
                                     .foregroundStyle(.secondary)
                                 }
                             }
@@ -885,12 +885,12 @@ private struct GitLabUserGPGKeyDetailView: View {
                 )
                 .padding(16)
                 .background(
-                    Color.glabSurface,
+                    Color.appSurface,
                     in: .rect(cornerRadius: 14)
                 )
                 .padding(16)
         }
-        .background(Color.glabCanvas)
+        .background(Color.appCanvas)
         .navigationTitle("GPG Key #\(key.id)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

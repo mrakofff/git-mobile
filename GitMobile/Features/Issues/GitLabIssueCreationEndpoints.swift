@@ -140,7 +140,7 @@ nonisolated enum GitLabIssueCreationEndpoints {
 
     private static let statusesQuery =
         """
-        query GlabIssueCreationStatuses($projectPath: ID!) {
+        query IssueCreationStatuses($projectPath: ID!) {
           project(fullPath: $projectPath) {
             fullPath
             workItemTypes(name: ISSUE, first: 2) {

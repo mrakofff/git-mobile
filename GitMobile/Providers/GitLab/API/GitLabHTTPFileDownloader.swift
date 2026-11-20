@@ -190,7 +190,7 @@ nonisolated struct
     ) {
         let fileURL = directory.appending(
             path:
-                ".glab-download-"
+                ".gitmobile-download-"
                 + UUID().uuidString,
             directoryHint: .notDirectory
         )

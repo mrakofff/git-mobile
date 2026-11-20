@@ -119,7 +119,7 @@ struct GitLabDiffCollectionView: UIViewRepresentable {
             collectionViewLayout: layout
         )
         collectionView.backgroundColor =
-            .glabSurface
+            .appSurface
         collectionView.alwaysBounceVertical = true
         collectionView.alwaysBounceHorizontal = true
         collectionView.showsVerticalScrollIndicator =
@@ -709,9 +709,9 @@ final class GitLabDiffCollectionViewCell:
         newLineLabel.adjustsFontForContentSizeCategory =
             true
         oldLineLabel.backgroundColor =
-            .glabRaisedSurface
+            .appRaisedSurface
         newLineLabel.backgroundColor =
-            .glabRaisedSurface
+            .appRaisedSurface
 
         textView.isEditable = false
         textView.isSelectable = true
@@ -906,7 +906,7 @@ final class GitLabDiffCollectionViewCell:
                 text,
                 textColor: .secondaryLabel,
                 backgroundColor:
-                    .glabRaisedSurface,
+                    .appRaisedSurface,
                 accessibilityLabel: text
             )
         case let .fileMetadata(text):
@@ -914,7 +914,7 @@ final class GitLabDiffCollectionViewCell:
                 text,
                 textColor: .secondaryLabel,
                 backgroundColor:
-                    .glabRaisedSurface,
+                    .appRaisedSurface,
                 accessibilityLabel:
                     "File metadata, \(text)"
             )

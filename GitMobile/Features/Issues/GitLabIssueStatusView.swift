@@ -163,11 +163,11 @@ struct GitLabIssueStatusControl: View {
                     systemName:
                         "exclamationmark.triangle.fill"
                 )
-                .font(.glabCaption2)
+                .font(.appCaption2)
             }
         }
         .font(
-            .glabSubheadline.weight(.semibold)
+            .appSubheadline.weight(.semibold)
         )
         .foregroundStyle(
             color(for: presentation.tone)

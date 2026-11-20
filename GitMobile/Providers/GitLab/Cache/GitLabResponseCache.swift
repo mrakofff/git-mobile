@@ -204,14 +204,7 @@ nonisolated extension GitLabResponseCachePolicy {
     )
 }
 
-nonisolated enum GitLabCachedResponseFreshness:
-    Equatable,
-    Sendable
-{
-    case fresh
-    case stale
-    case expired
-}
+typealias GitLabCachedResponseFreshness = CachedResponseFreshness
 
 nonisolated struct GitLabCachedResponse:
     Codable,

@@ -5,8 +5,8 @@ struct GitLabPrivacyAndAccessView: View {
         GitLabPrivacyAndAccessPresentation
 
     var body: some View {
-        GlabList {
-            Section("GitLab permission") {
+        PlainList {
+            Section("Permission") {
                 LabeledContent(
                     "API scope",
                     value: presentation.scopeName
@@ -26,14 +26,14 @@ struct GitLabPrivacyAndAccessView: View {
                         systemName:
                             "person.badge.shield.checkmark"
                     )
-                    .foregroundStyle(Color.glabAccent)
+                    .foregroundStyle(Color.accentColor)
                 }
 
                 Label {
                     Text(presentation.storageSummary)
                 } icon: {
                     Image(systemName: "key.fill")
-                        .foregroundStyle(Color.glabAccent)
+                        .foregroundStyle(Color.accentColor)
                 }
             }
 
@@ -42,7 +42,7 @@ struct GitLabPrivacyAndAccessView: View {
                     Text(presentation.dataUseSummary)
                 } icon: {
                     Image(systemName: "hand.raised.fill")
-                        .foregroundStyle(Color.glabAccent)
+                        .foregroundStyle(Color.accentColor)
                 }
 
                 if let privacyPolicyURL =

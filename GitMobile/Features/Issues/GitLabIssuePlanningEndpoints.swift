@@ -74,7 +74,7 @@ nonisolated enum GitLabIssuePlanningEndpoints {
 
     private static let planningQuery =
         """
-        query GlabIssuePlanning($projectPath: ID!, $iid: String!) {
+        query IssuePlanning($projectPath: ID!, $iid: String!) {
           project(fullPath: $projectPath) {
             fullPath
             workItems(iids: [$iid], first: 2) {
@@ -111,7 +111,7 @@ nonisolated enum GitLabIssuePlanningEndpoints {
 
     private static let updateMilestoneMutation =
         """
-        mutation GlabUpdateIssueMilestone(
+        mutation UpdateIssueMilestone(
           $workItemID: WorkItemID!
           $milestoneID: MilestoneID
         ) {
@@ -150,7 +150,7 @@ nonisolated enum GitLabIssuePlanningEndpoints {
 
     private static let updateIterationMutation =
         """
-        mutation GlabUpdateIssueIteration(
+        mutation UpdateIssueIteration(
           $workItemID: WorkItemID!
           $iterationID: IterationID
         ) {

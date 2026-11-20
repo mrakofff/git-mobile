@@ -3,7 +3,7 @@ import Testing
 @testable import GitMobile
 
 @Suite("GitLab duration formatting")
-struct GitLabDurationFormatterTests {
+struct DurationFormatterTests {
     @Test(
         "Formats compact pipeline durations",
         arguments: [
@@ -20,7 +20,7 @@ struct GitLabDurationFormatterTests {
         expected: String
     ) {
         #expect(
-            GitLabDurationFormatter.string(
+            DurationFormatter.string(
                 seconds: seconds
             ) == expected
         )
@@ -29,17 +29,17 @@ struct GitLabDurationFormatterTests {
     @Test("Rejects unusable durations")
     func rejectsInvalidValues() {
         #expect(
-            GitLabDurationFormatter.string(
+            DurationFormatter.string(
                 seconds: -1
             ) == nil
         )
         #expect(
-            GitLabDurationFormatter.string(
+            DurationFormatter.string(
                 seconds: .infinity
             ) == nil
         )
         #expect(
-            GitLabDurationFormatter.string(
+            DurationFormatter.string(
                 seconds: .nan
             ) == nil
         )

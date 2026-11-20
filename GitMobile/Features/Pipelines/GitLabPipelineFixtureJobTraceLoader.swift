@@ -132,7 +132,7 @@
                 )
             let traceFileURL =
                 directoryURL.appending(
-                    path: ".glab-fixture.raw",
+                    path: ".gitmobile-fixture.raw",
                     directoryHint:
                         .notDirectory
                 )

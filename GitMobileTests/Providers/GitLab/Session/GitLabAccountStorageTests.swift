@@ -35,7 +35,7 @@ struct GitLabAccountStorageTests {
 
     @Test("Versioned account index round-trips without credentials")
     func persistsAccountIndex() throws {
-        let suiteName = "com.glab.tests.accounts.\(UUID().uuidString)"
+        let suiteName = "com.demo.tests.accounts.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer {
             defaults.removePersistentDomain(forName: suiteName)
@@ -106,7 +106,7 @@ struct GitLabAccountStorageTests {
 
     @Test("Corrupt account-index data is not treated as signed out")
     func rejectsCorruptAccountIndex() throws {
-        let suiteName = "com.glab.tests.accounts.\(UUID().uuidString)"
+        let suiteName = "com.demo.tests.accounts.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer {
             defaults.removePersistentDomain(forName: suiteName)

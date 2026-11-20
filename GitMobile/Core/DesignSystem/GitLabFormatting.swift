@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated enum GitLabRelativeTimeFormatter {
+nonisolated enum RelativeTimeFormatter {
     static func string(
         from date: Date,
         relativeTo referenceDate: Date = Date()
@@ -27,7 +27,7 @@ nonisolated enum GitLabRelativeTimeFormatter {
     }
 }
 
-nonisolated enum GitLabDurationFormatter {
+nonisolated enum DurationFormatter {
     static func string(
         seconds: TimeInterval
     ) -> String? {
@@ -63,7 +63,7 @@ nonisolated enum GitLabDurationFormatter {
     }
 }
 
-nonisolated enum GitLabIssueDateFormatter {
+nonisolated enum IssueDateFormatter {
     static func dueDate(
         _ value: String,
         locale: Locale = .current

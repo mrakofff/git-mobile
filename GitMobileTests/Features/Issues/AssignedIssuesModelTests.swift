@@ -414,7 +414,7 @@ struct AssignedIssuesModelTests {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
 
         #expect(
-            GitLabRelativeTimeFormatter.string(
+            RelativeTimeFormatter.string(
                 from: now.addingTimeInterval(-elapsed),
                 relativeTo: now
             ) == expected
@@ -424,13 +424,13 @@ struct AssignedIssuesModelTests {
     @Test("Formats GitLab date-only values")
     func formatsDueDate() {
         #expect(
-            GitLabIssueDateFormatter.dueDate(
+            IssueDateFormatter.dueDate(
                 "2026-07-27",
                 locale: Locale(identifier: "en_US")
             ) == "Jul 27, 2026"
         )
         #expect(
-            GitLabIssueDateFormatter.dueDate(
+            IssueDateFormatter.dueDate(
                 "not-a-date",
                 locale: Locale(identifier: "en_US")
             ) == nil

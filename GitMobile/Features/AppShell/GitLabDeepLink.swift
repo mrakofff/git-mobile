@@ -370,6 +370,20 @@ nonisolated enum GitLabDeepLinkDecision:
     case addAccount(sourceURL: URL)
     case browserFallback(sourceURL: URL)
     case rejected
+
+    var sourceURL: URL? {
+        switch self {
+        case .open(_, _, let sourceURL),
+             .confirmSwitch(_, _, let sourceURL),
+             .chooseAccount(_, _, let sourceURL),
+             .signedOut(let sourceURL),
+             .addAccount(let sourceURL),
+             .browserFallback(let sourceURL):
+            sourceURL
+        case .rejected:
+            nil
+        }
+    }
 }
 
 nonisolated enum GitLabDeepLinkAccountMatcher {

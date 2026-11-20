@@ -16,8 +16,8 @@ struct GitLabMergeRequestCreationBranchPickerView:
         NavigationStack {
             Group {
                 if branchesModel.isLoadingInitial {
-                    GitLabContentStateScrollView {
-                        GitLabLoadingStateView(
+                    ContentStateScrollView {
+                        LoadingStateView(
                             message:
                                 "Loading branches"
                         )
@@ -27,8 +27,8 @@ struct GitLabMergeRequestCreationBranchPickerView:
                     let error =
                         branchesModel.loadError
                 {
-                    GitLabContentStateScrollView {
-                        GitLabRetryStateView(
+                    ContentStateScrollView {
+                        RetryStateView(
                             error: error
                         ) {
                             Task {
@@ -41,14 +41,14 @@ struct GitLabMergeRequestCreationBranchPickerView:
                     branchList
                 }
             }
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(
                 edge: .top,
                 spacing: 0
             ) {
-                GitLabSearchField(
+                SearchField(
                     text: $searchText,
                     prompt: "Find a branch",
                     accessibilityIdentifier:
@@ -91,7 +91,7 @@ struct GitLabMergeRequestCreationBranchPickerView:
     }
 
     private var branchList: some View {
-        GlabList {
+        PlainList {
             ForEach(filteredBranches) { branch in
                 Button {
                     select(branch.name)
@@ -103,7 +103,7 @@ struct GitLabMergeRequestCreationBranchPickerView:
                                 "arrow.triangle.branch"
                         )
                         .foregroundStyle(
-                            Color.glabAccent
+                            Color.accentColor
                         )
                         .accessibilityHidden(true)
 
@@ -118,7 +118,7 @@ struct GitLabMergeRequestCreationBranchPickerView:
 
                             if branch.isDefault {
                                 Text("Default")
-                                    .font(.glabCaption)
+                                    .font(.appCaption)
                                     .foregroundStyle(
                                         .secondary
                                     )
@@ -134,9 +134,9 @@ struct GitLabMergeRequestCreationBranchPickerView:
                                 systemName:
                                     "checkmark"
                             )
-                            .font(.glabBody.bold())
+                            .font(.appBody.bold())
                             .foregroundStyle(
-                                Color.glabAccent
+                                Color.accentColor
                             )
                             .accessibilityLabel(
                                 "Selected"

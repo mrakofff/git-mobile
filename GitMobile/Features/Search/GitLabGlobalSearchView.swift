@@ -8,7 +8,7 @@ struct GitLabGlobalSearchView: View {
     var body: some View {
         @Bindable var model = model
 
-        GlabList {
+        PlainList {
             if model.normalizedQuery.isEmpty {
                 searchPrompt
                 recentQueries
@@ -36,7 +36,7 @@ struct GitLabGlobalSearchView: View {
             edge: .top,
             spacing: 0
         ) {
-            GitLabSearchField(
+            SearchField(
                 text: $model.query,
                 prompt:
                     "Projects, issues, merge requests",
@@ -63,7 +63,7 @@ struct GitLabGlobalSearchView: View {
             await handleAuthenticationFailure()
         }
         .background(
-            Color.glabCanvas
+            Color.appCanvas
         )
         .accessibilityIdentifier(
             "search.screen"
@@ -87,14 +87,14 @@ struct GitLabGlobalSearchView: View {
                         "Couldn’t search GitLab"
                     )
                     .font(
-                        .glabCallout.weight(
+                        .appCallout.weight(
                             .semibold
                         )
                     )
                     Text(
                         "Try all three categories again."
                     )
-                    .font(.glabCaption)
+                    .font(.appCaption)
                 }
                 .frame(
                     maxWidth: .infinity,
@@ -186,7 +186,7 @@ struct GitLabGlobalSearchView: View {
                     "exclamationmark.triangle.fill"
             )
         }
-        .font(.glabCallout)
+        .font(.appCallout)
         .foregroundStyle(.orange)
         .listRowBackground(
             Color.orange.opacity(0.1)
@@ -302,7 +302,7 @@ struct GitLabGlobalSearchView: View {
                             + " aren’t available"
                     )
                     .font(
-                        .glabCallout.weight(
+                        .appCallout.weight(
                             .semibold
                         )
                     )
@@ -311,7 +311,7 @@ struct GitLabGlobalSearchView: View {
                             error: error
                         ).message
                     )
-                    .font(.glabCaption)
+                    .font(.appCaption)
                 }
             } icon: {
                 Image(
@@ -325,7 +325,7 @@ struct GitLabGlobalSearchView: View {
                     + scope.rawValue
             )
         case let .failed(error):
-            GitLabInlineRetryRow(
+            InlineRetryRow(
                 title:
                     "Couldn’t search "
                     + scope.title.lowercased(),
@@ -352,7 +352,7 @@ struct GitLabGlobalSearchView: View {
             HStack {
                 Spacer()
                 ProgressView("Loading more…")
-                    .font(.glabFootnote)
+                    .font(.appFootnote)
                 Spacer()
             }
             .accessibilityIdentifier(
@@ -362,7 +362,7 @@ struct GitLabGlobalSearchView: View {
         } else if
             let error = state.nextPageError
         {
-            GitLabInlineRetryRow(
+            InlineRetryRow(
                 title: "Couldn’t load more",
                 error: error,
                 accessibilityIdentifier:
@@ -439,10 +439,10 @@ private struct GitLabSearchResultRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             GitLabIconView(result.gitLabIcon)
-            .foregroundStyle(Color.glabAccent)
+            .foregroundStyle(Color.accentColor)
             .frame(width: 34, height: 34)
             .background(
-                Color.glabAccent.opacity(0.12),
+                Color.accentColor.opacity(0.12),
                 in: .rect(cornerRadius: 9)
             )
             .accessibilityHidden(true)
@@ -453,13 +453,13 @@ private struct GitLabSearchResultRow: View {
             ) {
                 Text(result.title)
                     .font(
-                        .glabBody.weight(.semibold)
+                        .appBody.weight(.semibold)
                     )
                     .foregroundStyle(.primary)
                     .lineLimit(2)
 
                 Text(result.subtitle)
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
 
@@ -468,7 +468,7 @@ private struct GitLabSearchResultRow: View {
                         result.summaryPreview
                 {
                     Text(description)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(
                             .secondary
                         )

@@ -44,7 +44,7 @@ struct GitLabResourceEditorView: View {
                 editorContent(model: $model)
             }
             .background(
-                Color.glabCanvas
+                Color.appCanvas
             )
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
@@ -95,7 +95,7 @@ struct GitLabResourceEditorView: View {
                 ) {
                     if focusedField == .description {
                         Spacer()
-                        GitLabKeyboardDismissButton {
+                        KeyboardDismissButton {
                             focusedField = nil
                         }
                     }
@@ -186,7 +186,7 @@ struct GitLabResourceEditorView: View {
                 axis: .vertical
             )
             .textFieldStyle(.roundedBorder)
-            .font(.glabHeadline)
+            .font(.appHeadline)
             .lineLimit(1...4)
             .focused(
                 $focusedField,
@@ -257,11 +257,11 @@ struct GitLabResourceEditorView: View {
                 ProgressView()
                     .controlSize(.large)
                 Text("Restoring draft…")
-                    .font(.glabHeadline)
+                    .font(.appHeadline)
                 Text(
                     "Your account-scoped draft is loading."
                 )
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .foregroundStyle(.secondary)
             }
             .frame(
@@ -289,7 +289,7 @@ struct GitLabResourceEditorView: View {
                         text: text,
                         selection: selection
                     )
-                    .font(.glabBody)
+                    .font(.appBody)
                     .padding(12)
                     .scrollContentBackground(
                         .hidden
@@ -299,7 +299,7 @@ struct GitLabResourceEditorView: View {
                         equals: .description
                     )
                     .background(
-                        Color.glabRaisedSurface
+                        Color.appRaisedSurface
                     )
                     .disabled(
                         !model.wrappedValue
@@ -327,7 +327,7 @@ struct GitLabResourceEditorView: View {
     private var preview: some View {
         ScrollView {
             if model.rawDescription.isEmpty {
-                GitLabEmptyStateView(
+                EmptyStateView(
                     title: "Nothing to preview",
                     message:
                         "The description is empty.",
@@ -790,10 +790,10 @@ private struct GitLabResourceEditorStatusView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(status.title)
-                    .font(.glabCallout.weight(.semibold))
+                    .font(.appCallout.weight(.semibold))
 
                 Text(status.message)
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
 
                 switch status.action {
@@ -802,7 +802,7 @@ private struct GitLabResourceEditorStatusView: View {
                         "Try Saving Draft Again",
                         action: retryDraftStorage
                     )
-                    .font(.glabCallout.weight(.semibold))
+                    .font(.appCallout.weight(.semibold))
                     .accessibilityIdentifier(
                         "resourceEditor.retryDraft"
                     )
@@ -811,7 +811,7 @@ private struct GitLabResourceEditorStatusView: View {
                         "Check GitLab",
                         action: checkGitLab
                     )
-                    .font(.glabCallout.weight(.semibold))
+                    .font(.appCallout.weight(.semibold))
                     .accessibilityIdentifier(
                         "resourceEditor.checkGitLab"
                     )

@@ -151,14 +151,14 @@ private struct GitLabRepositoryDirectoryView:
             .scrollDismissesKeyboard(
                 .interactively
             )
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(
                 edge: .top,
                 spacing: 0
             ) {
-                GitLabSearchField(
+                SearchField(
                     text: $searchText,
                     prompt: "Search repository",
                     accessibilityIdentifier:
@@ -230,7 +230,7 @@ private struct GitLabRepositoryDirectoryView:
             searchContent
         } else if model.isLoadingInitial {
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message: "Loading files"
                 )
                 .padding(20)
@@ -239,8 +239,8 @@ private struct GitLabRepositoryDirectoryView:
             model.items.isEmpty,
             let error = model.loadError
         {
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(error: error) {
+            ContentStateScrollView {
+                RetryStateView(error: error) {
                     Task {
                         await model.refresh()
                         await handleAuthenticationFailure()
@@ -251,8 +251,8 @@ private struct GitLabRepositoryDirectoryView:
             model.items.isEmpty,
             model.hasLoaded
         {
-            GitLabContentStateScrollView {
-                GitLabEmptyStateView(
+            ContentStateScrollView {
+                EmptyStateView(
                     title: "No files",
                     message: path.isEmpty
                         ? "This branch is empty."
@@ -290,19 +290,19 @@ private struct GitLabRepositoryDirectoryView:
                     .padding(.vertical, 2)
                 }
                 .listRowBackground(
-                    Color.glabRaisedSurface
+                    Color.appRaisedSurface
                 )
             }
         }
     }
 
     private var directoryList: some View {
-        GlabList {
+        PlainList {
             if
                 model.didFailRefresh,
                 let error = model.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title: "Couldn’t refresh files",
                     error: error,
                     accessibilityIdentifier:
@@ -401,7 +401,7 @@ private struct GitLabRepositoryDirectoryView:
             HStack {
                 Spacer()
                 ProgressView("Loading more…")
-                    .font(.glabFootnote)
+                    .font(.appFootnote)
                 Spacer()
             }
             .listRowBackground(Color.clear)
@@ -409,7 +409,7 @@ private struct GitLabRepositoryDirectoryView:
             model.didFailNextPage,
             let error = model.loadError
         {
-            GitLabInlineRetryRow(
+            InlineRetryRow(
                 title: "Couldn’t load more files",
                 error: error,
                 accessibilityIdentifier:
@@ -430,7 +430,7 @@ private struct GitLabRepositoryDirectoryView:
             searchModel.results.isEmpty
         {
             ScrollView {
-                GitLabLoadingStateView(
+                LoadingStateView(
                     message: "Searching files"
                 )
                 .padding(20)
@@ -439,8 +439,8 @@ private struct GitLabRepositoryDirectoryView:
             searchModel.results.isEmpty,
             let error = searchModel.error
         {
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(error: error) {
+            ContentStateScrollView {
+                RetryStateView(error: error) {
                     Task {
                         await searchModel.retry()
                         await handleAuthenticationFailure()
@@ -460,7 +460,7 @@ private struct GitLabRepositoryDirectoryView:
     }
 
     private var searchResultsList: some View {
-        GlabList {
+        PlainList {
             ForEach(searchModel.results) { result in
                 NavigationLink {
                     fileView(
@@ -491,12 +491,12 @@ private struct GitLabRepositoryDirectoryView:
                 HStack {
                     Spacer()
                     ProgressView("Loading more…")
-                        .font(.glabFootnote)
+                        .font(.appFootnote)
                     Spacer()
                 }
                 .listRowBackground(Color.clear)
             } else if let error = searchModel.error {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title: "Couldn’t load more results",
                     error: error,
                     accessibilityIdentifier:
@@ -623,10 +623,10 @@ private struct GitLabRepositoryEntryLabel: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
-                .font(.glabBody)
+                .font(.appBody)
                 .foregroundStyle(
                     isDirectory
-                        ? Color.glabAccent
+                        ? Color.accentColor
                         : Color.secondary
                 )
                 .frame(width: 26)
@@ -637,13 +637,13 @@ private struct GitLabRepositoryEntryLabel: View {
                 spacing: 2
             ) {
                 Text(name)
-                    .font(.glabBody)
+                    .font(.appBody)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
                 if let detail, !detail.isEmpty {
                     Text(detail)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -712,7 +712,7 @@ private struct GitLabRepositoryBranchPickerView:
                 edge: .top,
                 spacing: 0
             ) {
-                GitLabSearchField(
+                SearchField(
                     text: $searchText,
                     prompt: "Find a branch",
                     accessibilityIdentifier:
@@ -739,14 +739,14 @@ private struct GitLabRepositoryBranchPickerView:
             .task(id: searchText) {
                 await updateSearch()
             }
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
     }
 
     @ViewBuilder
     private var content: some View {
         if activeModel.isLoadingInitial {
-            GitLabContentStateScrollView {
-                GitLabLoadingStateView(
+            ContentStateScrollView {
+                LoadingStateView(
                     message: "Loading branches"
                 )
             }
@@ -754,8 +754,8 @@ private struct GitLabRepositoryBranchPickerView:
             activeModel.items.isEmpty,
             let error = activeModel.loadError
         {
-            GitLabContentStateScrollView {
-                GitLabRetryStateView(error: error) {
+            ContentStateScrollView {
+                RetryStateView(error: error) {
                     Task {
                         await activeModel.refresh()
                         await handleAuthenticationFailure()
@@ -768,7 +768,7 @@ private struct GitLabRepositoryBranchPickerView:
     }
 
     private var branchList: some View {
-        GlabList {
+        PlainList {
             if
                 activeModel.items.isEmpty,
                 !trimmedSearchText.isEmpty
@@ -793,7 +793,7 @@ private struct GitLabRepositoryBranchPickerView:
                                     "arrow.triangle.branch"
                             )
                             .foregroundStyle(
-                                Color.glabAccent
+                                Color.accentColor
                             )
                             .accessibilityHidden(true)
 
@@ -808,11 +808,11 @@ private struct GitLabRepositoryBranchPickerView:
 
                                 if branch.isDefault {
                                     Text("Default")
-                                        .font(.glabCaption)
+                                        .font(.appCaption)
                                         .foregroundStyle(.secondary)
                                 } else if branch.isProtected {
                                     Text("Protected")
-                                        .font(.glabCaption)
+                                        .font(.appCaption)
                                         .foregroundStyle(.secondary)
                                 }
                             }
@@ -821,9 +821,9 @@ private struct GitLabRepositoryBranchPickerView:
 
                             if branch.name == selectedRef {
                                 Image(systemName: "checkmark")
-                                    .font(.glabBody.bold())
+                                    .font(.appBody.bold())
                                     .foregroundStyle(
-                                        Color.glabAccent
+                                        Color.accentColor
                                     )
                                     .accessibilityLabel("Selected")
                             }
@@ -845,7 +845,7 @@ private struct GitLabRepositoryBranchPickerView:
                 HStack {
                     Spacer()
                     ProgressView("Loading more…")
-                        .font(.glabFootnote)
+                        .font(.appFootnote)
                     Spacer()
                 }
                 .listRowBackground(Color.clear)
@@ -853,7 +853,7 @@ private struct GitLabRepositoryBranchPickerView:
                 activeModel.didFailNextPage,
                 let error = activeModel.loadError
             {
-                GitLabInlineRetryRow(
+                InlineRetryRow(
                     title: "Couldn’t load more branches",
                     error: error,
                     accessibilityIdentifier:
@@ -996,13 +996,13 @@ struct GitLabRepositoryFileView: View {
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
                         Text(route.fileName)
-                            .font(.glabHeadline)
+                            .font(.appHeadline)
                             .foregroundStyle(.white)
                             .lineLimit(1)
                             .truncationMode(.middle)
 
                         Text(fileSubtitle)
-                            .font(.glabCaption2)
+                            .font(.appCaption2)
                             .foregroundStyle(
                                 .white.opacity(0.72)
                             )
@@ -1281,7 +1281,7 @@ struct GitLabRepositoryFileView: View {
                     maxWidth: .infinity,
                     maxHeight: .infinity
                 )
-                .background(Color.glabCanvas)
+                .background(Color.appCanvas)
         case let .loaded(document):
             if !RepositoryFilePresentation
                 .supportsRenderedMarkdown(document)
@@ -1317,7 +1317,7 @@ struct GitLabRepositoryFileView: View {
                     .buttonStyle(.borderedProminent)
                 }
             }
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
         }
     }
 
@@ -1334,7 +1334,7 @@ struct GitLabRepositoryFileView: View {
             )
             .padding(16)
         }
-        .background(Color.glabCanvas)
+        .background(Color.appCanvas)
         .accessibilityIdentifier(
             "repository.markdown"
         )
@@ -1346,7 +1346,7 @@ struct GitLabRepositoryFileView: View {
         GitLabSourceCollectionView(
             document: document
         )
-        .background(Color.glabSurface)
+        .background(Color.appSurface)
         .safeAreaInset(
             edge: .bottom,
             spacing: 0
@@ -1355,13 +1355,13 @@ struct GitLabRepositoryFileView: View {
                 Text(
                     "\(document.truncatedLineCount.formatted()) long lines truncated for display"
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
                 .frame(maxWidth: .infinity)
                 .background(
-                    Color.glabRaisedSurface
+                    Color.appRaisedSurface
                 )
             }
         }
@@ -1413,12 +1413,12 @@ struct GitLabRepositoryFileView: View {
                         .displayTitle
                 )
                     .font(
-                        .glabCaption2.weight(.semibold)
+                        .appCaption2.weight(.semibold)
                     )
                     .foregroundStyle(.secondary)
 
                 Text("·")
-                    .font(.glabCaption2)
+                    .font(.appCaption2)
                     .foregroundStyle(.tertiary)
 
                 Text(
@@ -1426,15 +1426,15 @@ struct GitLabRepositoryFileView: View {
                         .formatted()
                         + " lines"
                 )
-                    .font(.glabCaption2)
+                    .font(.appCaption2)
                     .foregroundStyle(.secondary)
 
                 Text("·")
-                    .font(.glabCaption2)
+                    .font(.appCaption2)
                     .foregroundStyle(.tertiary)
 
                 Text(byteCountLabel(document))
-                    .font(.glabCaption2)
+                    .font(.appCaption2)
                     .foregroundStyle(.secondary)
             }
             .lineLimit(1)
@@ -1471,7 +1471,7 @@ struct GitLabRepositoryFileView: View {
                     systemName:
                         "clock.arrow.circlepath"
                 )
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .accessibilityLabel("History")
             }
 
@@ -1483,14 +1483,14 @@ struct GitLabRepositoryFileView: View {
                     systemName:
                         "square.and.arrow.up"
                 )
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
             }
             .accessibilityLabel("Share contents")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(
-            Color.glabRaisedSurface
+            Color.appRaisedSurface
         )
     }
 
@@ -1501,7 +1501,7 @@ struct GitLabRepositoryFileView: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
         }
         .accessibilityLabel(label)
     }

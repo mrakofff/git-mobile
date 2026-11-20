@@ -57,7 +57,7 @@ struct GitLabDiscussionNoteEditorView: View {
                         systemImage:
                             "exclamationmark.triangle"
                     )
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.orange)
                     .accessibilityIdentifier(
                         "discussion.noteEditor.failure"
@@ -67,12 +67,12 @@ struct GitLabDiscussionNoteEditorView: View {
                 Text(
                     "Markdown, mentions, quick actions, and other GitLab formatting are preserved."
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
             }
             .padding(20)
             .background(
-                Color.glabCanvas
+                Color.appCanvas
             )
             .navigationTitle("Edit comment")
             .navigationBarTitleDisplayMode(.inline)
@@ -110,7 +110,7 @@ struct GitLabDiscussionNoteEditorView: View {
                 ) {
                     if editorIsFocused {
                         Spacer()
-                        GitLabKeyboardDismissButton {
+                        KeyboardDismissButton {
                             editorIsFocused = false
                         }
                     }
@@ -162,7 +162,7 @@ struct GitLabDiscussionNoteEditorView: View {
                 )
         }
         .background(
-            Color.glabRaisedSurface,
+            Color.appRaisedSurface,
             in: .rect(cornerRadius: 16)
         )
         .overlay {

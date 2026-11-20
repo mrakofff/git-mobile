@@ -855,7 +855,7 @@ private extension GitLabRawFileSessionTests {
             .temporaryDirectory
             .appending(
                 path:
-                    "GlabRawFileSessionTests-"
+                    "GitMobileRawFileSessionTests-"
                     + UUID().uuidString,
                 directoryHint: .isDirectory
             )

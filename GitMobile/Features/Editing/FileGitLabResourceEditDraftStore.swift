@@ -18,7 +18,7 @@ actor FileGitLabResourceEditDraftStore:
 
     private static let formatVersion = 2
     private static let directoryName =
-        "GlabGitLabResourceEditDrafts"
+        "GitMobileGitLabResourceEditDrafts"
 
     private let rootDirectory: URL
     private let fileManager: FileManager

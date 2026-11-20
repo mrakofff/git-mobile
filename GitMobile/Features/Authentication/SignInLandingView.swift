@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct GitLabOAuthSignInScene: View {
+struct SignInLandingScene: View {
     @State private var model: GitLabOAuthSignInModel
     private let appSession: AppSession
     private let authenticationMessage: String?
@@ -37,7 +37,7 @@ struct GitLabOAuthSignInScene: View {
     }
 
     var body: some View {
-        GitLabOAuthSignInView(
+        SignInLandingView(
             model: model,
             appSession: appSession,
             authenticationMessage: authenticationMessage
@@ -45,14 +45,16 @@ struct GitLabOAuthSignInScene: View {
     }
 }
 
-struct GitLabOAuthSignInView: View {
+struct SignInLandingView: View {
     @Bindable var model: GitLabOAuthSignInModel
     let appSession: AppSession
     let authenticationMessage: String?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var showsAccessTokenSignIn = false
+    @State private var tokenSignInSheet: TokenSignInSheet?
+    @State private var showsGitHubDeviceFlow = false
+    @State private var showsGitLabWebSignIn = false
     @State private var showsPrivacyAndAccess = false
     @State private var showsSelfManagedSignIn = false
 
@@ -88,7 +90,7 @@ struct GitLabOAuthSignInView: View {
 
                             Spacer(minLength: 28)
 
-                            signInFooter
+                            AppFooter()
                         }
                         .frame(
                             maxWidth: .infinity,
@@ -112,9 +114,25 @@ struct GitLabOAuthSignInView: View {
                 SelfManagedGitLabOAuthView(model: model)
                     .presentationDragIndicator(.visible)
             }
-            .sheet(isPresented: $showsAccessTokenSignIn) {
+            .sheet(item: $tokenSignInSheet) { sheet in
                 PersonalAccessTokenSignInScene(
                     appSession: appSession,
+                    provider: sheet.provider,
+                    showsCancelButton: true
+                )
+                .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showsGitHubDeviceFlow) {
+                GitHubDeviceFlowSignInScene(
+                    appSession: appSession,
+                    showsCancelButton: true
+                )
+                .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showsGitLabWebSignIn) {
+                GitLabWebSignInScene(
+                    appSession: appSession,
+                    model: model,
                     showsCancelButton: true
                 )
                 .presentationDragIndicator(.visible)
@@ -130,11 +148,11 @@ struct GitLabOAuthSignInView: View {
 
     private var backdrop: some View {
         ZStack {
-            Color.glabSurface
+            Color.appSurface
 
             RadialGradient(
                 colors: [
-                    Color.glabBrandWarm.opacity(
+                    Color.appBrandWarm.opacity(
                         colorScheme == .dark ? 0.22 : 0.13
                     ),
                     .clear,
@@ -181,7 +199,7 @@ struct GitLabOAuthSignInView: View {
     }
 
     private var brandLogo: some View {
-        Image("GlabLogo")
+        Image("AppLogo")
             .resizable()
             .scaledToFit()
             .frame(
@@ -190,7 +208,7 @@ struct GitLabOAuthSignInView: View {
             )
             .clipShape(.rect(cornerRadius: 20))
             .shadow(
-                color: Color.glabBrandWarm.opacity(
+                color: Color.appBrandWarm.opacity(
                     colorScheme == .dark ? 0.22 : 0.12
                 ),
                 radius: 20,
@@ -208,13 +226,13 @@ struct GitLabOAuthSignInView: View {
             spacing: 3
         ) {
             Text(GitLabAppBranding.appName)
-                .font(.glabLargeTitle.bold())
+                .font(.appLargeTitle.bold())
 
             Text("Your GitLab, in your pocket.")
-                .font(.glabHeadline)
+                .font(.appHeadline)
 
             Text("Independent client for iPhone")
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .foregroundStyle(.secondary)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -225,62 +243,114 @@ struct GitLabOAuthSignInView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Sign in")
-                    .font(.glabTitle2.bold())
+                    .font(.appTitle2.bold())
 
-                Text("Choose where your GitLab account lives.")
-                    .font(.glabSubheadline)
+                Text("Choose where your account lives.")
+                    .font(.appSubheadline)
                     .foregroundStyle(.secondary)
             }
 
             actionButtons
+
+            otherWaysDisclosure
 
             privacyAndSecurityButton
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder
     private var actionButtons: some View {
-        if #available(iOS 26.0, *) {
-            GlassEffectContainer(spacing: 12) {
-                actionButtonStack
-            }
-        } else {
-            actionButtonStack
-        }
+        providerPillRow
     }
 
-    private var actionButtonStack: some View {
-        VStack(spacing: 12) {
+    private var providerPillRow: some View {
+        VStack(spacing: 0) {
             gitLabDotComButton
-            selfManagedButton
-            accessTokenButton
+            rowDivider
+            githubButton
+            rowDivider
+            bitbucketRow
         }
+        .background(Color.appRaisedSurface, in: .rect(cornerRadius: 16))
         .frame(maxWidth: .infinity)
+    }
+
+    private var rowDivider: some View {
+        Divider()
+            .padding(.leading, 50)
+    }
+
+    /// Placeholder: Bitbucket sign-in has no flow yet — the row shows the
+    /// shape of the list so future providers slot in naturally.
+    private var bitbucketRow: some View {
+        Button {} label: {
+            SignInProviderRow(
+                image: Image(systemName: "tray.full.fill"),
+                title: "Bitbucket",
+                caption: "Coming soon"
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(true)
+        .accessibilityIdentifier("oauth.bitbucket")
+    }
+
+    /// GitHub sign-in: the Device Flow sheet (mrakofff/gitlab-mobile#14),
+    /// with the PAT path as its in-sheet fallback.
+    private var githubButton: some View {
+        Button {
+            showsGitHubDeviceFlow = true
+        } label: {
+            SignInProviderRow(
+                image: Image("GitHubMark"),
+                title: "GitHub",
+                caption: GitHubDeviceFlowRuntimeConfiguration
+                    .githubComClientID() == nil
+                    ? "Needs a GitHub App"
+                    : "Web sign-in"
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(model.isSubmitting)
+        .accessibilityIdentifier("oauth.github")
+    }
+
+    private var otherWaysDisclosure: some View {
+        DisclosureGroup {
+            VStack(spacing: 2) {
+                selfManagedButton
+            }
+            .padding(.top, 6)
+        } label: {
+            Label("Other ways to sign in", systemImage: "ellipsis.circle")
+                .font(.appSubheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+        }
+        .tint(.secondary)
+        .accessibilityIdentifier("oauth.otherWays")
     }
 
     private var gitLabDotComButton: some View {
         Button {
-            model.usesCustomInstance = false
-            Task {
-                await model.signIn()
+            if model.isGitLabDotComConfigured {
+                showsGitLabWebSignIn = true
+            } else {
+                // An unconfigured build can't start web sign-in right
+                // away — the setup sheet accepts an Application ID by
+                // hand first (the universal GitLab flow).
+                showsSelfManagedSignIn = true
             }
         } label: {
-            signInActionLabel(
-                title:
-                    model.isSubmitting
-                        ? "Opening GitLab…"
-                        : "Continue with GitLab.com",
-                systemImage: "safari.fill",
-                showsProgress: model.isSubmitting
+            SignInProviderRow(
+                image: Image("GitLabLogo"),
+                title: "GitLab",
+                caption: model.isGitLabDotComConfigured
+                    ? "Web sign-in"
+                    : "Web sign-in · asks for an app ID"
             )
         }
-        .oauthPrimaryButtonStyle()
-        .controlSize(.large)
-        .disabled(
-            !model.isGitLabDotComConfigured
-                || model.isSubmitting
-        )
+        .buttonStyle(.plain)
+        .disabled(model.isSubmitting)
         .accessibilityIdentifier("oauth.submit")
     }
 
@@ -289,34 +359,14 @@ struct GitLabOAuthSignInView: View {
             model.usesCustomInstance = true
             showsSelfManagedSignIn = true
         } label: {
-            signInActionLabel(
-                title: "Self-managed GitLab",
-                subtitle: "Use your instance’s web sign-in",
-                systemImage: "building.2.fill",
-                usesAccentColor: true
-            )
+            Label("Self-managed GitLab", systemImage: "building.2.fill")
+                .font(.appSubheadline)
+                .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                .contentShape(.rect)
         }
-        .oauthSecondaryButtonStyle()
-        .controlSize(.large)
+        .buttonStyle(.plain)
         .disabled(model.isSubmitting)
         .accessibilityIdentifier("oauth.selfManaged")
-    }
-
-    private var accessTokenButton: some View {
-        Button {
-            showsAccessTokenSignIn = true
-        } label: {
-            signInActionLabel(
-                title: "Personal access token",
-                subtitle: "Use an existing API token",
-                systemImage: "key.fill",
-                usesAccentColor: true
-            )
-        }
-        .oauthSecondaryButtonStyle()
-        .controlSize(.large)
-        .disabled(model.isSubmitting)
-        .accessibilityIdentifier("oauth.accessToken")
     }
 
     private var privacyAndSecurityButton: some View {
@@ -325,17 +375,17 @@ struct GitLabOAuthSignInView: View {
         } label: {
             HStack(alignment: .top, spacing: 11) {
                 Image(systemName: "lock.shield.fill")
-                    .font(.glabBody.weight(.semibold))
-                    .foregroundStyle(Color.glabAccent)
+                    .font(.appBody.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
                     .frame(width: 24)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(gitLabDotComActionDetail)
-                        .font(.glabFootnote)
+                        .font(.appFootnote)
                         .foregroundStyle(.secondary)
 
                     Text("Privacy & API access")
-                        .font(.glabFootnote.weight(.semibold))
+                        .font(.appFootnote.weight(.semibold))
                         .foregroundStyle(.primary)
                 }
                 .multilineTextAlignment(.leading)
@@ -343,7 +393,7 @@ struct GitLabOAuthSignInView: View {
                 Spacer(minLength: 8)
 
                 Image(systemName: "chevron.right")
-                    .font(.glabCaption.bold())
+                    .font(.appCaption.bold())
                     .foregroundStyle(.tertiary)
                     .padding(.top, 4)
             }
@@ -353,117 +403,6 @@ struct GitLabOAuthSignInView: View {
         .buttonStyle(.plain)
         .disabled(model.isSubmitting)
         .accessibilityIdentifier("oauth.privacyAndAccess")
-    }
-
-    private var signInFooter: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Text("Made with ❤️ by \(GitLabAppBranding.repositoryOwner) · v\(appVersion)")
-                    .font(.glabCaption)
-                    .foregroundStyle(.secondary)
-
-                Link(destination: repositoryURL) {
-                    Image("GitHubMark")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 16, height: 16)
-                        .frame(width: 28, height: 28)
-                }
-                .oauthFooterLinkStyle()
-                .foregroundStyle(.primary)
-                .accessibilityLabel("View \(GitLabAppBranding.appName) on GitHub")
-                .accessibilityIdentifier("app.githubLink")
-            }
-
-            Text(
-                "Unofficial client. Git Mobile is not affiliated with, "
-                    + "endorsed by, sponsored by, or approved by GitLab Inc. "
-                    + "GITLAB is a trademark of GitLab Inc."
-            )
-            .font(.glabCaption2)
-            .foregroundStyle(.tertiary)
-            .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    @ViewBuilder
-    private func signInActionLabel(
-        title: String,
-        subtitle: String? = nil,
-        systemImage: String,
-        showsProgress: Bool = false,
-        usesAccentColor: Bool = false
-    ) -> some View {
-        HStack(spacing: 12) {
-            actionIcon(
-                systemImage: systemImage,
-                showsProgress: showsProgress
-            )
-            .font(.glabBody.weight(.semibold))
-            .foregroundStyle(
-                usesAccentColor ? Color.glabBrandWarm : Color.white
-            )
-            .frame(width: 24)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.glabHeadline)
-                    .foregroundStyle(
-                        usesAccentColor ? Color.primary : Color.white
-                    )
-
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.glabCaption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 8)
-
-            if !showsProgress {
-                Image(systemName: "chevron.right")
-                    .font(.glabCaption.bold())
-                    .foregroundStyle(
-                        usesAccentColor
-                            ? Color.secondary
-                            : Color.white.opacity(0.75)
-                    )
-            }
-        }
-        .padding(.horizontal, 2)
-        .padding(.vertical, 3)
-        .frame(
-            maxWidth: .infinity,
-            minHeight: 44,
-            alignment: .leading
-        )
-        .contentShape(.rect)
-    }
-
-    @ViewBuilder
-    private func actionIcon(
-        systemImage: String,
-        showsProgress: Bool
-    ) -> some View {
-        if showsProgress {
-            ProgressView()
-        } else {
-            Image(systemName: systemImage)
-        }
-    }
-
-    private var appVersion: String {
-        Bundle.main.object(
-            forInfoDictionaryKey: "CFBundleShortVersionString"
-        ) as? String ?? "1.0"
-    }
-
-    private var repositoryURL: URL {
-        GitLabAppBranding.repositoryURL
     }
 
     private var gitLabDotComActionDetail: String {
@@ -496,6 +435,15 @@ struct GitLabOAuthSignInView: View {
         )
         .accessibilityIdentifier("oauth.error")
     }
+}
+
+/// Sheet identity carries the provider so the token sign-in scene
+/// always mounts with the provider the user tapped — a plain
+/// `isPresented` sheet captures stale state instead.
+private struct TokenSignInSheet: Identifiable {
+    let provider: PatSignInProvider
+
+    var id: PatSignInProvider { provider }
 }
 
 private struct SelfManagedGitLabOAuthView: View {
@@ -534,7 +482,7 @@ private struct SelfManagedGitLabOAuthView: View {
                 .padding(.top, 12)
                 .padding(.bottom, 36)
             }
-            .background(Color.glabCanvas)
+            .background(Color.appCanvas)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Self-managed GitLab")
             .navigationBarTitleDisplayMode(.inline)
@@ -567,7 +515,7 @@ private struct SelfManagedGitLabOAuthView: View {
                 "Use your instance’s normal web sign-in. Passwords, "
                     + "2FA, and SSO never enter \(GitLabAppBranding.appName)."
             )
-            .font(.glabSubheadline)
+            .font(.appSubheadline)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -576,11 +524,11 @@ private struct SelfManagedGitLabOAuthView: View {
     private var configuration: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label("GitLab instance", systemImage: "server.rack")
-                .font(.glabHeadline)
+                .font(.appHeadline)
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Instance URL")
-                    .font(.glabCaption.weight(.semibold))
+                    .font(.appCaption.weight(.semibold))
                     .foregroundStyle(.secondary)
 
                 TextField(
@@ -604,7 +552,7 @@ private struct SelfManagedGitLabOAuthView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("OAuth Application ID")
-                    .font(.glabCaption.weight(.semibold))
+                    .font(.appCaption.weight(.semibold))
                     .foregroundStyle(.secondary)
 
                 TextField(
@@ -624,7 +572,7 @@ private struct SelfManagedGitLabOAuthView: View {
                     "A public identifier from your GitLab "
                         + "administrator—not a secret or API key."
                 )
-                .font(.glabFootnote)
+                .font(.appFootnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -632,7 +580,7 @@ private struct SelfManagedGitLabOAuthView: View {
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            Color.glabRaisedSurface,
+            Color.appRaisedSurface,
             in: .rect(cornerRadius: 20)
         )
     }
@@ -654,13 +602,13 @@ private struct SelfManagedGitLabOAuthView: View {
                         : "Continue in GitLab"
                 )
             }
-            .font(.glabHeadline)
+            .font(.appHeadline)
             .frame(maxWidth: .infinity)
             .frame(minHeight: 30)
         }
         .buttonStyle(.glassProminent)
         .controlSize(.large)
-        .tint(Color.glabAccent)
+        .tint(Color.accentColor)
         .disabled(!model.canSubmit)
         .accessibilityIdentifier("oauth.selfManagedSubmit")
     }
@@ -705,18 +653,18 @@ private struct SelfManagedGitLabOAuthView: View {
                             "Open GitLab OAuth applications",
                             systemImage: "arrow.up.right"
                         )
-                        .font(.glabCallout.weight(.semibold))
+                        .font(.appCallout.weight(.semibold))
                     }
                 }
             }
-            .font(.glabCallout)
+            .font(.appCallout)
             .padding(.top, 12)
         } label: {
             Label(
                 "Self-managed setup",
                 systemImage: "questionmark.circle"
             )
-            .font(.glabHeadline)
+            .font(.appHeadline)
         }
         .padding(.horizontal, 2)
         .accessibilityIdentifier("oauth.setupHelp")
@@ -753,7 +701,7 @@ private struct GitLabOAuthCallout: View {
     var body: some View {
         Label {
             Text(message)
-                .font(.glabCallout)
+                .font(.appCallout)
                 .fixedSize(
                     horizontal: false,
                     vertical: true
@@ -771,41 +719,8 @@ private struct GitLabOAuthCallout: View {
     }
 }
 
-private extension View {
-    @ViewBuilder
-    func oauthPrimaryButtonStyle() -> some View {
-        if #available(iOS 26.0, *) {
-            buttonStyle(.glassProminent)
-                .tint(Color.glabAccent)
-        } else {
-            buttonStyle(.borderedProminent)
-                .tint(Color.glabAccent)
-        }
-    }
-
-    @ViewBuilder
-    func oauthSecondaryButtonStyle() -> some View {
-        if #available(iOS 26.0, *) {
-            buttonStyle(.glass)
-        } else {
-            buttonStyle(.bordered)
-        }
-    }
-
-    @ViewBuilder
-    func oauthFooterLinkStyle() -> some View {
-        if #available(iOS 26.0, *) {
-            buttonStyle(.glass)
-                .controlSize(.small)
-        } else {
-            buttonStyle(.bordered)
-                .controlSize(.small)
-        }
-    }
-}
-
 #Preview {
-    GitLabOAuthSignInScene(
+    SignInLandingScene(
         appSession: AppSession(
             credentialStore: InMemoryGitLabCredentialStore()
         )

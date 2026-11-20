@@ -4,7 +4,7 @@ import Testing
 
 @Suite("GitLab content link")
 struct GitLabContentLinkTests {
-    @Test("Accepts direct HTTPS and a strict glab open wrapper")
+    @Test("Accepts direct HTTPS and a strict demo open wrapper")
     func extractsTargetURL() throws {
         let target = try #require(
             URL(
@@ -51,7 +51,7 @@ struct GitLabContentLinkTests {
             "git-mobile://open?url=https%3A%2F%2Fgitlab.com%2Fg%2Fp"
                 + "&url=https%3A%2F%2Fgitlab.com%2Fother%2Fp",
             "git-mobile://open?url=http%3A%2F%2Fgitlab.com%2Fg%2Fp",
-            "git-mobile://open?url=glab%3A%2F%2Fopen",
+            "git-mobile://open?url=demo%3A%2F%2Fopen",
             "git-mobile://open?url=https%3A%2F%2Fuser%3Apass"
                 + "%40gitlab.com%2Fg%2Fp",
             "https://user:pass@gitlab.com/g/p",

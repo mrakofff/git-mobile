@@ -12,8 +12,10 @@ struct AccountView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(GitLabTodoNotificationManager.self)
     private var todoNotificationManager
-    @Environment(GlabAppearanceStore.self)
+    @Environment(AppAppearanceStore.self)
     private var appearanceStore
+    @Environment(AccountAccentThemeStore.self)
+    private var accountAccentStore
     @State private var showsAddAccount = false
     @State private var pendingRemoval:
         GitLabAccountSummary?
@@ -37,12 +39,13 @@ struct AccountView: View {
 
     var body: some View {
         NavigationStack {
-            GlabList {
+            PlainList {
                 profileSection
                 accountsSection
                 notificationsSection
                 accountSection
                 appearanceSection
+                accentSection
                 privacySection
                 removeCurrentAccountSection
 
@@ -87,7 +90,7 @@ struct AccountView: View {
                 Text(removalMessage(for: account))
             }
             .sheet(isPresented: $showsAddAccount) {
-                GitLabOAuthSignInScene(
+                SignInLandingScene(
                     appSession: appSession
                 )
                 .presentationDragIndicator(.visible)
@@ -154,7 +157,7 @@ struct AccountView: View {
                     profileLabel
                 }
                 .accessibilityHint(
-                    "Opens your public GitLab profile."
+                    "Opens your public profile."
                 )
             } else {
                 profileLabel
@@ -171,7 +174,7 @@ struct AccountView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(session.user.displayName)
-                    .font(.glabTitle3.bold())
+                    .font(.appTitle3.bold())
 
                 Text("@\(session.user.username)")
                     .foregroundStyle(.secondary)
@@ -209,7 +212,7 @@ struct AccountView: View {
                 showsAddAccount = true
             } label: {
                 Label(
-                    "Add GitLab Account",
+                    "Add Account",
                     systemImage: "person.crop.circle.badge.plus"
                 )
             }
@@ -236,7 +239,7 @@ struct AccountView: View {
                     "@\(account.user.username) · "
                         + instanceName(for: account.host)
                 )
-                .font(.glabFootnote)
+                .font(.appFootnote)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             }
@@ -245,11 +248,11 @@ struct AccountView: View {
 
             if account.id == appSession.activeAccountID {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Color.glabAccent)
+                    .foregroundStyle(Color.accentColor)
                     .accessibilityLabel("Current account")
             } else {
                 Image(systemName: "chevron.right")
-                    .font(.glabFootnote.weight(.semibold))
+                    .font(.appFootnote.weight(.semibold))
                     .foregroundStyle(.tertiary)
                     .accessibilityHidden(true)
             }
@@ -258,7 +261,7 @@ struct AccountView: View {
     }
 
     private var accountSection: some View {
-        Section("GitLab account") {
+        Section("Session") {
             LabeledContent("Host", value: instanceName)
             LabeledContent("Authentication", value: authenticationMethod)
             LabeledContent("API access", value: apiAccessDescription)
@@ -337,12 +340,12 @@ struct AccountView: View {
         Section {
             Label {
                 Text(
-                    "This token can browse GitLab, but actions such as "
+                    "This token can browse content, but actions such as "
                         + "completing Todos will be disabled."
                 )
             } icon: {
                 Image(systemName: "eye.fill")
-                    .foregroundStyle(Color.glabAccent)
+                    .foregroundStyle(Color.accentColor)
             }
         }
     }
@@ -413,6 +416,61 @@ struct AccountView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .accessibilityIdentifier("account.appearancePicker")
+        }
+    }
+
+    private var accentSection: some View {
+        Section {
+            Picker(
+                "Accent",
+                selection: Binding(
+                    get: { accountAccentStore.theme },
+                    set: {
+                        accountAccentStore.setTheme(
+                            $0,
+                            for: GitLabAccountID(
+                                session: session
+                            )
+                        )
+                    }
+                )
+            ) {
+                ForEach(AccountAccentTheme.allCases, id: \.self) {
+                    swatchLabel($0).tag($0)
+                }
+            }
+            .accessibilityIdentifier("account.accentPicker")
+        } header: {
+            Text("Accent")
+        } footer: {
+            Text(
+                "Applies to this account only. "
+                    + "Accounts with the app default share the "
+                    + "global accent."
+            )
+        }
+    }
+
+    private func swatchLabel(
+        _ theme: AccountAccentTheme
+    ) -> some View {
+        HStack(spacing: 10) {
+            if let accent = theme.accentColor {
+                Circle()
+                    .fill(accent)
+                    .frame(width: 18, height: 18)
+                    .overlay {
+                        Circle()
+                            .strokeBorder(.separator.opacity(0.35))
+                    }
+            } else {
+                Image(systemName: "paintbrush.pointed")
+                    .font(.appFootnote.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 18, height: 18)
+            }
+
+            Text(theme.title)
         }
     }
 
@@ -490,7 +548,7 @@ struct AccountView: View {
                         : currentAccountRemovalTitle
                 )
             }
-            .font(.glabHeadline)
+            .font(.appHeadline)
             .frame(maxWidth: .infinity)
             .frame(minHeight: 30)
         }
@@ -731,7 +789,7 @@ struct GitLabUserAvatar: View {
             }
         }
         .frame(width: size, height: size)
-        .background(Color.glabAccent.opacity(0.12))
+        .background(Color.accentColor.opacity(0.12))
         .clipShape(.circle)
         .overlay {
             Circle()
@@ -746,7 +804,7 @@ struct GitLabUserAvatar: View {
     private var fallback: some View {
         Text(user.avatarInitial)
             .font(.system(size: size * 0.4, weight: .semibold))
-            .foregroundStyle(Color.glabAccent)
+            .foregroundStyle(Color.accentColor)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

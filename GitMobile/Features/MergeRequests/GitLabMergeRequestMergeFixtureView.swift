@@ -92,20 +92,20 @@
         var body: some View {
             NavigationStack {
                 ScrollView {
-                    GitLabDetailScrollContent(
+                    DetailScrollContent(
                         bottomPadding: 24
                     ) {
                         Text(
                             "Safe merge fixture"
                         )
-                        .font(.glabTitle2.bold())
+                        .font(.appTitle2.bold())
                         .frame(
                             maxWidth: .infinity,
                             alignment: .leading
                         )
 
                         Text(mode.title)
-                            .font(.glabCaption)
+                            .font(.appCaption)
                             .foregroundStyle(
                                 .secondary
                             )
@@ -138,7 +138,7 @@
                     .inline
                 )
                 .background(
-                    Color.glabCanvas
+                    Color.appCanvas
                 )
             }
             .gitLabMergeRequestMergeAlerts(

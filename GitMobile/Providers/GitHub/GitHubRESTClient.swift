@@ -169,6 +169,10 @@ where Transport: GitLabHTTPTransport {
     private let sleep:
         @Sendable (Duration) async throws -> Void
 
+    var apiBaseURL: URL {
+        host.apiBaseURL
+    }
+
     init(
         host: GitHubHost,
         authorization: GitHubAuthorization,

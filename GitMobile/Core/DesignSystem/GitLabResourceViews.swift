@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct GitLabInlineRetryRow: View {
+struct InlineRetryRow: View {
     let title: String
     let presentation: GitLabRecoveryPresentation
     let accessibilityIdentifier: String
@@ -8,7 +8,7 @@ struct GitLabInlineRetryRow: View {
 
     init(
         title: String,
-        error: GitLabSessionClientError,
+        error: ProviderError,
         accessibilityIdentifier: String,
         retry: @escaping () -> Void
     ) {
@@ -22,7 +22,7 @@ struct GitLabInlineRetryRow: View {
     }
 
     var body: some View {
-        GitLabRetryControl(
+        RetryControl(
             availability:
                 presentation.retryAvailability,
             action: retry
@@ -30,9 +30,9 @@ struct GitLabInlineRetryRow: View {
             Label {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
-                        .font(.glabCallout.weight(.semibold))
+                        .font(.appCallout.weight(.semibold))
                     Text(presentation.message)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                 }
                 .frame(
                     maxWidth: .infinity,
@@ -51,24 +51,24 @@ struct GitLabInlineRetryRow: View {
     }
 }
 
-struct GitLabLabelPill: View {
+struct LabelPill: View {
     let name: String
 
     var body: some View {
         Text(name)
-            .font(.glabCaption2.weight(.medium))
+            .font(.appCaption2.weight(.medium))
             .lineLimit(1)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
-            .foregroundStyle(Color.glabAccent)
+            .foregroundStyle(Color.accentColor)
             .background(
-                Color.glabAccent.opacity(0.12),
+                Color.accentColor.opacity(0.12),
                 in: .capsule
             )
     }
 }
 
-struct GitLabAPIUserRow: View {
+struct APIUserRow: View {
     let user: GitLabAPIUser
     let role: String
 
@@ -91,20 +91,20 @@ struct GitLabAPIUserRow: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(role)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(.secondary)
                     Text(user.displayName)
-                        .font(.glabBody.weight(.medium))
+                        .font(.appBody.weight(.medium))
                         .foregroundStyle(.primary)
                     Text("@\(user.username)")
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(.secondary)
                 }
 
                 Spacer(minLength: 8)
 
                 Image(systemName: "chevron.right")
-                    .font(.glabCaption.weight(.semibold))
+                    .font(.appCaption.weight(.semibold))
                     .foregroundStyle(.tertiary)
                     .accessibilityHidden(true)
             }
@@ -118,7 +118,7 @@ struct GitLabAPIUserRow: View {
     }
 }
 
-struct GitLabDetailSection<Content: View>: View {
+struct DetailSection<Content: View>: View {
     let title: String
     let content: Content
 
@@ -133,7 +133,7 @@ struct GitLabDetailSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(.glabHeadline)
+                .font(.appHeadline)
 
             content
                 .frame(
@@ -144,7 +144,7 @@ struct GitLabDetailSection<Content: View>: View {
     }
 }
 
-struct GitLabProjectBreadcrumbButton:
+struct ProjectBreadcrumbButton:
     View
 {
     let reference: String
@@ -161,11 +161,11 @@ struct GitLabProjectBreadcrumbButton:
                     systemName:
                         "chevron.right"
                 )
-                .font(.glabCaption.bold())
+                .font(.appCaption.bold())
                 .foregroundStyle(.tertiary)
             }
             .font(
-                .glabSubheadline
+                .appSubheadline
                     .weight(.medium)
             )
             .foregroundStyle(.secondary)
@@ -185,7 +185,7 @@ struct GitLabProjectBreadcrumbButton:
     }
 }
 
-struct GitLabDetailScrollContent<Content: View>: View {
+struct DetailScrollContent<Content: View>: View {
     let bottomPadding: CGFloat
     let content: Content
 
@@ -237,7 +237,7 @@ struct GitLabOpenInGitLabControl: View {
             HStack(spacing: 8) {
                 Text("Open in")
                     .font(
-                        .glabSubheadline
+                        .appSubheadline
                             .weight(.semibold)
                     )
 
@@ -393,8 +393,6 @@ struct GitLabLogoMark: View {
                 width: 26,
                 height: 26
             )
-            .scaleEffect(2.5)
-            .clipped()
             .accessibilityHidden(true)
     }
 }

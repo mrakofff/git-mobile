@@ -309,7 +309,7 @@ struct GitLabJobTracePerformanceTests {
             .temporaryDirectory
             .appending(
                 path:
-                    "GlabTracePerformanceTests-"
+                    "GitMobileTracePerformanceTests-"
                     + UUID().uuidString,
                 directoryHint: .isDirectory
             )

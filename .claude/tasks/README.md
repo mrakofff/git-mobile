@@ -8,6 +8,7 @@
 
 ## Активные
 
+| [Нейтральный словарь провайдер-шва](2026-11-20-provider-neutral-vocabulary.md) | **open** | — |
 | Задача | Статус | Блокирует |
 |---|---|---|
 | [GitHub provider: research/spike](2026-11-16-github-provider-spike.md) | **in-progress** | — |

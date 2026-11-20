@@ -404,49 +404,49 @@ nonisolated protocol RepositoryBrowsing:
         ref: String,
         path: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<RepositoryEntry>
+    ) async throws(ProviderError)
+        -> ResourcePage<RepositoryEntry>
 
     func loadTreeFirstPage(
         projectID: Int,
         ref: String,
         path: String,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     RepositoryEntry
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 
     func loadBranchesPage(
         projectID: Int,
         search: String?,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<RepositoryBranch>
+    ) async throws(ProviderError)
+        -> ResourcePage<RepositoryBranch>
 
     func loadBranch(
         projectID: Int,
         name: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> RepositoryBranch
 
     func loadTagsPage(
         projectID: Int,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<RepositoryTag>
+    ) async throws(ProviderError)
+        -> ResourcePage<RepositoryTag>
 
     func loadSearchPage(
         projectID: Int,
         ref: String,
         query: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<
+    ) async throws(ProviderError)
+        -> ResourcePage<
             RepositorySearchResult
         >
 
@@ -454,7 +454,7 @@ nonisolated protocol RepositoryBrowsing:
         projectID: Int,
         ref: String,
         path: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [BlameRange]
 }
 
@@ -475,7 +475,7 @@ nonisolated protocol RepositoryFileMutating:
         ref: String,
         path: String,
         commitMessage: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> RepositoryFileCommitResponse
 }
 
@@ -491,14 +491,14 @@ extension RepositoryBrowsing {
         ref: String,
         path: String,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     RepositoryEntry
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let page = try await loadTreePage(
             projectID: projectID,
             ref: ref,
@@ -506,7 +506,7 @@ extension RepositoryBrowsing {
             after: nil
         )
         await onPage(
-            GitLabResourcePageEvent(
+            ResourcePageEvent(
                 page: page,
                 source: .network
             )

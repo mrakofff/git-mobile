@@ -39,7 +39,7 @@ struct HomePipelineCard: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .top, spacing: 8) {
                 Text(shortProjectPath)
-                    .font(.glabSubheadline.weight(.semibold))
+                    .font(.appSubheadline.weight(.semibold))
                     .lineLimit(1)
                     .layoutPriority(1)
 
@@ -47,7 +47,7 @@ struct HomePipelineCard: View {
 
                 if let time = relativeTime {
                     Text(time)
-                        .font(.glabCaption)
+                        .font(.appCaption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -69,11 +69,11 @@ struct HomePipelineCard: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            .font(.glabCaption)
+            .font(.appCaption)
             .lineLimit(1)
 
             Text(item.pipeline.status.title)
-                .font(.glabCaption.weight(.semibold))
+                .font(.appCaption.weight(.semibold))
                 .foregroundStyle(item.pipeline.status.tint)
                 .lineLimit(1)
         }
@@ -109,7 +109,7 @@ struct HomePipelineCard: View {
         else {
             return nil
         }
-        return GitLabRelativeTimeFormatter.string(
+        return RelativeTimeFormatter.string(
             from: date
         )
     }
@@ -137,13 +137,13 @@ struct HomeProjectCard: View {
                 .accessibilityHidden(true)
 
                 Text(project.name)
-                    .font(.glabBody.weight(.semibold))
+                    .font(.appBody.weight(.semibold))
                     .lineLimit(1)
                     .layoutPriority(1)
             }
 
             Text(project.pathWithNamespace)
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
@@ -207,10 +207,10 @@ struct HomeModuleEmptyCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title)
-                .font(.glabBody.weight(.semibold))
+                .font(.appBody.weight(.semibold))
 
             Text("Items will appear here when available.")
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
         }
         .padding(12)
@@ -236,7 +236,7 @@ struct HomeModulePlaceholderCard: View {
                     .controlSize(.small)
             }
             Text(isLoading ? "Loading…" : "Could not load.")
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .foregroundStyle(.secondary)
         }
         .padding(12)
@@ -262,32 +262,32 @@ struct HomeModuleHeader: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: module.systemImage)
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
 
             Text(module.title)
-                .font(.glabHeadline)
+                .font(.appHeadline)
                 .foregroundStyle(.primary)
 
             if let countText {
                 Text(countText)
-                    .font(.glabCaption.weight(.semibold))
+                    .font(.appCaption.weight(.semibold))
                     .monospacedDigit()
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
                     .background(
-                        Color.glabAccent.opacity(0.12),
+                        Color.accentColor.opacity(0.12),
                         in: .capsule
                     )
-                    .foregroundStyle(Color.glabAccent)
+                    .foregroundStyle(Color.accentColor)
             }
 
             Spacer(minLength: 8)
 
             if let onSeeAll {
                 Button("See all", action: onSeeAll)
-                    .font(.glabSubheadline)
+                    .font(.appSubheadline)
             }
         }
         .textCase(nil)
@@ -363,7 +363,7 @@ struct HomePipelinesView: View {
         .attention
 
     var body: some View {
-        GlabList {
+        PlainList {
             Section {
                 Picker("Filter", selection: $filter) {
                     ForEach(
@@ -406,12 +406,12 @@ struct HomePipelinesView: View {
             HStack {
                 Spacer()
                 ProgressView("Loading pipelines…")
-                    .font(.glabFootnote)
+                    .font(.appFootnote)
                 Spacer()
             }
             .listRowBackground(Color.clear)
         } else if filtered.isEmpty {
-            GitLabEmptyStateView(
+            EmptyStateView(
                 title: emptyTitle,
                 message:
                     "Pipelines will show up here once CI runs.",
@@ -501,7 +501,7 @@ struct HomePipelineListRow: View {
                 spacing: 4
             ) {
                 Text(item.project.name)
-                    .font(.glabBody.weight(.semibold))
+                    .font(.appBody.weight(.semibold))
                     .lineLimit(2)
 
                 Text(
@@ -512,7 +512,7 @@ struct HomePipelineListRow: View {
                     ]
                     .joined(separator: "  ")
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             }
@@ -554,7 +554,7 @@ struct HomeEditSheet: View {
 
     var body: some View {
         NavigationStack {
-            GlabList {
+            PlainList {
                 presetSection
                 shownSection
                 hiddenSection
@@ -643,7 +643,7 @@ struct HomeEditSheet: View {
                         )
                         Spacer()
                         Image(systemName: "plus.circle.fill")
-                            .foregroundStyle(Color.glabAccent)
+                            .foregroundStyle(Color.accentColor)
                     }
                 }
                 .buttonStyle(.plain)
@@ -665,13 +665,13 @@ struct HomeEditModuleRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: module.systemImage)
-                .font(.glabSubheadline)
-                .foregroundStyle(Color.glabAccent)
+                .font(.appSubheadline)
+                .foregroundStyle(Color.accentColor)
                 .frame(width: 24)
                 .accessibilityHidden(true)
 
             Text(module.title)
-                .font(.glabBody)
+                .font(.appBody)
         }
         .padding(.vertical, 2)
     }

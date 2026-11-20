@@ -239,7 +239,7 @@ struct GitLabClipboardLinkSuggestionView: View {
                 "Copied link",
                 systemImage: "link"
             )
-            .font(.glabSubheadline.weight(.semibold))
+            .font(.appSubheadline.weight(.semibold))
             .lineLimit(1)
 
             PasteButton(
@@ -248,8 +248,8 @@ struct GitLabClipboardLinkSuggestionView: View {
                 onPaste: onPaste
             )
             .buttonStyle(.plain)
-            .font(.glabSubheadline.weight(.semibold))
-            .tint(Color.glabAccent)
+            .font(.appSubheadline.weight(.semibold))
+            .tint(Color.accentColor)
             .accessibilityLabel(
                 "Open copied GitLab link"
             )
@@ -263,7 +263,7 @@ struct GitLabClipboardLinkSuggestionView: View {
                 action: onDismiss
             ) {
                 Image(systemName: "xmark")
-                    .font(.glabCaption.weight(.bold))
+                    .font(.appCaption.weight(.bold))
                     .frame(width: 28, height: 28)
                     .contentShape(.rect)
             }

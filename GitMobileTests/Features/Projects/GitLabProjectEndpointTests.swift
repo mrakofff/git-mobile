@@ -41,7 +41,7 @@ struct GitLabProjectEndpointTests {
     func buildsProjectByPathRequest() throws {
         let endpoint = GitLabProjectEndpoints.project(
             pathWithNamespace:
-                "group/subgroup/glab ios"
+                "group/subgroup/demo ios"
         )
         let url = try requestURL(endpoint)
 
@@ -49,7 +49,7 @@ struct GitLabProjectEndpointTests {
         #expect(
             url.absoluteString
                 == "https://gitlab.example.com/api/v4/"
-                + "projects/group%2Fsubgroup%2Fglab%20ios"
+                + "projects/group%2Fsubgroup%2Fdemo%20ios"
         )
     }
 

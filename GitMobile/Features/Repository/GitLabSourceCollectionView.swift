@@ -29,7 +29,7 @@ struct GitLabSourceCollectionView:
             collectionViewLayout: layout
         )
         collectionView.backgroundColor =
-            .glabSurface
+            .appSurface
         collectionView.alwaysBounceVertical = true
         collectionView.alwaysBounceHorizontal = true
         collectionView.showsVerticalScrollIndicator =
@@ -567,7 +567,7 @@ private final class GitLabSourceLineCell:
         super.init(frame: frame)
 
         gutterView.backgroundColor =
-            .glabRaisedSurface
+            .appRaisedSurface
         lineNumberLabel.textAlignment = .right
         lineNumberLabel.textColor =
             .tertiaryLabel

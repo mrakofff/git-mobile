@@ -44,7 +44,7 @@ struct GitLabProjectStarModelTests {
             true,
             for: accountID,
             pathWithNamespace:
-                "mobile/glab-ios"
+                "mobile/demo-ios"
         )
         let context = try StarModelContext(
             statusResults: [.success(false)],
@@ -68,7 +68,7 @@ struct GitLabProjectStarModelTests {
             stateStore.isStarred(
                 for: accountID,
                 pathWithNamespace:
-                    "mobile/glab-ios"
+                    "mobile/demo-ios"
             ) == false
         )
         #expect(
@@ -134,13 +134,13 @@ struct GitLabProjectStarModelTests {
             true,
             for: firstAccount,
             pathWithNamespace:
-                "mobile/glab-ios"
+                "mobile/demo-ios"
         )
         stateStore.setIsStarred(
             false,
             for: secondAccount,
             pathWithNamespace:
-                "mobile/glab-ios"
+                "mobile/demo-ios"
         )
         stateStore.removeAll(
             for: firstAccount
@@ -150,14 +150,14 @@ struct GitLabProjectStarModelTests {
             stateStore.isStarred(
                 for: firstAccount,
                 pathWithNamespace:
-                    "mobile/glab-ios"
+                    "mobile/demo-ios"
             ) == nil
         )
         #expect(
             stateStore.isStarred(
                 for: secondAccount,
                 pathWithNamespace:
-                    "mobile/glab-ios"
+                    "mobile/demo-ios"
             ) == false
         )
     }
@@ -191,7 +191,7 @@ struct GitLabProjectStarModelTests {
             context.stateStore.isStarred(
                 for: context.model.accountID,
                 pathWithNamespace:
-                    "mobile/glab-ios"
+                    "mobile/demo-ios"
             ) == true
         )
         #expect(
@@ -340,7 +340,7 @@ private struct StarModelContext {
             ),
             apiAccess: apiAccess,
             projectPathWithNamespace:
-                "mobile/glab-ios",
+                "mobile/demo-ios",
             service: service,
             stateStore: stateStore,
             isAccountCurrent: {

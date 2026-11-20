@@ -37,7 +37,7 @@ enum HomeSheetDestination: Identifiable {
 }
 
 typealias HomeSheetPresentationState =
-    GitLabPreparedSheetPresentationState<
+    PreparedSheetPresentationState<
         HomeSheetDestination
     >
 
@@ -47,6 +47,7 @@ struct HomeView: View {
     let appSession: AppSession
     let model: HomeDashboardModel
     let todoCatchUpModel: TodoCatchUpModel
+    let providerManifest: ProviderManifest
     let assignedIssuesModel: AssignedIssuesModel
     let createdIssuesModel: IssuesModel
     let assignedMergeRequestsModel:
@@ -122,7 +123,7 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            GlabList {
+            PlainList {
                 if !model.hasTotalWorkFailure {
                     overviewSection
                 }
@@ -157,9 +158,9 @@ struct HomeView: View {
 
                 if model.hasTotalWorkFailure {
                     Section {
-                        GitLabRetryStateView(
+                        RetryStateView(
                             message:
-                                "Your GitLab work could not be loaded. "
+                                "Your work could not be loaded. "
                                 + "Check your connection and try again."
                         ) {
                             Task {
@@ -276,7 +277,9 @@ struct HomeView: View {
                 ) {
                     editHomeToolbarButton
                     searchToolbarButton
-                    newIssueToolbarButton
+                    if providerManifest.supports(.issues) {
+                        newIssueToolbarButton
+                    }
                 }
             }
         }
@@ -384,7 +387,7 @@ struct HomeView: View {
         } label: {
             Image(systemName: "magnifyingglass")
         }
-        .accessibilityLabel("Search GitLab")
+        .accessibilityLabel("Search")
         .accessibilityHint(
             "Searches projects, issues, "
                 + "and merge requests."
@@ -675,9 +678,9 @@ struct HomeView: View {
                         )
                     },
                     label: {
-                        GitLabStatTile(
+                        StatTile(
                             title: "MRs",
-                            tint: Color.glabAccent,
+                            tint: Color.accentColor,
                             value:
                                 assignedMergeRequestsModel
                                 .statCountText,
@@ -701,7 +704,7 @@ struct HomeView: View {
                         )
                     },
                     label: {
-                        GitLabStatTile(
+                        StatTile(
                             title: "Review",
                             tint: Color.pink,
                             value:
@@ -720,7 +723,7 @@ struct HomeView: View {
                 HomeStatTileButton(
                     action: { onShowTodos() },
                     label: {
-                        GitLabStatTile(
+                        StatTile(
                             title: "Todos",
                             tint: Color.orange,
                             value:
@@ -746,7 +749,7 @@ struct HomeView: View {
                         )
                     },
                     label: {
-                        GitLabStatTile(
+                        StatTile(
                             title: "Projects",
                             tint: Color.indigo,
                             value:
@@ -770,7 +773,7 @@ struct HomeView: View {
                         )
                     },
                     label: {
-                        GitLabStatTile(
+                        StatTile(
                             title: "CI",
                             tint: Color.red,
                             value: ciTileValue,
@@ -838,7 +841,9 @@ struct HomeView: View {
     @ViewBuilder
     private var overviewModulesSection: some View {
         ForEach(
-            homeLayoutModel.layout.shown,
+            homeLayoutModel.layout.shown.filter {
+                $0.isSupported(by: providerManifest)
+            },
             id: \.self
         ) { module in
             homeModuleSection(module)
@@ -1323,7 +1328,7 @@ struct HomeView: View {
             }
         } header: {
             Text("Projects")
-                .font(.glabHeadline)
+                .font(.appHeadline)
                 .foregroundStyle(.primary)
                 .textCase(nil)
         }
@@ -1399,12 +1404,12 @@ struct HomeView: View {
             "Read-only · Changes disabled",
             systemImage: "eye.fill"
         )
-        .font(.glabFootnote.weight(.medium))
-        .foregroundStyle(Color.glabAccent)
+        .font(.appFootnote.weight(.medium))
+        .foregroundStyle(Color.accentColor)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(
-            Color.glabAccent.opacity(0.1),
+            Color.accentColor.opacity(0.1),
             in: .rect(cornerRadius: 12)
         )
         .accessibilityLabel(

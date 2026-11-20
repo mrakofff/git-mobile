@@ -44,7 +44,7 @@ struct GitLabJobTraceCollectionView:
                 collectionViewLayout: layout
             )
         collectionView.backgroundColor =
-            .glabSurface
+            .appSurface
         collectionView.alwaysBounceVertical =
             true
         collectionView.alwaysBounceHorizontal =
@@ -575,7 +575,7 @@ struct GitLabJobTraceCollectionView:
             errorLabel.textColor =
                 .systemOrange
             errorLabel.backgroundColor =
-                .glabRaisedSurface
+                .appRaisedSurface
             errorLabel.textAlignment =
                 .center
             errorLabel.numberOfLines = 2
@@ -826,7 +826,7 @@ GitLabJobTraceCollectionViewCell:
         lineNumberLabel.textColor =
             .tertiaryLabel
         lineNumberLabel.backgroundColor =
-            .glabRaisedSurface
+            .appRaisedSurface
         lineNumberLabel
             .adjustsFontForContentSizeCategory =
             true
