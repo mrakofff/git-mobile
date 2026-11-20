@@ -23,8 +23,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A10000000000000000000008 /* Glab.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Glab.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000000000000000000009 /* GlabTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GlabTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000008 /* GitMobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GitMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000009 /* GlabTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; name = GlabTests.xctest; path = GitMobileTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -73,7 +73,7 @@
 		A10000000000000000000005 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000008 /* Glab.app */,
+				A10000000000000000000008 /* GitMobile.app */,
 				A10000000000000000000009 /* GlabTests.xctest */,
 			);
 			name = Products;
@@ -104,7 +104,7 @@
 				B40000000000000000000003 /* Highlighter */,
 			);
 			productName = GitMobile;
-			productReference = A10000000000000000000008 /* Glab.app */;
+			productReference = A10000000000000000000008 /* GitMobile.app */;
 			productType = "com.apple.product-type.application";
 		};
 		A10000000000000000000007 /* GitMobileTests */ = {
@@ -346,6 +346,7 @@
 				DEVELOPMENT_TEAM = TLTJ8262D5;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
+				GITHUB_COM_OAUTH_CLIENT_ID = Iv23liF6fky30CfrUJyX;
 				GITLAB_COM_OAUTH_APPLICATION_ID = aff606417add3e0e206064db3ee8900515d875adf927d73dc05077177ab2da1a;
 				INFOPLIST_FILE = "Configuration/GitMobile-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Git Mobile";
@@ -387,6 +388,7 @@
 				DEVELOPMENT_TEAM = TLTJ8262D5;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
+				GITHUB_COM_OAUTH_CLIENT_ID = Iv23liF6fky30CfrUJyX;
 				GITLAB_COM_OAUTH_APPLICATION_ID = aff606417add3e0e206064db3ee8900515d875adf927d73dc05077177ab2da1a;
 				INFOPLIST_FILE = "Configuration/GitMobile-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Git Mobile";
