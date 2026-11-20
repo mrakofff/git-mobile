@@ -40,7 +40,7 @@ final class GitLabProjectOverviewModel {
         GitLabProjectOverviewSection<Int?> =
         .loading
     private(set) var authenticationFailure:
-        GitLabSessionClientError?
+        ProviderError?
 
     @ObservationIgnored
     private let project: Project
@@ -102,7 +102,7 @@ final class GitLabProjectOverviewModel {
     }
 
     private func loadBranchCount() async {
-        do throws(GitLabSessionClientError) {
+        do throws(ProviderError) {
             let value =
                 try await overviewLoader
                 .loadBranchCount(projectID: project.id)
@@ -118,7 +118,7 @@ final class GitLabProjectOverviewModel {
     }
 
     private func loadReleaseCount() async {
-        do throws(GitLabSessionClientError) {
+        do throws(ProviderError) {
             let value =
                 try await overviewLoader
                 .loadReleaseCount(projectID: project.id)
@@ -134,7 +134,7 @@ final class GitLabProjectOverviewModel {
     }
 
     private func loadLanguages() async {
-        do throws(GitLabSessionClientError) {
+        do throws(ProviderError) {
             let value =
                 try await overviewLoader
                 .loadLanguages(projectID: project.id)
@@ -150,7 +150,7 @@ final class GitLabProjectOverviewModel {
     }
 
     private func loadCommits() async {
-        do throws(GitLabSessionClientError) {
+        do throws(ProviderError) {
             let page =
                 try await commitLoader
                 .loadCommitsPage(
@@ -178,7 +178,7 @@ final class GitLabProjectOverviewModel {
     }
 
     private func loadLatestPipeline() async {
-        do throws(GitLabSessionClientError) {
+        do throws(ProviderError) {
             let value =
                 try await overviewLoader
                 .loadLatestPipeline(
@@ -196,7 +196,7 @@ final class GitLabProjectOverviewModel {
     }
 
     private func loadOpenMergeRequestCount() async {
-        do throws(GitLabSessionClientError) {
+        do throws(ProviderError) {
             let value =
                 try await overviewLoader
                 .loadOpenMergeRequestCount(
@@ -214,7 +214,7 @@ final class GitLabProjectOverviewModel {
     }
 
     private func record(
-        _ error: GitLabSessionClientError,
+        _ error: ProviderError,
         markFailed: () -> Void
     ) {
         guard isAccountCurrent() else {

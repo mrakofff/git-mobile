@@ -5,12 +5,12 @@ nonisolated protocol GitLabProjectStarringServing:
 {
     func isStarred(
         _ project: GitLabProject
-    ) async throws(GitLabSessionClientError) -> Bool
+    ) async throws(ProviderError) -> Bool
 
     func setStarred(
         _ isStarred: Bool,
         for project: GitLabProject
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabProject
 }
 
@@ -31,7 +31,7 @@ nonisolated struct LiveGitLabProjectStarringService:
     @concurrent
     func isStarred(
         _ project: GitLabProject
-    ) async throws(GitLabSessionClientError) -> Bool {
+    ) async throws(ProviderError) -> Bool {
         var page:
             GitLabAPIPageRequest<
                 [GitLabProject]
@@ -66,7 +66,7 @@ nonisolated struct LiveGitLabProjectStarringService:
     func setStarred(
         _ isStarred: Bool,
         for project: GitLabProject
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabProject
     {
         let endpoint =
@@ -110,7 +110,7 @@ nonisolated struct LiveGitLabProjectStarringService:
             return updatedProject
         } catch {
             let sessionError =
-                error as? GitLabSessionClientError
+                error as? ProviderError
                     ?? .api(.transport)
             if
                 sessionError
