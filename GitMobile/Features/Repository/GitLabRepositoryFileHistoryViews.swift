@@ -303,7 +303,7 @@ final class GitLabCommitLogModel {
         case idle
         case loading
         case loaded([Commit])
-        case failed(GitLabSessionClientError)
+        case failed(ProviderError)
     }
 
     private(set) var state: State = .idle
@@ -338,7 +338,7 @@ final class GitLabCommitLogModel {
     }
 
     var authenticationFailure:
-        GitLabSessionClientError?
+        ProviderError?
     {
         guard
             case let .failed(error) = state,

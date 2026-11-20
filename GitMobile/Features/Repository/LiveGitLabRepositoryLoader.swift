@@ -8,7 +8,7 @@ nonisolated protocol GitLabRepositoryBrowsing:
         ref: String,
         path: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabRepositoryEntryPage
 
     func loadTreeFirstPage(
@@ -16,32 +16,32 @@ nonisolated protocol GitLabRepositoryBrowsing:
         ref: String,
         path: String,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabRepositoryEntry
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 
     func loadBranchesPage(
         projectID: Int,
         search: String?,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabRepositoryBranchPage
 
     func loadBranch(
         projectID: Int,
         name: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabRepositoryBranch
 
     func loadTagsPage(
         projectID: Int,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabRepositoryTagPage
 
     func loadSearchPage(
@@ -49,14 +49,14 @@ nonisolated protocol GitLabRepositoryBrowsing:
         ref: String,
         query: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabRepositorySearchPage
 
     func loadBlame(
         projectID: Int,
         ref: String,
         path: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabBlameRange]
 }
 
@@ -77,7 +77,7 @@ nonisolated protocol GitLabRepositoryFileMutating:
         ref: String,
         path: String,
         commitMessage: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabRepositoryFileCommitResponse
 }
 
@@ -93,14 +93,14 @@ extension GitLabRepositoryBrowsing {
         ref: String,
         path: String,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabRepositoryEntry
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let page = try await loadTreePage(
             projectID: projectID,
             ref: ref,
@@ -108,8 +108,8 @@ extension GitLabRepositoryBrowsing {
             after: nil
         )
         await onPage(
-            GitLabResourcePageEvent(
-                page: GitLabResourcePage(
+            ResourcePageEvent(
+                page: ResourcePage(
                     items: page.entries,
                     nextPageURL:
                         page.nextPageURL
@@ -145,7 +145,7 @@ nonisolated struct LiveGitLabRepositoryLoader:
         ref: String,
         path: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabRepositoryEntryPage
     {
         let request:
@@ -180,14 +180,14 @@ nonisolated struct LiveGitLabRepositoryLoader:
         ref: String,
         path: String,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabRepositoryEntry
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadPage(
             .initial(
                 GitLabRepositoryEndpoints
@@ -201,7 +201,7 @@ nonisolated struct LiveGitLabRepositoryLoader:
             refreshBehavior: refreshBehavior
         ) {
             await onPage(
-                GitLabResourcePageEvent(
+                ResourcePageEvent(
                     apiResponse: $0
                 )
             )
@@ -213,7 +213,7 @@ nonisolated struct LiveGitLabRepositoryLoader:
         projectID: Int,
         search: String?,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabRepositoryBranchPage
     {
         let request:
@@ -245,7 +245,7 @@ nonisolated struct LiveGitLabRepositoryLoader:
     func loadBranch(
         projectID: Int,
         name: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabRepositoryBranch
     {
         try await client.send(
@@ -260,7 +260,7 @@ nonisolated struct LiveGitLabRepositoryLoader:
     func loadTagsPage(
         projectID: Int,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabRepositoryTagPage
     {
         let request:
@@ -291,7 +291,7 @@ nonisolated struct LiveGitLabRepositoryLoader:
         ref: String,
         query: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabRepositorySearchPage
     {
         let request:
@@ -325,7 +325,7 @@ nonisolated struct LiveGitLabRepositoryLoader:
         projectID: Int,
         ref: String,
         path: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabBlameRange]
     {
         try await client.send(
@@ -343,7 +343,7 @@ nonisolated struct LiveGitLabRepositoryLoader:
         ref: String,
         path: String,
         commitMessage: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabRepositoryFileCommitResponse
     {
         try await client.send(

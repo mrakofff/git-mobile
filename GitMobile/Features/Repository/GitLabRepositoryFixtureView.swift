@@ -87,8 +87,8 @@
             ref: String,
             path: String,
             after nextPageURL: URL?
-        ) async throws(GitLabSessionClientError)
-            -> GitLabResourcePage<RepositoryEntry>
+        ) async throws(ProviderError)
+            -> ResourcePage<RepositoryEntry>
         {
             guard
                 projectID == Self.project.id,
@@ -97,7 +97,7 @@
             else {
                 throw .api(.notFound)
             }
-            return GitLabResourcePage(
+            return ResourcePage(
                 items: Self.entries[path] ?? [],
                 nextPageURL: nil
             )
@@ -107,8 +107,8 @@
             projectID: Int,
             search: String?,
             after nextPageURL: URL?
-        ) async throws(GitLabSessionClientError)
-            -> GitLabResourcePage<RepositoryBranch>
+        ) async throws(ProviderError)
+            -> ResourcePage<RepositoryBranch>
         {
             guard projectID == Self.project.id else {
                 throw .api(.notFound)
@@ -124,7 +124,7 @@
                     search
                 )
             }
-            return GitLabResourcePage(
+            return ResourcePage(
                 items: branches,
                 nextPageURL: nil
             )
@@ -133,7 +133,7 @@
         func loadBranch(
             projectID: Int,
             name: String
-        ) async throws(GitLabSessionClientError)
+        ) async throws(ProviderError)
             -> RepositoryBranch
         {
             guard
@@ -150,13 +150,13 @@
         func loadTagsPage(
             projectID: Int,
             after nextPageURL: URL?
-        ) async throws(GitLabSessionClientError)
-            -> GitLabResourcePage<RepositoryTag>
+        ) async throws(ProviderError)
+            -> ResourcePage<RepositoryTag>
         {
             guard projectID == Self.project.id else {
                 throw .api(.notFound)
             }
-            return GitLabResourcePage(
+            return ResourcePage(
                 items: [],
                 nextPageURL: nil
             )
@@ -167,8 +167,8 @@
             ref: String,
             query: String,
             after nextPageURL: URL?
-        ) async throws(GitLabSessionClientError)
-            -> GitLabResourcePage<RepositorySearchResult>
+        ) async throws(ProviderError)
+            -> ResourcePage<RepositorySearchResult>
         {
             guard projectID == Self.project.id else {
                 throw .api(.notFound)
@@ -192,7 +192,7 @@
                         projectID: projectID
                     )
                 }
-            return GitLabResourcePage(
+            return ResourcePage(
                 items: matches,
                 nextPageURL: nil
             )
@@ -202,7 +202,7 @@
             projectID: Int,
             ref: String,
             path: String
-        ) async throws(GitLabSessionClientError)
+        ) async throws(ProviderError)
             -> [BlameRange]
         {
             guard
@@ -219,7 +219,7 @@
             ref: String,
             path: String,
             commitMessage: String
-        ) async throws(GitLabSessionClientError)
+        ) async throws(ProviderError)
             -> RepositoryFileCommitResponse
         {
             throw .api(
@@ -568,8 +568,8 @@
             path: String?,
             all: Bool,
             after nextPageURL: URL?
-        ) async throws(GitLabSessionClientError)
-            -> GitLabResourcePage<Commit>
+        ) async throws(ProviderError)
+            -> ResourcePage<Commit>
         {
             guard projectID == 42 else {
                 throw .api(.notFound)
@@ -592,7 +592,7 @@
                 parentIDs: [],
                 webURL: nil
             )
-            return GitLabResourcePage(
+            return ResourcePage(
                 items: [commit],
                 nextPageURL: nil
             )
@@ -601,7 +601,7 @@
         @concurrent
         func loadCommitDiff(
             at route: CommitDiffRoute
-        ) async throws(GitLabSessionClientError)
+        ) async throws(ProviderError)
             -> [GitLabDiffFile]
         {
             []
