@@ -42,3 +42,8 @@
 - Info.plist с `$(MARKETING_VERSION)`-плейсхолдером: `increment_version_number` требует абсолютный `xcodeproj:`-путь (относительный от `fastlane/` падает в agvtool-фолбэк и молча не бампает при success), а agvtool-действия перезаписывают плейсхолдеры литералами — после каждого bump восстанавливать.
 - Все пути в Fastfile резолвятся от `fastlane/`, не от корня репо — якорить через `File.expand_path("..", __dir__)`; `git add` с относительными путями молча ничего не добавляет из-под `fastlane/`.
 - Fastlane по умолчанию пишет вне репо: аналитика → `~/.fastlane/.did_show_opt_info` (`opt_out_usage` в шапке Fastfile), spaceship-куки ASC → `~/.fastlane/spaceship` (`SPACESHIP_COOKIE_PATH` на репо-каталог), `build_app` → `~/Library/Developer/Xcode/DerivedData` (`derived_data_path`). Внутри репо всегда `fastlane/report.xml`.
+## Provider-нейтральный словарь (миграция)
+- `nonisolated` неприменим к typealias-декларациям — при SWIFT_DEFAULT_ACTOR_ISOLATION=MainActor типы и так не изолированы; модификатор ставится на тип, не на alias.
+- Двусторонние alias-ы (Core→GitLab и GitLab→Core одновременно) дают ambiguous/circular ошибки: при переносе типа в Core старое имя сводится к одному алиасу вниз, и никогда не оставлять определений с обеих сторон.
+- Переносимый convenience-init (например `ResourcePageEvent(apiResponse:)`) нельзя заменить экспериментальным extension — события живут в Feature-файлах call-sites; переносить verbatim в тело типа.
+- Параметризованные XCTest- cases могут flake-ать по одному инстансу при параллельных клонах симулятора — перед фиксацией регрессии перезапустить один suite.
