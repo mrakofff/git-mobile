@@ -8,7 +8,7 @@ struct InlineRetryRow: View {
 
     init(
         title: String,
-        error: GitLabSessionClientError,
+        error: ProviderError,
         accessibilityIdentifier: String,
         retry: @escaping () -> Void
     ) {

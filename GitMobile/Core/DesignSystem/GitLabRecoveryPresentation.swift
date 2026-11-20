@@ -20,7 +20,7 @@ nonisolated struct GitLabRecoveryPresentation:
     let systemImage: String
     let retryAvailability: RetryAvailability
 
-    init(error: GitLabSessionClientError) {
+    init(error: ProviderError) {
         if error.requiresReauthentication {
             self = Self(
                 title: "Sign in again",
