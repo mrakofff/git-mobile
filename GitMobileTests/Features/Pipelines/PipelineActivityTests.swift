@@ -102,6 +102,130 @@ struct PipelineActivityStateMapperTests {
         #expect(state.duration == 312)
     }
 
+    @Test("Stages get an aggregate status and counters, hidden past the cap")
+    func stageSummaries() async throws {
+        let pipeline = try PipelineActivityFixtures.pipeline(
+            status: "running"
+        )
+        let stages = try await PipelineActivityFixtures.stages([
+            (100, "build", "build", "success"),
+            (200, "unit", "test", "running"),
+            (201, "lint", "test", "success"),
+            (300, "approve", "review", "manual"),
+            (400, "publish", "a-very-long-stage-name", "created"),
+        ])
+
+        let state = PipelineActivityStateMapper.contentState(
+            pipeline: pipeline,
+            stages: stages
+        )
+
+        #expect(
+            state.stages.map(\.status)
+                == [.passed, .running, .manual, .pending]
+        )
+        #expect(state.stages[1].done == 1)
+        #expect(state.stages[1].total == 2)
+        #expect(state.stages[3].name == "a-very-lo…")
+        #expect(state.stagesDone == 1)
+        #expect(state.stagesTotal == 4)
+        #expect(state.hiddenStages == 0)
+    }
+
+    @Test("A failed job fails its stage; skipped stages count as done")
+    func failedStageSummary() async throws {
+        let pipeline = try PipelineActivityFixtures.pipeline(
+            status: "failed",
+            duration: 10
+        )
+        let stages = try await PipelineActivityFixtures.stages([
+            (100, "build", "build", "success"),
+            (200, "unit", "test", "failed"),
+            (201, "lint", "test", "success"),
+            (300, "ship", "deploy", "skipped"),
+        ])
+
+        let state = PipelineActivityStateMapper.contentState(
+            pipeline: pipeline,
+            stages: stages
+        )
+
+        #expect(state.stages.map(\.status) == [.passed, .failed, .skipped])
+        #expect(state.stagesDone == 2)
+    }
+
+    @Test("Worst-case content state stays far below the 4 KB limit")
+    func payloadSize() async throws {
+        let pipeline = try PipelineActivityFixtures.pipeline(
+            status: "running",
+            startedAt: "2026-11-20T10:00:00Z"
+        )
+        let stages = try await PipelineActivityFixtures.stages(
+            (1...20).map {
+                (
+                    $0 * 10,
+                    "job-with-a-long-name-\($0)",
+                    "stage-with-a-very-long-name-\($0)",
+                    "running"
+                )
+            }
+        )
+
+        var state = PipelineActivityStateMapper.contentState(
+            pipeline: pipeline,
+            stages: stages
+        )
+        state.stage = String(repeating: "x", count: 200)
+        let encoded = try JSONEncoder().encode(state)
+
+        #expect(
+            state.stages.count
+                == PipelineActivityAttributes.ContentState.maxStages
+        )
+        #expect(state.hiddenStages == 12)
+        #expect(state.stagesTotal == 20)
+        #expect(encoded.count < 2_048, "\(encoded.count) bytes")
+    }
+
+    @Test("A stage link rides on the web URL and survives the content link")
+    func stageDeepLink() throws {
+        let web = try #require(
+            URL(
+                string:
+                    "https://gitlab.com/acme/api/-/pipelines/501"
+            )
+        )
+
+        let link = SharedDeepLink.content(web, stageIndex: 2)
+
+        // Parses like any content link, with the stage on its fragment.
+        let components = try #require(
+            URLComponents(url: link, resolvingAgainstBaseURL: false)
+        )
+        let inner = try #require(
+            components.queryItems?.first { $0.name == "url" }?.value
+        ).flatMap { URL(string: $0) }
+        #expect(components.queryItems?.count == 1)
+        #expect(SharedDeepLink.stageIndex(in: try #require(inner)) == 2)
+        #expect(SharedDeepLink.stageIndex(in: web) == nil)
+
+        let host = try GitLabHost("gitlab.com")
+        let result = GitLabDeepLinkParser.parse(
+            try #require(inner),
+            for: host
+        )
+        #expect(
+            result
+                == .supported(
+                    .pipeline(
+                        pathWithNamespace: "acme/api",
+                        pipelineID: 501,
+                        focusStageIndex: 2
+                    )
+                )
+        )
+    }
+
     @Test("A passed pipeline is always fully complete")
     func passedIsComplete() async throws {
         let pipeline = try PipelineActivityFixtures.pipeline(

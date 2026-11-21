@@ -26,6 +26,9 @@ struct GitLabPipelineDetailView: View {
     private var activityTracker: PipelineActivityTracker?
     @Environment(ProEntitlementStore.self)
     private var proStore: ProEntitlementStore?
+    /// Stage asked for by a Live Activity link; set once the stages
+    /// are known.
+    @State private var focusedStageID: String?
     @State private var showsPaywall = false
     @State private var trackingFailure: String?
 
@@ -84,6 +87,24 @@ struct GitLabPipelineDetailView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            content
+                .onChange(of: focusedStageID) { _, id in
+                    guard let id else {
+                        return
+                    }
+                    Task {
+                        // Let the expanded rows lay out first.
+                        try? await Task.sleep(for: .milliseconds(150))
+                        withAnimation {
+                            proxy.scrollTo(id, anchor: .top)
+                        }
+                    }
+                }
+        }
+    }
+
+    private var content: some View {
         PlainList {
             pipelineSection
             failureRows
@@ -220,8 +241,16 @@ struct GitLabPipelineDetailView: View {
             else {
                 return
             }
-            expandedStageIDs.insert(first)
             didInitializeStageExpansion = true
+            if
+                let index = model.route.focusStageIndex,
+                stageIDs.indices.contains(index)
+            {
+                expandedStageIDs = [stageIDs[index]]
+                focusedStageID = stageIDs[index]
+                return
+            }
+            expandedStageIDs.insert(first)
         }
         .onChange(
             of: model.authenticationFailure
@@ -332,7 +361,7 @@ struct GitLabPipelineDetailView: View {
     private var activityKey: PipelineActivityTracker.Key {
         PipelineActivityTracker.Key(
             accountID: accountID,
-            route: model.route
+            route: model.route.withoutFocus
         )
     }
 
@@ -403,7 +432,7 @@ struct GitLabPipelineDetailView: View {
             }
             let loader = loader
             let accountID = accountID
-            let route = model.route
+            let route = model.route.withoutFocus
             let result = await tracker.start(
                 key,
                 pipeline: pipeline,
@@ -955,6 +984,7 @@ struct GitLabPipelineDetailView: View {
             }
             .buttonStyle(.plain)
             .textCase(nil)
+            .id(stage.id)
             .accessibilityLabel(
                 "\(stage.name), \(stage.rows.count) jobs"
             )

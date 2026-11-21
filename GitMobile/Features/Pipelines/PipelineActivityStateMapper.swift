@@ -64,10 +64,19 @@ nonisolated enum PipelineActivityStateMapper {
         }
         let finished = rows.filter { $0.status.isTerminal }.count
         let isPassed = status == .passed
+        let summaries = stages.map(summary(of:))
+        let maxStages =
+            PipelineActivityAttributes.ContentState.maxStages
 
         return PipelineActivityAttributes.ContentState(
             status: status,
             stage: stageName(for: status, stages: stages),
+            stages: Array(summaries.prefix(maxStages)),
+            hiddenStages: max(0, summaries.count - maxStages),
+            stagesDone: summaries.filter {
+                $0.status == .passed || $0.status == .skipped
+            }.count,
+            stagesTotal: summaries.count,
             completedJobs: isPassed ? rows.count : finished,
             totalJobs: rows.count,
             startedAt: status.isActive
@@ -77,6 +86,61 @@ nonisolated enum PipelineActivityStateMapper {
                 ? nil
                 : pipeline.duration
         )
+    }
+
+    /// One stage reduced to a short name, an aggregate status and job
+    /// counts. Earlier attempts and manual jobs do not count.
+    static func summary(
+        of stage: GitLabPipelineStage
+    ) -> PipelineStageSummary {
+        let rows = stage.rows.filter { $0.attempt != .earlier }
+        let raw = Set(rows.map(\.status.rawValue))
+        let done = rows.filter { $0.status.isTerminal }.count
+        let counted = rows.filter {
+            $0.status.rawValue != "manual"
+        }.count
+
+        let status: PipelineStageSummary.Status
+        if raw.contains("failed") {
+            status = .failed
+        } else if raw.contains("canceled")
+            || raw.contains("canceling")
+        {
+            status = .canceled
+        } else if raw.contains("running")
+            || raw.contains("preparing")
+        {
+            status = .running
+        } else if rows.contains(where: {
+            $0.status.showsWaitingIndicator
+        }) {
+            status = done > 0 ? .running : .pending
+        } else if raw == ["manual"] {
+            status = .manual
+        } else if raw == ["skipped"] {
+            status = .skipped
+        } else {
+            status = .passed
+        }
+
+        return PipelineStageSummary(
+            name: shortName(stage.name),
+            status: status,
+            done: clamp(min(done, counted)),
+            total: clamp(counted)
+        )
+    }
+
+    private static func shortName(_ name: String) -> String {
+        let limit = PipelineStageSummary.maxNameLength
+        guard name.count > limit else {
+            return name
+        }
+        return String(name.prefix(limit - 1)) + "…"
+    }
+
+    private static func clamp(_ value: Int) -> UInt8 {
+        UInt8(clamping: value)
     }
 
     /// Running stage while active (first stage with unfinished work);

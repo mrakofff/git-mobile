@@ -7,10 +7,14 @@ nonisolated struct GitLabPipelineRoute:
 {
     let projectID: Int
     let pipelineID: Int
+    /// Stage to expand and scroll to when the detail opens (from a Live
+    /// Activity stage link); `nil` keeps the default expansion.
+    let focusStageIndex: Int?
 
     init?(
         projectID: Int,
-        pipelineID: Int
+        pipelineID: Int,
+        focusStageIndex: Int? = nil
     ) {
         guard
             projectID > 0,
@@ -21,6 +25,15 @@ nonisolated struct GitLabPipelineRoute:
 
         self.projectID = projectID
         self.pipelineID = pipelineID
+        self.focusStageIndex = focusStageIndex
+    }
+
+    /// The same pipeline without a stage focus, for identity checks.
+    var withoutFocus: GitLabPipelineRoute {
+        GitLabPipelineRoute(
+            projectID: projectID,
+            pipelineID: pipelineID
+        )!
     }
 }
 

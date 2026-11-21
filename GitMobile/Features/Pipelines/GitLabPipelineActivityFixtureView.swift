@@ -7,7 +7,8 @@
     /// Launch with `e7_pipeline_activity_fixture`; add
     /// `e7_pipeline_fails` for a failing outcome, and
     /// `e7_pipeline_second_activity` to also start a second activity
-    /// (shows the minimal Dynamic Island presentation).
+    /// (shows the minimal Dynamic Island presentation), and
+    /// `e7_pipeline_focus_stage` to open with the last stage focused.
     struct GitLabPipelineActivityFixtureView: View {
         private let accountID = GitLabAccountID(
             host: try! GitLabHost("gitlab.example.com"),
@@ -37,7 +38,11 @@
                 GitLabPipelineDetailView(
                     route: GitLabPipelineRoute(
                         projectID: 42,
-                        pipelineID: 9000
+                        pipelineID: 9000,
+                        focusStageIndex: ProcessInfo.processInfo
+                            .arguments.contains(
+                                "e7_pipeline_focus_stage"
+                            ) ? 2 : nil
                     )!,
                     cacheLifetime: .active,
                     loader: loader,
