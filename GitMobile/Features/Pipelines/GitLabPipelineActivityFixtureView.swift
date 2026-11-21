@@ -53,8 +53,26 @@
                 )
             }
             .task {
+                registerFixtureAccount()
                 await startSecondActivityIfRequested()
             }
+        }
+
+        /// Lets subscriptions follow the progressing fixture pipeline.
+        private func registerFixtureAccount() {
+            let accountID = accountID
+            let loader = loader
+            tracker?.register(
+                accountID: accountID,
+                makeSource: { route in
+                    PipelineDetailActivitySource(
+                        accountID: accountID,
+                        route: route,
+                        loader: loader
+                    )
+                },
+                finder: loader
+            )
         }
 
         private func startSecondActivityIfRequested() async {
@@ -100,6 +118,7 @@
 
     private nonisolated struct GitLabPipelineProgressingLoader:
         GitLabPipelineLoading,
+        GitLabProjectPipelineFinding,
         Sendable
     {
         /// One step per two 15 s polls.
@@ -153,6 +172,16 @@
             throw .api(.notFound)
         }
 
+        func latestPipeline(
+            projectID: Int,
+            ref: String?
+        ) async throws(ProviderError) -> GitLabPipeline? {
+            guard projectID == 42, ref == nil || ref == "main" else {
+                return nil
+            }
+            return currentPipeline
+        }
+
         func loadPipeline(
             at route: GitLabPipelineRoute,
             cacheLifetime: GitLabPipelineCacheLifetime,
@@ -162,12 +191,21 @@
                     GitLabAPIResponseEvent<GitLabPipeline>
                 ) async -> Void
         ) async throws(GitLabSessionClientError) {
-            let finished = step >= 3
+            await onResponse(
+                GitLabAPIResponseEvent(
+                    value: currentPipeline,
+                    metadata: GitLabResponseMetadata(),
+                    source: .network
+                )
+            )
+        }
+
+        private var currentPipeline: GitLabPipeline {
             let timing =
-                finished
+                step >= 3
                 ? #""duration": 61,"#
                 : #""started_at": "\#(startDate)","#
-            let pipeline: GitLabPipeline = Self.decode(
+            return Self.decode(
                 """
                 {
                   "id": 9000,
@@ -181,13 +219,6 @@
                   "web_url": "https://gitlab.example.com/acme/payments-api/-/pipelines/9000"
                 }
                 """
-            )
-            await onResponse(
-                GitLabAPIResponseEvent(
-                    value: pipeline,
-                    metadata: GitLabResponseMetadata(),
-                    source: .network
-                )
             )
         }
 

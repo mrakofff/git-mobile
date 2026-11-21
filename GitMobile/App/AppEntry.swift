@@ -124,12 +124,14 @@ struct GitMobileApp: App {
                             appSession
                                 .committedAccountIDs
                         )
-                    await pipelineActivityTracker
-                        .removeSubscriptions(
-                            keepingAccounts: Set(
-                                appSession.committedAccountIDs
+                    if prunesPipelineSubscriptions {
+                        await pipelineActivityTracker
+                            .removeSubscriptions(
+                                keepingAccounts: Set(
+                                    appSession.committedAccountIDs
+                                )
                             )
-                        )
+                    }
                 }
                 .onChange(of: scenePhase) {
                     _, phase in
@@ -200,6 +202,16 @@ struct GitMobileApp: App {
                     appSession: appSession
                 )
         }
+    }
+
+    /// The activity fixture has no signed-in account, so pruning
+    /// subscriptions of removed accounts would wipe its own.
+    private var prunesPipelineSubscriptions: Bool {
+        #if DEBUG
+            return !usesPipelineActivityFixture
+        #else
+            return true
+        #endif
     }
 
     /// Widget and control links: gate on Pro once the first entitlement
