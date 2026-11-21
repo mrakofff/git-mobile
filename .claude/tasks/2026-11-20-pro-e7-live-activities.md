@@ -1,6 +1,6 @@
 # Задача: E7 — Live Activities для pipelines (+ push по решению E6)
 
-**Статус:** open
+**Статус:** done (влито 2026-11-21, 333a7ae; на устройстве не проверено). Скоуп расширен по просьбе пользователя: ряд стадий с deep link на каждую, подписки на все pipelines ветки/проекта (только пока приложение живо, без push)
 **GitHub:** [#20](https://github.com/mrakofff/git-mobile/issues/20) (только local-вариант; push — после разморозки E6)
 **Создана:** 2026-11-20
 **План:** .claude/plans/2026-11-20-extensions-and-pro.md
