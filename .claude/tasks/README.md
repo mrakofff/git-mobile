@@ -8,7 +8,7 @@
 
 ## Активные
 
-| [Нейтральный словарь провайдер-шва](2026-11-20-provider-neutral-vocabulary.md) | **open** | — |
+| [Нейтральный словарь провайдер-шва](2026-11-20-provider-neutral-vocabulary.md) | **done** (b2b7e36) | — |
 | Задача | Статус | Блокирует |
 |---|---|---|
 | [appearance: System / Light / Dark](2026-11-15-appearance-setting.md) | **in-progress, приоритет 1** | — |
