@@ -173,8 +173,9 @@ final class PipelineActivityTracker {
     }
 
     /// Fresh data the detail screen already has. Updates a running
-    /// activity right away and restarts a finished one when the
-    /// pipeline is running again (Retry).
+    /// activity right away, finishes it through a fresh fetch, and
+    /// restarts a finished one when the pipeline is running again
+    /// (Retry).
     func pipelineDidChange(
         _ key: Key,
         pipeline: GitLabPipeline,
@@ -185,11 +186,18 @@ final class PipelineActivityTracker {
         }
         switch entry.phase {
         case .tracking:
-            await apply(
-                key,
-                pipeline: pipeline,
-                stages: stages
-            )
+            if pipeline.status.isActivelyChanging {
+                await apply(
+                    key,
+                    pipeline: pipeline,
+                    stages: stages
+                )
+            } else {
+                // The screen sets the pipeline before it re-projects
+                // the stages, so these stages can still be the old
+                // ones. Finish from a consistent fetch instead.
+                await pollOnce(key)
+            }
         case .finished:
             guard pipeline.status.isActivelyChanging else {
                 return

@@ -103,7 +103,7 @@
         Sendable
     {
         /// One step per two 15 s polls.
-        private static let stepSeconds: TimeInterval = 30
+        private static let stepSeconds: TimeInterval = 40
 
         let fails: Bool
         private let startedAt = Date()

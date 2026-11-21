@@ -348,6 +348,10 @@ struct PipelineActivityTrackerTests {
         let host = FakeActivityHost()
         let tracker = PipelineActivityTracker(host: host)
         let key = try PipelineActivityFixtures.key(501)
+        let failed = try PipelineActivityFixtures.pipeline(
+            status: "failed",
+            duration: 42
+        )
         _ = await tracker.start(
             key,
             pipeline: try PipelineActivityFixtures.pipeline(
@@ -355,15 +359,14 @@ struct PipelineActivityTrackerTests {
             ),
             stages: [],
             isProActive: true
-        ) { FakeSource() }
+        ) { FakeSource(results: [.snapshot(failed, [])]) }
         let firstID = try #require(host.requests.first?.id)
 
+        // The screen reports the terminal status; the tracker finishes
+        // from its own consistent fetch, not from the screen's stages.
         await tracker.pipelineDidChange(
             key,
-            pipeline: try PipelineActivityFixtures.pipeline(
-                status: "failed",
-                duration: 42
-            ),
+            pipeline: failed,
             stages: []
         )
 
