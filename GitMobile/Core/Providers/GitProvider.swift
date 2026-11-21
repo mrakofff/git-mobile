@@ -10,6 +10,12 @@ nonisolated enum ProviderHorizon: String, Sendable, CaseIterable {
     case issues
     case mergeRequests
     case pipelines
+    /// Retry/cancel/play on pipelines and jobs.
+    case pipelineActions
+    /// Live Activity tracking and following of pipelines.
+    case pipelineTracking
+    /// Cross-project pipeline modules on the Home dashboard.
+    case homePipelines
     case todos
     case search
 }
@@ -66,7 +72,7 @@ extension HomeModule {
     var horizon: ProviderHorizon? {
         switch self {
         case .activePipelines, .failedPipelines, .recentPipelines:
-            .pipelines
+            .homePipelines
         case .assignedMergeRequests:
             .mergeRequests
         case .myIssues:

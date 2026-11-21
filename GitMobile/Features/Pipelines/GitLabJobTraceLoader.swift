@@ -20,15 +20,15 @@ nonisolated enum GitLabJobTraceLoadError:
     var description: String {
         switch self {
         case .noTrace:
-            "GitLab did not return a job log."
+            "No log is available for this job."
         case .tooLarge:
             "This job log is too large to open safely."
         case let .session(error):
             error.description
         case .incomplete:
-            "GitLab stopped sending the job log before it was complete."
+            "The server stopped sending the job log before it was complete."
         case .unsafeRedirect:
-            "GitLab redirected the job log to an unsafe destination."
+            "The job log was redirected to an unsafe destination."
         case .invalidTrace:
             "The job log data was invalid."
         case .storage:

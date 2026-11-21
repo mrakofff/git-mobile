@@ -237,114 +237,6 @@ nonisolated struct GitHubUnavailableMergeRequestCreationService:
     ) async {}
 }
 
-nonisolated struct GitHubUnavailablePipelineLoader:
-    GitLabPipelineLoading,
-    Sendable
-{
-    func loadMergeRequestPipelinesPage(
-        at route: GitLabMergeRequestRoute,
-        after nextPageURL: URL?
-    ) async throws(ProviderError)
-        -> ResourcePage<GitLabPipeline>
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadMergeRequestPipelinesFirstPage(
-        at route: GitLabMergeRequestRoute,
-        refreshBehavior:
-            CacheRefreshBehavior,
-        onPage:
-            @escaping @Sendable (
-                ResourcePageEvent<
-                    GitLabPipeline
-                >
-            ) async -> Void
-    ) async throws(ProviderError) {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadPipeline(
-        at route: GitLabPipelineRoute,
-        cacheLifetime:
-            GitLabPipelineCacheLifetime,
-        refreshBehavior:
-            CacheRefreshBehavior,
-        onResponse:
-            @escaping @Sendable (
-                APIResponseEvent<
-                    GitLabPipeline
-                >
-            ) async -> Void
-    ) async throws(ProviderError) {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadPipelineJobsPage(
-        at route: GitLabPipelineRoute,
-        after nextPageURL: URL?
-    ) async throws(ProviderError)
-        -> ResourcePage<GitLabPipelineJob>
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadPipelineJobsFirstPage(
-        at route: GitLabPipelineRoute,
-        cacheLifetime:
-            GitLabPipelineCacheLifetime,
-        refreshBehavior:
-            CacheRefreshBehavior,
-        onPage:
-            @escaping @Sendable (
-                ResourcePageEvent<
-                    GitLabPipelineJob
-                >
-            ) async -> Void
-    ) async throws(ProviderError) {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadPipelineTriggerJobsPage(
-        at route: GitLabPipelineRoute,
-        capability:
-            GitLabPipelineTriggerJobsCapability,
-        after nextPageURL: URL?
-    ) async throws(ProviderError)
-        -> GitLabPipelineTriggerJobsPage
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadPipelineTriggerJobsFirstPage(
-        at route: GitLabPipelineRoute,
-        capability:
-            GitLabPipelineTriggerJobsCapability,
-        cacheLifetime:
-            GitLabPipelineCacheLifetime,
-        refreshBehavior:
-            CacheRefreshBehavior,
-        onPage:
-            @escaping @Sendable (
-                ResourcePageEvent<
-                    GitLabPipelineTriggerJob
-                >
-            ) async -> Void
-    ) async throws(ProviderError)
-        -> GitLabPipelineTriggerJobsCapability
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadPipelineTestReport(
-        at route: GitLabPipelineRoute
-    ) async throws(ProviderError)
-        -> GitLabPipelineTestReport
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-}
-
 nonisolated struct GitHubUnavailablePipelineActionService:
     GitLabPipelineActionServing,
     Sendable
@@ -785,60 +677,6 @@ nonisolated struct GitHubUnavailableUserService:
     }
 }
 
-nonisolated struct GitHubUnavailableProjectOverviewLoader:
-    GitLabProjectOverviewLoading,
-    Sendable
-{
-    func loadLanguages(
-        projectID: Int
-    ) async throws(ProviderError)
-        -> [GitLabProjectLanguage]
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadOpenMergeRequestCount(
-        projectID: Int
-    ) async throws(ProviderError)
-        -> Int?
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadBranchCount(
-        projectID: Int
-    ) async throws(ProviderError)
-        -> Int?
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadReleaseCount(
-        projectID: Int
-    ) async throws(ProviderError)
-        -> Int?
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadLatestPipeline(
-        projectID: Int
-    ) async throws(ProviderError)
-        -> GitLabPipeline?
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadPipelinesPage(
-        projectID: Int,
-        after nextPageURL: URL?
-    ) async throws(ProviderError)
-        -> ResourcePage<GitLabPipeline>
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-}
-
 nonisolated struct GitHubUnavailableTodoLoader:
     GitLabTodoLoading,
     GitLabTodoMutating,
@@ -956,8 +794,8 @@ nonisolated struct GitHubUnavailableAvatarImageLoader:
 }
 
 /// GitHub implementation of `GitProvider`. The spike serves the
-/// read-only horizon — projects, repositories, files and commits —
-/// through the adapters; the remaining capabilities are stubs that
+/// read-only horizon — projects, repositories, files, commits and
+/// Actions runs/jobs/logs — through the adapters; the remaining capabilities are stubs that
 /// surface a "not available" error, keeping the seam intact without
 /// pretending the features work.
 nonisolated struct GitHubProvider: GitProvider {
@@ -965,7 +803,7 @@ nonisolated struct GitHubProvider: GitProvider {
         id: "github",
         displayName: "GitHub",
         trademarkHolder: "GitHub, Inc.",
-        horizons: [.repository, .commits]
+        horizons: [.repository, .commits, .pipelines]
     )
 
     var manifest: ProviderManifest {
@@ -989,6 +827,21 @@ nonisolated struct GitHubProvider: GitProvider {
             client: client
         )
 
+        let jobTraceLoader: any GitLabJobTraceLoading
+        if
+            let jobTraceStore = appSession.jobTraceStore
+                as? any GitLabJobTraceImportStoring
+        {
+            jobTraceLoader = GitHubJobTraceLoader(
+                client: client,
+                resolver: resolver,
+                downloader: URLSessionGitLabHTTPFileDownloader(),
+                store: jobTraceStore
+            )
+        } else {
+            jobTraceLoader = UnavailableGitLabJobTraceLoader()
+        }
+
         self.providers = SessionProviders(
             issueLoader: GitHubUnavailableIssueLoader(),
             mergeRequestLoader:
@@ -999,14 +852,14 @@ nonisolated struct GitHubProvider: GitProvider {
                 GitHubUnavailableMergeRequestMergeService(),
             mergeRequestCreationService:
                 GitHubUnavailableMergeRequestCreationService(),
-            pipelineLoader: GitHubUnavailablePipelineLoader(),
+            pipelineLoader: GitHubPipelineLoaderAdapter(
+                client: client,
+                resolver: resolver
+            ),
+            // Retry/cancel/play arrive with G2 (`.pipelineActions`).
             pipelineActionService:
                 GitHubUnavailablePipelineActionService(),
-            // SPIKE: pipelines are outside the read-only horizon;
-            // the unavailable trace loader keeps the pipeline UI
-            // handing out its "not available" presentation.
-            jobTraceLoader:
-                UnavailableGitLabJobTraceLoader(),
+            jobTraceLoader: jobTraceLoader,
             discussionLoader:
                 GitHubUnavailableDiscussionService(),
             discussionMutator:
@@ -1036,7 +889,10 @@ nonisolated struct GitHubProvider: GitProvider {
                 resolver: resolver
             ),
             projectOverviewLoader:
-                GitHubUnavailableProjectOverviewLoader(),
+                GitHubProjectOverviewAdapter(
+                    client: client,
+                    resolver: resolver
+                ),
             repositoryLoader: GitHubRepositoryLoaderAdapter(
                 client: client,
                 resolver: resolver

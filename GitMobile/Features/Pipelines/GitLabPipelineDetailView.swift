@@ -22,6 +22,8 @@ struct GitLabPipelineDetailView: View {
     private var jobTraceLoader
     @Environment(\.gitLabPipelineActionService)
     private var actionService
+    @Environment(\.providerManifest)
+    private var providerManifest
     @Environment(PipelineActivityTracker.self)
     private var activityTracker: PipelineActivityTracker?
     @Environment(ProEntitlementStore.self)
@@ -134,10 +136,12 @@ struct GitLabPipelineDetailView: View {
                         destination:
                             destination
                     ) {
-                        GitLabLogoMark()
+                        ProviderLogoMark(
+                            manifest: providerManifest
+                        )
                     }
                     .accessibilityLabel(
-                        "Open pipeline in GitLab"
+                        "Open pipeline in \(providerManifest.displayName)"
                     )
                     .accessibilityIdentifier(
                         "pipelines.detail.openInGitLab"
@@ -368,7 +372,10 @@ struct GitLabPipelineDetailView: View {
     private func trackingNote(
         for pipeline: GitLabPipeline
     ) -> String? {
-        guard let tracker = activityTracker else {
+        guard
+            providerManifest.supports(.pipelineTracking),
+            let tracker = activityTracker
+        else {
             return nil
         }
         if tracker.isTracking(activityKey) {
@@ -399,7 +406,10 @@ struct GitLabPipelineDetailView: View {
     /// its branch or project (Pro).
     @ViewBuilder
     private var trackActivityControl: some View {
-        if let pipeline = model.pipeline {
+        if
+            providerManifest.supports(.pipelineTracking),
+            let pipeline = model.pipeline
+        {
             GitLabPipelineTrackingMenu(
                 accountID: accountID,
                 route: model.route.withoutFocus,
@@ -1221,7 +1231,11 @@ struct GitLabPipelineDetailView: View {
             GitLabPipelineActionModel(
                 accountID: accountID,
                 route: detailModel.route,
-                apiAccess: apiAccess,
+                // Providers without pipeline actions get a
+                // read-only model, so no Retry/Cancel/Play shows.
+                apiAccess: providerManifest.supports(
+                    .pipelineActions
+                ) ? apiAccess : .readOnly,
                 service: actionService,
                 traceStore:
                     appSession
