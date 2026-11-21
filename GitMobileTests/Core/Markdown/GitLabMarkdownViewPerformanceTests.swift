@@ -171,7 +171,40 @@ private final class MarkdownScrollHost {
             throw MarkdownViewPerformanceError
                 .missingScrollView
         }
+        try await waitForSettledContentHeight(
+            of: scrollView
+        )
         return scrollView
+    }
+
+    /// Image blocks start as loading placeholders and swap to their
+    /// final (here: failed) state from an async `.task`, which changes
+    /// the content height shortly after the first layout. Wait for that
+    /// one-time settling so the test measures scrolling stability, not
+    /// the initial async load.
+    private func waitForSettledContentHeight(
+        of scrollView: UIScrollView
+    ) async throws {
+        let requiredStableChecks = 5
+        var stableChecks = 0
+        var lastHeight = scrollView.contentSize.height
+        let deadline = ContinuousClock.now + .seconds(5)
+        while stableChecks < requiredStableChecks {
+            guard ContinuousClock.now < deadline else {
+                throw MarkdownViewPerformanceError
+                    .contentHeightDidNotSettle
+            }
+            try await Task.sleep(for: .milliseconds(20))
+            controller.view.layoutIfNeeded()
+            CATransaction.flush()
+            let height = scrollView.contentSize.height
+            if abs(height - lastHeight) <= 0.5 {
+                stableChecks += 1
+            } else {
+                stableChecks = 0
+                lastHeight = height
+            }
+        }
     }
 
     func tearDown() {
@@ -225,4 +258,5 @@ private enum MarkdownViewPerformanceError:
 {
     case missingWindowScene
     case missingScrollView
+    case contentHeightDidNotSettle
 }
