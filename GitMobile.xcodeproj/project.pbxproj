@@ -11,6 +11,7 @@
 		B30000000000000000000001 /* SwiftDraw in Frameworks */ = {isa = PBXBuildFile; productRef = B30000000000000000000003 /* SwiftDraw */; };
 		B40000000000000000000001 /* Highlighter in Frameworks */ = {isa = PBXBuildFile; productRef = B40000000000000000000003 /* Highlighter */; };
 		A10000000000000000000041 /* Pro.plist in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000040 /* Pro.plist */; };
+		C1000000000000000000000B /* GitMobileWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C10000000000000000000003 /* GitMobileWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -21,13 +22,36 @@
 			remoteGlobalIDString = A10000000000000000000006;
 			remoteInfo = GitMobile;
 		};
+		C1000000000000000000000C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000002 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C10000000000000000000005;
+			remoteInfo = GitMobileWidgets;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C1000000000000000000000A /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C1000000000000000000000B /* GitMobileWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000008 /* GitMobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GitMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000009 /* GitMobileTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GitMobileTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000040 /* Pro.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Pro.plist; sourceTree = "<group>"; };
 		A10000000000000000000042 /* GitMobile.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = GitMobile.storekit; sourceTree = "<group>"; };
+		C10000000000000000000003 /* GitMobileWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GitMobileWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C10000000000000000000004 /* GitMobileWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GitMobileWidgets-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -39,6 +63,16 @@
 		A10000000000000000000004 /* GitMobileTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = GitMobileTests;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000001 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000002 /* GitMobileWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = GitMobileWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -61,6 +95,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C10000000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -68,6 +109,8 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000003 /* GitMobile */,
+				C10000000000000000000001 /* Shared */,
+				C10000000000000000000002 /* GitMobileWidgets */,
 				A10000000000000000000004 /* GitMobileTests */,
 				A10000000000000000000043 /* Configuration */,
 				A10000000000000000000005 /* Products */,
@@ -79,6 +122,7 @@
 			children = (
 				A10000000000000000000040 /* Pro.plist */,
 				A10000000000000000000042 /* GitMobile.storekit */,
+				C10000000000000000000004 /* GitMobileWidgets-Info.plist */,
 			);
 			path = Configuration;
 			sourceTree = "<group>";
@@ -88,6 +132,7 @@
 			children = (
 				A10000000000000000000008 /* GitMobile.app */,
 				A10000000000000000000009 /* GitMobileTests.xctest */,
+				C10000000000000000000003 /* GitMobileWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -102,13 +147,16 @@
 				A1000000000000000000000A /* Sources */,
 				A1000000000000000000000B /* Frameworks */,
 				A1000000000000000000000C /* Resources */,
+				C1000000000000000000000A /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				C10000000000000000000009 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000003 /* GitMobile */,
+				C10000000000000000000001 /* Shared */,
 			);
 			name = GitMobile;
 			packageProductDependencies = (
@@ -143,6 +191,29 @@
 			productReference = A10000000000000000000009 /* GitMobileTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		C10000000000000000000005 /* GitMobileWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C1000000000000000000000F /* Build configuration list for PBXNativeTarget "GitMobileWidgets" */;
+			buildPhases = (
+				C10000000000000000000006 /* Sources */,
+				C10000000000000000000007 /* Frameworks */,
+				C10000000000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C10000000000000000000001 /* Shared */,
+				C10000000000000000000002 /* GitMobileWidgets */,
+			);
+			name = GitMobileWidgets;
+			packageProductDependencies = (
+			);
+			productName = GitMobileWidgets;
+			productReference = C10000000000000000000003 /* GitMobileWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -159,6 +230,9 @@
 					A10000000000000000000007 = {
 						CreatedOnToolsVersion = 26.6;
 						TestTargetID = A10000000000000000000006;
+					};
+					C10000000000000000000005 = {
+						CreatedOnToolsVersion = 26.6;
 					};
 				};
 			};
@@ -183,6 +257,7 @@
 			targets = (
 				A10000000000000000000006 /* GitMobile */,
 				A10000000000000000000007 /* GitMobileTests */,
+				C10000000000000000000005 /* GitMobileWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -197,6 +272,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A1000000000000000000000F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C10000000000000000000008 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -220,6 +302,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C10000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -227,6 +316,11 @@
 			isa = PBXTargetDependency;
 			target = A10000000000000000000006 /* GitMobile */;
 			targetProxy = A10000000000000000000010 /* PBXContainerItemProxy */;
+		};
+		C10000000000000000000009 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C10000000000000000000005 /* GitMobileWidgets */;
+			targetProxy = C1000000000000000000000C /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -483,6 +577,68 @@
 			};
 			name = Release;
 		};
+		C1000000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Configuration/GitMobile.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = TLTJ8262D5;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Configuration/GitMobileWidgets-Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.low-skilled-developers.git-mobile.widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		C1000000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Configuration/GitMobile.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = TLTJ8262D5;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Configuration/GitMobileWidgets-Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.low-skilled-developers.git-mobile.widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -509,6 +665,15 @@
 			buildConfigurations = (
 				A10000000000000000000024 /* Debug */,
 				A10000000000000000000025 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C1000000000000000000000F /* Build configuration list for PBXNativeTarget "GitMobileWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C1000000000000000000000D /* Debug */,
+				C1000000000000000000000E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
