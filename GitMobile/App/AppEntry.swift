@@ -230,6 +230,10 @@ struct GitMobileApp: App {
             {
                 GitLabPipelineFixtureView()
             } else if
+                usesPipelineActivityFixture
+            {
+                GitLabPipelineActivityFixtureView()
+            } else if
                 usesP312MergeFixture
             {
                 GitLabMergeRequestMergeFixtureView()
@@ -254,6 +258,12 @@ struct GitMobileApp: App {
     }
 
     #if DEBUG
+        private var usesPipelineActivityFixture: Bool {
+            ProcessInfo.processInfo.arguments.contains(
+                "e7_pipeline_activity_fixture"
+            )
+        }
+
         private var usesTodoCatchUpFixture: Bool {
             let arguments =
                 ProcessInfo.processInfo.arguments

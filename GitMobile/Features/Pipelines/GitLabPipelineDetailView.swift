@@ -320,6 +320,7 @@ struct GitLabPipelineDetailView: View {
                     Text(
                         "Tracking on Lock Screen. Updates while the app is open."
                     )
+                    .font(.appFootnote)
                     .accessibilityIdentifier(
                         "pipelines.detail.track.note"
                     )

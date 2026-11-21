@@ -38,6 +38,7 @@ struct PipelineLiveActivity: Widget {
                         state: context.state,
                         isStale: context.isStale
                     )
+                    .padding(.horizontal, 6)
                 }
             } compactLeading: {
                 PipelineStatusIcon(status: context.state.status)
