@@ -92,7 +92,7 @@ struct GitLabDiffModelTests {
         #expect(
             model.state
                 == .failed(
-                    "GitLab returned a malformed diff hunk at line 3."
+                    "The host returned a malformed diff hunk at line 3."
                 )
         )
     }
