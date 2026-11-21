@@ -442,7 +442,7 @@ final class GitLabTodoNotificationManager {
                 ? "New GitLab Todo"
                 : "\(count) New GitLab Todos"
         content.body =
-            "Open \(GitLabAppBranding.appName) to review."
+            "Open \(AppBranding.appName) to review."
         content.sound = .default
         content.threadIdentifier =
             "gitlab-todos-\(accountKey)"

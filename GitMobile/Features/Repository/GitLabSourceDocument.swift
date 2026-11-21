@@ -325,7 +325,7 @@ nonisolated enum GitLabRepositorySourceLoadError:
     case unsupportedTextEncoding
     case tooLarge
     case tooManyLines
-    case session(GitLabSessionClientError)
+    case session(ProviderError)
     case incomplete
     case unsafeRedirect
     case storage
@@ -363,7 +363,7 @@ nonisolated enum GitLabRepositorySourceLoadError:
     }
 
     var authenticationFailure:
-        GitLabSessionClientError?
+        ProviderError?
     {
         guard
             case let .session(error) = self,

@@ -19,7 +19,7 @@ nonisolated enum GitLabDiscussionMutationError:
     var description: String {
         switch self {
         case .encoding:
-            "\(GitLabAppBranding.appName) could not prepare this comment."
+            "\(AppBranding.appName) could not prepare this comment."
         case .invalidDiffResource:
             "A line comment requires a merge request."
         case .latestDiffVersionUnavailable:

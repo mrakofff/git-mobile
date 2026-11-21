@@ -225,7 +225,7 @@ struct SignInLandingView: View {
                     : .leading,
             spacing: 3
         ) {
-            Text(GitLabAppBranding.appName)
+            Text(AppBranding.appName)
                 .font(.appLargeTitle.bold())
 
             Text("Your GitLab, in your pocket.")
@@ -513,7 +513,7 @@ private struct SelfManagedGitLabOAuthView: View {
 
             Text(
                 "Use your instance’s normal web sign-in. Passwords, "
-                    + "2FA, and SSO never enter \(GitLabAppBranding.appName)."
+                    + "2FA, and SSO never enter \(AppBranding.appName)."
             )
             .font(.appSubheadline)
             .foregroundStyle(.secondary)
@@ -617,7 +617,7 @@ private struct SelfManagedGitLabOAuthView: View {
         DisclosureGroup {
             VStack(alignment: .leading, spacing: 12) {
                 Text(
-                    "Register \(GitLabAppBranding.appName) as a public, "
+                    "Register \(AppBranding.appName) as a public, "
                         + "non-confidential OAuth application with the api scope."
                 )
 

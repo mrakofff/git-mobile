@@ -6,7 +6,7 @@ struct AppFooter: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
-                Text("Made with ❤️ by \(GitLabAppBranding.repositoryOwner) · v\(appVersion)")
+                Text("Made with ❤️ by \(AppBranding.repositoryOwner) · v\(appVersion)")
                     .font(.appCaption)
                     .foregroundStyle(.secondary)
 
@@ -20,7 +20,7 @@ struct AppFooter: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .accessibilityLabel("View \(GitLabAppBranding.appName) on GitHub")
+                .accessibilityLabel("View \(AppBranding.appName) on GitHub")
                 .accessibilityIdentifier("app.githubLink")
             }
 
@@ -31,7 +31,7 @@ struct AppFooter: View {
         }
         .frame(maxWidth: .infinity)
         .sheet(isPresented: $showsRepositoryPage) {
-            GitLabInAppSafariScene(url: GitLabAppBranding.repositoryURL)
+            GitLabInAppSafariScene(url: AppBranding.repositoryURL)
         }
     }
 

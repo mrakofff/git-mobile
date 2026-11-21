@@ -1,13 +1,13 @@
 typealias GitLabProjectDetailState =
-    GitLabResourceDetailState<Project>
+    ResourceDetailState<Project>
 
 typealias GitLabProjectDetailModel =
-    GitLabResourceDetailModel<
+    ResourceDetailModel<
         Project,
         GitLabProjectRoute
     >
 
-extension GitLabResourceDetailModel
+extension ResourceDetailModel
 where
     Resource == Project,
     Route == GitLabProjectRoute
@@ -23,7 +23,7 @@ where
             loadResource: {
                 (route: GitLabProjectRoute)
                     async throws(
-                        GitLabSessionClientError
+                        ProviderError
                     ) -> Project in
                 try await loader.loadProject(
                     pathWithNamespace:
@@ -34,15 +34,15 @@ where
                 (
                     route: GitLabProjectRoute,
                     refreshBehavior:
-                        GitLabCacheRefreshBehavior,
+                        CacheRefreshBehavior,
                     onResponse:
                         @escaping @Sendable (
-                            GitLabAPIResponseEvent<
+                            APIResponseEvent<
                                 Project
                             >
                         ) async -> Void
                 ) async throws(
-                    GitLabSessionClientError
+                    ProviderError
                 ) -> Void in
                 try await loader.loadProject(
                     pathWithNamespace:

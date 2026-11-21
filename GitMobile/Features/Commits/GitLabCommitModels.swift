@@ -1,12 +1,12 @@
 import Foundation
 
 typealias CommitsModel =
-    GitLabPaginatedResourceModel<
+    PaginatedResourceModel<
         Commit,
         String
     >
 
-extension GitLabPaginatedResourceModel
+extension PaginatedResourceModel
 where
     Item == Commit,
     Identity == String
@@ -19,8 +19,8 @@ where
         self.init(
             loadPage: {
                 (nextPageURL: URL?) async throws(
-                    GitLabSessionClientError
-                ) -> GitLabResourcePage<
+                    ProviderError
+                ) -> ResourcePage<
                     Commit
                 > in
                 let page =
@@ -33,7 +33,7 @@ where
                         all: false,
                         after: nextPageURL
                     )
-                return GitLabResourcePage(
+                return ResourcePage(
                     items: page.items,
                     nextPageURL:
                         page.nextPageURL
@@ -42,15 +42,15 @@ where
             loadFirstPage: {
                 (
                     refreshBehavior:
-                        GitLabCacheRefreshBehavior,
+                        CacheRefreshBehavior,
                     onPage:
                         @escaping @Sendable (
-                            GitLabResourcePageEvent<
+                            ResourcePageEvent<
                                 Commit
                             >
                         ) async -> Void
                 ) async throws(
-                    GitLabSessionClientError
+                    ProviderError
                 ) -> Void in
                 try await loader
                     .loadCommitsFirstPage(
@@ -86,12 +86,12 @@ where
 }
 
 typealias CommitDiffModel =
-    GitLabResourceDetailModel<
+    ResourceDetailModel<
         [GitLabDiffFile],
         CommitDiffRoute
     >
 
-extension GitLabResourceDetailModel
+extension ResourceDetailModel
 where
     Resource == [GitLabDiffFile],
     Route == CommitDiffRoute
@@ -107,7 +107,7 @@ where
                     route:
                         CommitDiffRoute
                 ) async throws(
-                    GitLabSessionClientError
+                    ProviderError
                 ) -> [GitLabDiffFile] in
                 try await loader.loadCommitDiff(
                     at: route
@@ -118,15 +118,15 @@ where
                     route:
                         CommitDiffRoute,
                     refreshBehavior:
-                        GitLabCacheRefreshBehavior,
+                        CacheRefreshBehavior,
                     onResponse:
                         @escaping @Sendable (
-                            GitLabAPIResponseEvent<
+                            APIResponseEvent<
                                 [GitLabDiffFile]
                             >
                         ) async -> Void
                 ) async throws(
-                    GitLabSessionClientError
+                    ProviderError
                 ) -> Void in
                 try await loader
                     .loadCommitDiff(

@@ -100,7 +100,7 @@ struct PaywallView: View {
 
     private var headline: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("\(GitLabAppBranding.appName) Pro")
+            Text("\(AppBranding.appName) Pro")
                 .font(.appTitle2.bold())
             Text(
                 "Unlock advanced features and support ongoing "
@@ -116,7 +116,7 @@ struct PaywallView: View {
         if entitlementProvider.tier == .pro {
             Label(
                 "You're subscribed. Thanks for supporting "
-                    + "\(GitLabAppBranding.appName)!",
+                    + "\(AppBranding.appName)!",
                 systemImage: "checkmark.seal.fill"
             )
             .font(.appSubheadline)
@@ -173,11 +173,11 @@ struct PaywallView: View {
         VStack(alignment: .leading, spacing: 4) {
             Link(
                 "Terms of Use",
-                destination: GitLabAppBranding.termsOfUseURL
+                destination: AppBranding.termsOfUseURL
             )
             Link(
                 "Privacy Policy",
-                destination: GitLabAppBranding.privacyPolicyURL
+                destination: AppBranding.privacyPolicyURL
             )
         }
         .font(.appFootnote)

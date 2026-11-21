@@ -14,7 +14,7 @@ nonisolated enum GitHubDeviceFlowConfigurationError:
         case .missingClientID:
             "Enter the GitHub OAuth Client ID."
         case .invalidURL:
-            "\(GitLabAppBranding.appName) could not build the GitHub sign-in URL."
+            "\(AppBranding.appName) could not build the GitHub sign-in URL."
         }
     }
 }

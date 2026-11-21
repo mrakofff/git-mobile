@@ -1234,9 +1234,9 @@ private extension
     var confirmationMessage: String {
         switch self {
         case .approve:
-            "\(GitLabAppBranding.appName) will recheck the current revision, then add your approval on GitLab."
+            "\(AppBranding.appName) will recheck the current revision, then add your approval on GitLab."
         case .unapprove:
-            "\(GitLabAppBranding.appName) will recheck the current revision, then remove only your approval on GitLab."
+            "\(AppBranding.appName) will recheck the current revision, then remove only your approval on GitLab."
         }
     }
 }
