@@ -74,23 +74,22 @@ private struct PipelineRow: View {
         HStack(spacing: 8) {
             Image(systemName: style.systemImage)
                 .foregroundStyle(style.color)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(pipeline.project)
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(1)
-                    .truncationMode(.head)
-                Text(pipeline.ref)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
+            Text(pipeline.project)
+                .font(.subheadline.weight(.medium))
+                .lineLimit(1)
+                .truncationMode(.head)
+                .layoutPriority(1)
+            Text(pipeline.ref)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             Spacer(minLength: 4)
             if let updatedAt = pipeline.updatedAt {
                 WidgetAge(date: updatedAt)
             }
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, 5)
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.fill.quaternary, in: .rect(cornerRadius: 10))
     }
