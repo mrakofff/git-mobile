@@ -9,7 +9,7 @@ struct GitLabMutationDeliveryCertaintyTests {
         arguments: [
             GitLabSessionClientError
                 .insufficientAccess(required: .write),
-            .refresh(.unavailable),
+            .sessionRenewal(.unavailable),
             .api(.invalidRequest(.invalidURL)),
             .api(.unauthenticated),
             .api(.forbidden),

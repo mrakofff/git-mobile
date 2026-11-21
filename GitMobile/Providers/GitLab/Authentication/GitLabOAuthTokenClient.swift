@@ -1,60 +1,6 @@
 import Foundation
 
-nonisolated enum GitLabOAuthTokenError:
-    Error,
-    Equatable,
-    Sendable,
-    LocalizedError,
-    CustomStringConvertible,
-    CustomDebugStringConvertible
-{
-    case configuration(GitLabOAuthConfigurationError)
-    case invalidApplication
-    case invalidGrant
-    case applicationUnavailable
-    case invalidRequest
-    case unsupportedResponse
-    case connectivity(URLError.Code)
-    case cancelled
-    case server(statusCode: Int)
-    case http(statusCode: Int)
-    case transport
-
-    var description: String {
-        switch self {
-        case let .configuration(error):
-            error.description
-        case .invalidApplication:
-            "GitLab does not recognize this OAuth Application ID."
-        case .invalidGrant:
-            "GitLab rejected the OAuth code or refresh token. Start sign-in again and verify the redirect URI."
-        case .applicationUnavailable:
-            "This GitLab instance does not allow this OAuth application. Ask an administrator to register \(AppBranding.appName) or use an access token."
-        case .invalidRequest:
-            "GitLab rejected the OAuth setup. Verify that the application is public and uses git-mobile://oauth/callback."
-        case .unsupportedResponse:
-            "GitLab returned an OAuth token response that \(AppBranding.appName) could not read."
-        case let .connectivity(code):
-            GitLabAPIError.connectivity(code).description
-        case .cancelled:
-            "GitLab sign-in was cancelled."
-        case let .server(statusCode):
-            "GitLab's OAuth service is temporarily unavailable (HTTP \(statusCode))."
-        case let .http(statusCode):
-            "GitLab returned an unexpected OAuth response (HTTP \(statusCode))."
-        case .transport:
-            "The GitLab OAuth request could not be completed."
-        }
-    }
-
-    var debugDescription: String {
-        description
-    }
-
-    var errorDescription: String? {
-        description
-    }
-}
+typealias GitLabOAuthTokenError = RenewalTokenError
 
 nonisolated protocol GitLabOAuthTokenExchanging: Sendable {
     func exchangeAuthorizationCode(

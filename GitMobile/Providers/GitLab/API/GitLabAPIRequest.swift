@@ -7,13 +7,7 @@ nonisolated enum GitLabHTTPMethod: String, Sendable {
     case delete = "DELETE"
 }
 
-nonisolated enum GitLabAPIRequestAccess:
-    Equatable,
-    Sendable
-{
-    case read
-    case write
-}
+typealias GitLabAPIRequestAccess = RequestAccess
 
 nonisolated enum GitLabAPIRequestTarget:
     Equatable,
@@ -194,25 +188,7 @@ where Response: Decodable & Sendable {
     }
 }
 
-nonisolated enum GitLabRequestConstructionError: Error, Equatable, Sendable, CustomStringConvertible {
-    case emptyPathComponent
-    case invalidPathComponent(String)
-    case invalidURL
-    case untrustedPaginationURL
-
-    var description: String {
-        switch self {
-        case .emptyPathComponent:
-            "GitLab API paths cannot contain an empty component."
-        case let .invalidPathComponent(component):
-            "The GitLab API path component could not be encoded: \(component)"
-        case .invalidURL:
-            "The GitLab API request URL could not be constructed."
-        case .untrustedPaginationURL:
-            "GitLab returned an untrusted pagination URL."
-        }
-    }
-}
+typealias GitLabRequestConstructionError = RequestConstructionError
 
 nonisolated struct GitLabRequestBuilder: Sendable, CustomStringConvertible, CustomDebugStringConvertible {
     let host: GitLabHost

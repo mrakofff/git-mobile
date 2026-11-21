@@ -1,36 +1,6 @@
 import Foundation
 
-nonisolated enum GitLabCredentialStoreError:
-    Error,
-    Equatable,
-    Sendable,
-    LocalizedError,
-    CustomStringConvertible,
-    CustomDebugStringConvertible
-{
-    case encoding
-    case corruptData
-    case keychain(status: Int32)
-
-    var description: String {
-        switch self {
-        case .encoding:
-            "\(AppBranding.appName) could not securely encode the GitLab session."
-        case .corruptData:
-            "The stored GitLab session is invalid. Sign in again."
-        case let .keychain(status):
-            "The iOS Keychain operation failed (status \(status))."
-        }
-    }
-
-    var debugDescription: String {
-        description
-    }
-
-    var errorDescription: String? {
-        description
-    }
-}
+typealias GitLabCredentialStoreError = CredentialStoreError
 
 nonisolated protocol GitLabCredentialStore: Sendable {
     func load(
