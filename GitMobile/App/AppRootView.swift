@@ -36,6 +36,7 @@ struct AppRootView: View {
     private var todoNotificationManager
     @Environment(GitLabTodoNotificationRouteModel.self)
     private var todoNotificationRouteModel
+    @Environment(AppActionRouter.self) private var appActionRouter
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @State private var showsAddAccount = false
@@ -154,6 +155,20 @@ struct AppRootView: View {
                     "Choose the saved account that "
                         + "should open this link."
                 )
+            }
+            .onChange(
+                of: widgetActionIsUndeliverable,
+                initial: true
+            ) { _, isUndeliverable in
+                if isUndeliverable {
+                    appActionRouter.consume()
+                }
+            }
+            .sheet(isPresented: paywallIsPresented) {
+                NavigationStack {
+                    ProPaywallView(isSheet: true)
+                }
+                .presentationDragIndicator(.visible)
             }
             .sheet(
                 isPresented: $showsAddAccount,
@@ -288,6 +303,28 @@ struct AppRootView: View {
             accountIDs:
                 appSession.accounts.map(\.id)
         )
+    }
+
+    private var paywallIsPresented: Binding<Bool> {
+        Binding {
+            appActionRouter.showsPaywall
+        } set: {
+            appActionRouter.showsPaywall = $0
+        }
+    }
+
+    /// A widget action waits for a signed-in shell; without an account
+    /// there is nowhere to navigate, so drop it.
+    private var widgetActionIsUndeliverable: Bool {
+        guard appActionRouter.pending != nil else {
+            return false
+        }
+        switch appSession.state {
+        case .signedOut, .failed:
+            return true
+        case .restoring, .signedIn:
+            return false
+        }
     }
 
     private var showsClipboardLinkSuggestion: Bool {
@@ -744,6 +781,7 @@ struct AppRootView: View {
         .environment(
             GitLabTodoNotificationRouteModel()
         )
+        .environment(AppActionRouter())
 }
 
 private extension GitLabDeepLinkDecision {

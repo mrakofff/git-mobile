@@ -68,6 +68,8 @@ struct SignedInShellView: View {
     private let accountID: GitLabAccountID
     @Environment(GitLabTodoNotificationRouteModel.self)
     private var todoNotificationRouteModel
+    @Environment(AppActionRouter.self)
+    private var appActionRouter
     @State private var selectedTab =
         AppTab.debugLaunchTab
             ?? AppTab.defaultTab
@@ -696,6 +698,12 @@ struct SignedInShellView: View {
         .task(id: accountID) {
             await loadPendingTodoBadge()
         }
+        .onChange(
+            of: appActionRouter.pending,
+            initial: true
+        ) { _, action in
+            routeWidgetAction(action)
+        }
         .onChange(of: todosModel.pendingBadgeCount) {
             publishSnapshot()
         }
@@ -726,6 +734,22 @@ struct SignedInShellView: View {
                     .description
                     ?? ""
             )
+        }
+    }
+
+    /// Inbox is a tab; the Home destinations (review queue, merge
+    /// requests) are pushed by `HomeView`, which consumes the action.
+    private func routeWidgetAction(
+        _ action: SharedAppAction?
+    ) {
+        switch action {
+        case .inbox:
+            selectedTab = .inbox
+            appActionRouter.consume()
+        case .reviewQueue, .mergeRequests:
+            selectedTab = .home
+        case .paywall, nil:
+            break
         }
     }
 

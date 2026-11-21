@@ -109,6 +109,8 @@ struct HomeView: View {
     let onShowTodos: () -> Void
     let onDashboardLoaded: () -> Void
 
+    @Environment(AppActionRouter.self)
+    private var appActionRouter
     @State private var path = NavigationPath()
     @State private var
         sheetPresentation =
@@ -294,6 +296,12 @@ struct HomeView: View {
             path.append(route)
             didOpenIncomingRoute()
         }
+        .onChange(
+            of: appActionRouter.pending,
+            initial: true
+        ) { _, action in
+            openWidgetAction(action)
+        }
         .environment(
             \.gitLabNativeNavigationAction,
             {
@@ -411,6 +419,22 @@ struct HomeView: View {
         .accessibilityIdentifier(
             "home.newIssueButton"
         )
+    }
+
+    /// Widget destinations that live on Home's stack. Starts from the
+    /// root so repeated widget taps do not stack screens.
+    private func openWidgetAction(_ action: SharedAppAction?) {
+        switch action {
+        case .reviewQueue:
+            path = NavigationPath()
+            path.append(HomeNavigationRoute.reviews)
+        case .mergeRequests:
+            path = NavigationPath()
+            path.append(HomeDashboardSection.assignedMergeRequests)
+        case .inbox, .paywall, nil:
+            return
+        }
+        appActionRouter.consume()
     }
 
     @MainActor
