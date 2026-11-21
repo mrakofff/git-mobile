@@ -121,6 +121,25 @@ struct WidgetHeader: View {
     }
 }
 
+/// Compact age ("30m ago") for list rows.
+struct WidgetAge: View {
+    let date: Date
+
+    var body: some View {
+        Text(
+            date,
+            format: .relative(
+                presentation: .numeric,
+                unitsStyle: .narrow
+            )
+        )
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+    }
+}
+
 /// "–" while a count has not loaded yet.
 func countText(_ value: Int?) -> String {
     value.map { $0.formatted() } ?? "–"

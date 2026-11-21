@@ -86,11 +86,7 @@ private struct PipelineRow: View {
             }
             Spacer(minLength: 4)
             if let updatedAt = pipeline.updatedAt {
-                Text(updatedAt, style: .relative)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 52, alignment: .trailing)
+                WidgetAge(date: updatedAt)
             }
         }
         .padding(.horizontal, 8)

@@ -37,7 +37,7 @@ private struct AttentionTile: Identifiable {
             Self(
                 id: "mrs",
                 title: "MRs",
-                systemImage: "arrow.triangle.pull",
+                systemImage: "arrow.triangle.merge",
                 tint: .accentColor,
                 value: counts.assignedMergeRequests,
                 action: .mergeRequests

@@ -79,6 +79,9 @@ final class ProEntitlementStore {
     }
 
     func reload() async {
+        // Publish the flag before the (possibly slow) product fetch so
+        // widgets do not wait on StoreKit.
+        await refreshEntitlements()
         await loadProducts()
         await refreshEntitlements()
     }
