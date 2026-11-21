@@ -60,7 +60,7 @@ struct GitLabOAuthRefreshTests {
         )
 
         await #expect(
-            throws: GitLabSessionClientError.refresh(
+            throws: GitLabSessionClientError.sessionRenewal(
                 .token(.invalidGrant)
             )
         ) {
@@ -392,7 +392,7 @@ struct GitLabOAuthRefreshTests {
         await exchanger.releaseRefresh()
 
         await #expect(
-            throws: GitLabSessionClientError.refresh(.invalidSession)
+            throws: GitLabSessionClientError.sessionRenewal(.invalidSession)
         ) {
             try await request.value
         }

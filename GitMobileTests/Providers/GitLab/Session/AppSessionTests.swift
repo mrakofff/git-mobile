@@ -478,11 +478,11 @@ struct AppSessionTests {
                 .requiresReauthentication
         )
         #expect(
-            GitLabSessionClientError.refresh(.unavailable)
+            GitLabSessionClientError.sessionRenewal(.unavailable)
                 .requiresReauthentication
         )
         #expect(
-            GitLabSessionClientError.refresh(.token(.invalidGrant))
+            GitLabSessionClientError.sessionRenewal(.token(.invalidGrant))
                 .requiresReauthentication
         )
         #expect(
@@ -492,7 +492,7 @@ struct AppSessionTests {
             .requiresReauthentication
         )
         #expect(
-            !GitLabSessionClientError.refresh(
+            !GitLabSessionClientError.sessionRenewal(
                 .token(.connectivity(.timedOut))
             )
             .requiresReauthentication

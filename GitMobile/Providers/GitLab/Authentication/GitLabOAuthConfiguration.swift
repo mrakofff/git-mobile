@@ -1,29 +1,6 @@
 import Foundation
 
-nonisolated enum GitLabOAuthConfigurationError:
-    Error,
-    Equatable,
-    Sendable,
-    CustomStringConvertible
-{
-    case invalidHost(GitLabHostError)
-    case missingApplicationID
-    case invalidRedirectURI
-    case invalidURL
-
-    var description: String {
-        switch self {
-        case let .invalidHost(error):
-            error.description
-        case .missingApplicationID:
-            "Enter the GitLab OAuth Application ID."
-        case .invalidRedirectURI:
-            "The \(GitLabAppBranding.appName) OAuth redirect URI is invalid."
-        case .invalidURL:
-            "\(GitLabAppBranding.appName) could not build the GitLab OAuth URL."
-        }
-    }
-}
+typealias GitLabOAuthConfigurationError = RenewalConfigurationError
 
 nonisolated enum GitLabOAuthCallbackError:
     Error,

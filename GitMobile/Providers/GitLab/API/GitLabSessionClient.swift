@@ -1,51 +1,6 @@
 import Foundation
 
-nonisolated enum GitLabSessionClientError:
-    Error,
-    Equatable,
-    Sendable,
-    LocalizedError,
-    CustomStringConvertible,
-    CustomDebugStringConvertible
-{
-    case api(GitLabAPIError)
-    case refresh(GitLabOAuthRefreshError)
-    case insufficientAccess(
-        required: GitLabAPIRequestAccess
-    )
-
-    var description: String {
-        switch self {
-        case let .api(error):
-            error.description
-        case let .refresh(error):
-            error.description
-        case .insufficientAccess:
-            "This action requires GitLab API write access. "
-                + "Sign in with OAuth or a personal access token "
-                + "that includes the api scope."
-        }
-    }
-
-    var debugDescription: String {
-        description
-    }
-
-    var errorDescription: String? {
-        description
-    }
-
-    var requiresReauthentication: Bool {
-        switch self {
-        case .api(.unauthenticated),
-             .refresh(.unavailable),
-             .refresh(.token(.invalidGrant)):
-            true
-        default:
-            false
-        }
-    }
-}
+typealias GitLabSessionClientError = ProviderError
 
 nonisolated protocol GitLabSessionRequestSending: Sendable {
     func send<Response>(
@@ -590,7 +545,7 @@ where
             await sessionDidRefresh(refreshedSession)
             return refreshedSession
         } catch {
-            throw .refresh(error)
+            throw .sessionRenewal(error)
         }
     }
 
