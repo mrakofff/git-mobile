@@ -711,7 +711,7 @@ struct SignedInShellView: View {
             await handleTodoNotificationRoute()
         }
         .alert(
-            "GitLab Session Ended",
+            authenticationNoticeTitle,
             isPresented:
                 authenticationNoticeIsPresented
         ) {
@@ -1024,6 +1024,12 @@ struct SignedInShellView: View {
                     .refresh()
             }
         }
+    }
+
+    /// GitHub sessions live alongside GitLab ones, so the notice
+    /// names the active provider instead of hardcoding "GitLab".
+    private var authenticationNoticeTitle: String {
+        "\(providerManifest.displayName) Session Ended"
     }
 
     private var authenticationNoticeIsPresented:
