@@ -8,7 +8,6 @@
 
 ## Активные
 
-| [Нейтральный словарь провайдер-шва](2026-11-20-provider-neutral-vocabulary.md) | **done** (b2b7e36) | — |
 | Задача | Статус | Блокирует |
 |---|---|---|
 | [GitHub provider: research/spike](2026-11-16-github-provider-spike.md) | **in-progress** | — |
@@ -41,6 +40,8 @@ phase-3/4/5/6 — из основного плана, вставляются п�
 
 | Задача | Дата | Коммиты |
 |---|---|---|
+| [Переразметка performance-бюджетов](2026-11-21-perf-budget-rebaseline.md) | 2026-11-21 | 87bb6a6 |
+| [Нейтральный словарь провайдер-шва](2026-11-20-provider-neutral-vocabulary.md) | 2026-11-21 | b2b7e36 |
 | [E2 Фундамент: App Group + snapshot store](2026-11-20-pro-e2-shared-foundation.md) (#15) | 2026-11-20 | 55ed718 (ветка worktree-agent-a26e61c61ce87e698) |
 | [phase-1 Shell + Home dashboard v2](2026-11-07-glab-clone-phase-1.md) | 2026-11-07 | e15069e |
 | [phase-2 Project overview + проектные пайплайны](2026-11-07-glab-clone-phase-2.md) | 2026-11-14 | 8770c5c, 2785975 |
