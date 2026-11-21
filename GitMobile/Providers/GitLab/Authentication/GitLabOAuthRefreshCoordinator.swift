@@ -1,42 +1,6 @@
 import Foundation
 
-nonisolated enum GitLabOAuthRefreshError:
-    Error,
-    Equatable,
-    Sendable,
-    LocalizedError,
-    CustomStringConvertible,
-    CustomDebugStringConvertible
-{
-    case unavailable
-    case configuration(GitLabOAuthConfigurationError)
-    case token(GitLabOAuthTokenError)
-    case invalidSession
-    case storage(GitLabCredentialStoreError)
-
-    var description: String {
-        switch self {
-        case .unavailable:
-            "This GitLab session cannot be refreshed. Sign in again."
-        case let .configuration(error):
-            error.description
-        case let .token(error):
-            error.description
-        case .invalidSession:
-            "GitLab returned credentials that could not replace this session."
-        case let .storage(error):
-            error.description
-        }
-    }
-
-    var debugDescription: String {
-        description
-    }
-
-    var errorDescription: String? {
-        description
-    }
-}
+typealias GitLabOAuthRefreshError = SessionRenewalError
 
 actor GitLabOAuthRefreshCoordinator<TokenExchanger>
 where TokenExchanger: GitLabOAuthTokenExchanging
