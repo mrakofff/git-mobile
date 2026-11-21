@@ -16,7 +16,7 @@ nonisolated enum GitLabOAuthPKCEError:
     var description: String {
         switch self {
         case .randomGenerationFailed:
-            "\(GitLabAppBranding.appName) could not create secure OAuth values."
+            "\(AppBranding.appName) could not create secure OAuth values."
         case .invalidRandomData:
             "The OAuth random data had an invalid length."
         case .invalidState:

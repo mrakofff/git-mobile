@@ -91,7 +91,7 @@ struct GitLabWebSignInView: View {
                 Text("Connect your GitLab account")
                     .font(.appTitle3.bold())
 
-                Text("Approve the sign-in in your browser — passwords, 2FA, and SSO never reach \(GitLabAppBranding.appName).")
+                Text("Approve the sign-in in your browser — passwords, 2FA, and SSO never reach \(AppBranding.appName).")
                     .font(.appSubheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(

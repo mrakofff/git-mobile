@@ -119,7 +119,7 @@ struct GitHubDeviceFlowSignInView: View {
                 Text("Connect your GitHub account")
                     .font(.appTitle3.bold())
 
-                Text("Approve the sign-in in your browser — no password ever reaches \(GitLabAppBranding.appName).")
+                Text("Approve the sign-in in your browser — no password ever reaches \(AppBranding.appName).")
                     .font(.appSubheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(

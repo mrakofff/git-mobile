@@ -507,7 +507,7 @@ struct AppRootView: View {
                 + sourceURL.absoluteString
         case let .browserFallback(sourceURL):
             return
-                "\(GitLabAppBranding.appName) can’t open this path "
+                "\(AppBranding.appName) can’t open this path "
                 + "natively. You can open the "
                 + "link in \(sourceURL.displayHost).\n\n"
                 + sourceURL.absoluteString

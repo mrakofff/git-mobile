@@ -45,7 +45,7 @@ nonisolated enum GitHubRESTClientError:
         case .invalidResponse:
             "GitHub returned an invalid network response."
         case .decoding:
-            "GitHub returned data that this version of \(GitLabAppBranding.appName) could not read."
+            "GitHub returned data that this version of \(AppBranding.appName) could not read."
         case .transport:
             "The GitHub request could not be completed."
         }

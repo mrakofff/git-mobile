@@ -397,13 +397,13 @@ struct GitLabResourceEditorView: View {
                     title:
                         "Checking GitLab and saving…",
                     message:
-                        "\(GitLabAppBranding.appName) checks for newer changes before it updates this \(resourceName)."
+                        "\(AppBranding.appName) checks for newer changes before it updates this \(resourceName)."
                 )
             case .checkingGitLab:
                 .progress(
                     title: "Checking GitLab…",
                     message:
-                        "\(GitLabAppBranding.appName) is confirming whether the previous save reached GitLab."
+                        "\(AppBranding.appName) is confirming whether the previous save reached GitLab."
                 )
             }
         }
@@ -463,7 +463,7 @@ struct GitLabResourceEditorView: View {
             .notice(
                 title: "Draft not saved",
                 message:
-                    "\(GitLabAppBranding.appName) could not protect this draft on this device. Try again before closing or saving to GitLab.",
+                    "\(AppBranding.appName) could not protect this draft on this device. Try again before closing or saving to GitLab.",
                 systemImage:
                     "externaldrive.badge.exclamationmark",
                 tint: .red,
@@ -542,7 +542,7 @@ struct GitLabResourceEditorView: View {
                     "GitLab returned a different resource while checking the earlier save. Its delivery is still unresolved and your draft is preserved."
             }
             return
-                "GitLab now has a different \(conflictFieldNames(conflict)). \(GitLabAppBranding.appName) cannot determine the earlier save’s result, so your draft is preserved."
+                "GitLab now has a different \(conflictFieldNames(conflict)). \(AppBranding.appName) cannot determine the earlier save’s result, so your draft is preserved."
         }
 
         if
