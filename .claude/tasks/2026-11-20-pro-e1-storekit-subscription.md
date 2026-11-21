@@ -1,6 +1,6 @@
 # Задача: E1 — StoreKit 2: подписка Pro, paywall, entitlement
 
-**Статус:** in-progress (старт 2026-11-20)
+**Статус:** done (влито 2026-11-21, 8c4bd1f)
 **GitHub:** [#16](https://github.com/mrakofff/git-mobile/issues/16)
 **Создана:** 2026-11-20
 **План:** .claude/plans/2026-11-20-extensions-and-pro.md
