@@ -50,6 +50,8 @@ struct GitMobileApp: App {
         )
     )
     @State private var appActionRouter = AppActionRouter()
+    @State private var pipelineActivityTracker =
+        PipelineActivityTracker()
     private let todoNotificationDelegate:
         GitLabTodoNotificationDelegate
 
@@ -87,6 +89,7 @@ struct GitMobileApp: App {
                 .environment(appSession)
                 .environment(proStore)
                 .environment(appActionRouter)
+                .environment(pipelineActivityTracker)
                 .environment(
                     todoNotificationManager
                 )
@@ -95,6 +98,10 @@ struct GitMobileApp: App {
                 )
                 .task {
                     await proStore.run()
+                }
+                .task {
+                    await pipelineActivityTracker
+                        .endLeftoverActivities()
                 }
                 .task {
                     await appSession.restore()
@@ -128,6 +135,7 @@ struct GitMobileApp: App {
                     guard phase == .active else {
                         return
                     }
+                    pipelineActivityTracker.refreshAll()
                     Task {
                         await entitlementProvider.refresh()
                     }

@@ -1,0 +1,461 @@
+import ActivityKit
+import Foundation
+import Observation
+
+/// What a tracked pipeline looks like after one fetch.
+nonisolated enum PipelineActivityFetchResult: Sendable {
+    case snapshot(GitLabPipeline, [GitLabPipelineStage])
+    /// The session is no longer valid; stop tracking.
+    case authenticationFailed
+    /// Network or API hiccup; keep the activity and try again.
+    case failed
+}
+
+/// Where the tracker gets fresh pipeline data while the app is alive.
+@MainActor
+protocol PipelineActivitySource {
+    func fetch() async -> PipelineActivityFetchResult
+}
+
+/// The ActivityKit calls the tracker needs, so the tracking rules can
+/// be tested without a real Live Activity.
+@MainActor
+protocol PipelineActivityHosting {
+    var areActivitiesEnabled: Bool { get }
+    /// Returns the new activity's identifier.
+    func request(
+        attributes: PipelineActivityAttributes,
+        state: PipelineActivityAttributes.ContentState,
+        staleDate: Date?
+    ) throws -> String
+    func update(
+        id: String,
+        state: PipelineActivityAttributes.ContentState,
+        staleDate: Date?
+    ) async
+    func end(
+        id: String,
+        state: PipelineActivityAttributes.ContentState?,
+        dismissal: PipelineActivityDismissal
+    ) async
+    func endAll() async
+}
+
+nonisolated enum PipelineActivityDismissal: Equatable, Sendable {
+    case immediate
+    case after(TimeInterval)
+}
+
+/// Starts, updates and ends Live Activities for pipelines the user
+/// chose to track (Pro). Updates come from the running app only; with
+/// no push backend an activity goes stale on the lock screen once the
+/// app is suspended, and refreshes the next time it is opened.
+@MainActor
+@Observable
+final class PipelineActivityTracker {
+    struct Key: Hashable, Sendable {
+        let accountID: GitLabAccountID
+        let route: GitLabPipelineRoute
+    }
+
+    enum StartResult: Equatable {
+        case started
+        /// Pro is required; the caller shows the paywall.
+        case requiresPro
+        /// Live Activities are turned off in Settings.
+        case disabled
+        case failed(String)
+    }
+
+    /// Simultaneous tracked pipelines. iOS caps an app at a handful of
+    /// activities, and finished ones linger on the lock screen, so a
+    /// lower app-side cap keeps starts from failing: the oldest
+    /// tracking (finished ones first) is replaced by the new one.
+    static let maxConcurrent = 3
+    static let finishedLinger: TimeInterval = 15 * 60
+
+    private enum Phase {
+        case tracking
+        case finished
+    }
+
+    private struct Entry {
+        var activityID: String
+        var phase: Phase
+        let order: Int
+        let makeSource: @MainActor () -> any PipelineActivitySource
+        let source: any PipelineActivitySource
+        var task: Task<Void, Never>?
+        var isPolling = false
+    }
+
+    private var entries: [Key: Entry] = [:]
+    @ObservationIgnored private var nextOrder = 0
+    @ObservationIgnored private let host: any PipelineActivityHosting
+    @ObservationIgnored private let pollInterval: Duration
+    @ObservationIgnored private let staleAfter: TimeInterval
+    @ObservationIgnored private let now: @MainActor () -> Date
+
+    init(
+        host: any PipelineActivityHosting =
+            ActivityKitPipelineActivityHost(),
+        pollInterval: Duration = .seconds(15),
+        staleAfter: TimeInterval = 90,
+        now: @escaping @MainActor () -> Date = { Date() }
+    ) {
+        self.host = host
+        self.pollInterval = pollInterval
+        self.staleAfter = staleAfter
+        self.now = now
+    }
+
+    func isTracking(_ key: Key) -> Bool {
+        entries[key]?.phase == .tracking
+    }
+
+    /// Starts tracking `pipeline`. `makeSource` is called once per
+    /// activity (and again if Retry restarts it) and supplies the
+    /// polling data.
+    func start(
+        _ key: Key,
+        pipeline: GitLabPipeline,
+        stages: [GitLabPipelineStage],
+        isProActive: Bool,
+        makeSource:
+            @escaping @MainActor () -> any PipelineActivitySource
+    ) async -> StartResult {
+        guard isProActive else {
+            return .requiresPro
+        }
+        guard host.areActivitiesEnabled else {
+            return .disabled
+        }
+        guard pipeline.status.isActivelyChanging else {
+            return .failed("This pipeline has already finished.")
+        }
+        if let existing = entries[key] {
+            if existing.phase == .tracking {
+                return .started
+            }
+            await remove(key, dismissal: .immediate)
+        }
+        await makeRoom()
+
+        let attributes =
+            PipelineActivityStateMapper.attributes(for: pipeline)
+        do {
+            let id = try host.request(
+                attributes: attributes,
+                state: PipelineActivityStateMapper.contentState(
+                    pipeline: pipeline,
+                    stages: stages,
+                    now: now()
+                ),
+                staleDate: staleDate()
+            )
+            nextOrder += 1
+            entries[key] = Entry(
+                activityID: id,
+                phase: .tracking,
+                order: nextOrder,
+                makeSource: makeSource,
+                source: makeSource()
+            )
+            startPolling(key)
+            return .started
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+    }
+
+    func stop(_ key: Key) async {
+        await remove(key, dismissal: .immediate)
+    }
+
+    /// Fresh data the detail screen already has. Updates a running
+    /// activity right away and restarts a finished one when the
+    /// pipeline is running again (Retry).
+    func pipelineDidChange(
+        _ key: Key,
+        pipeline: GitLabPipeline,
+        stages: [GitLabPipelineStage]
+    ) async {
+        guard let entry = entries[key] else {
+            return
+        }
+        switch entry.phase {
+        case .tracking:
+            await apply(
+                key,
+                pipeline: pipeline,
+                stages: stages
+            )
+        case .finished:
+            guard pipeline.status.isActivelyChanging else {
+                return
+            }
+            await restart(
+                key,
+                entry: entry,
+                pipeline: pipeline,
+                stages: stages
+            )
+        }
+    }
+
+    /// The app came back to the foreground: refresh right away instead
+    /// of waiting for the next poll.
+    func refreshAll() {
+        for key in entries.keys where isTracking(key) {
+            Task { await pollOnce(key) }
+        }
+    }
+
+    /// Activities outlive the process but cannot be refreshed after a
+    /// relaunch, so a fresh launch clears them.
+    func endLeftoverActivities() async {
+        await host.endAll()
+    }
+
+    // MARK: - Updates
+
+    private func apply(
+        _ key: Key,
+        pipeline: GitLabPipeline,
+        stages: [GitLabPipelineStage]
+    ) async {
+        guard let entry = entries[key], entry.phase == .tracking else {
+            return
+        }
+        let state = PipelineActivityStateMapper.contentState(
+            pipeline: pipeline,
+            stages: stages,
+            now: now()
+        )
+        if pipeline.status.isActivelyChanging {
+            await host.update(
+                id: entry.activityID,
+                state: state,
+                staleDate: staleDate()
+            )
+        } else {
+            entries[key]?.phase = .finished
+            entries[key]?.task?.cancel()
+            entries[key]?.task = nil
+            await host.end(
+                id: entry.activityID,
+                state: state,
+                dismissal: .after(Self.finishedLinger)
+            )
+        }
+    }
+
+    private func restart(
+        _ key: Key,
+        entry: Entry,
+        pipeline: GitLabPipeline,
+        stages: [GitLabPipelineStage]
+    ) async {
+        await host.end(
+            id: entry.activityID,
+            state: nil,
+            dismissal: .immediate
+        )
+        entries[key] = nil
+        _ = await start(
+            key,
+            pipeline: pipeline,
+            stages: stages,
+            isProActive: true,
+            makeSource: entry.makeSource
+        )
+    }
+
+    // MARK: - Polling
+
+    private func startPolling(_ key: Key) {
+        let interval = pollInterval
+        entries[key]?.task = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: interval)
+                guard
+                    !Task.isCancelled,
+                    let self,
+                    self.isTracking(key)
+                else {
+                    return
+                }
+                await self.pollOnce(key)
+            }
+        }
+    }
+
+    private func pollOnce(_ key: Key) async {
+        guard
+            let entry = entries[key],
+            entry.phase == .tracking,
+            !entry.isPolling
+        else {
+            return
+        }
+        entries[key]?.isPolling = true
+        let result = await entry.source.fetch()
+        // The entry may have been stopped or replaced meanwhile.
+        guard entries[key]?.activityID == entry.activityID else {
+            return
+        }
+        entries[key]?.isPolling = false
+        switch result {
+        case let .snapshot(pipeline, stages):
+            await apply(key, pipeline: pipeline, stages: stages)
+        case .authenticationFailed:
+            await remove(key, dismissal: .immediate)
+        case .failed:
+            break
+        }
+    }
+
+    // MARK: - Housekeeping
+
+    private func makeRoom() async {
+        while entries.count >= Self.maxConcurrent {
+            let victim =
+                entries
+                .filter { $0.value.phase == .finished }
+                .min { $0.value.order < $1.value.order }
+                ?? entries.min { $0.value.order < $1.value.order }
+            guard let victim else {
+                return
+            }
+            await remove(victim.key, dismissal: .immediate)
+        }
+    }
+
+    private func remove(
+        _ key: Key,
+        dismissal: PipelineActivityDismissal
+    ) async {
+        guard let entry = entries.removeValue(forKey: key) else {
+            return
+        }
+        entry.task?.cancel()
+        await host.end(
+            id: entry.activityID,
+            state: nil,
+            dismissal: dismissal
+        )
+    }
+
+    private func staleDate() -> Date {
+        now().addingTimeInterval(staleAfter)
+    }
+}
+
+/// Live ActivityKit implementation.
+@MainActor
+struct ActivityKitPipelineActivityHost: PipelineActivityHosting {
+    var areActivitiesEnabled: Bool {
+        ActivityAuthorizationInfo().areActivitiesEnabled
+    }
+
+    func request(
+        attributes: PipelineActivityAttributes,
+        state: PipelineActivityAttributes.ContentState,
+        staleDate: Date?
+    ) throws -> String {
+        try Activity.request(
+            attributes: attributes,
+            content: ActivityContent(
+                state: state,
+                staleDate: staleDate
+            ),
+            pushType: nil
+        ).id
+    }
+
+    nonisolated func update(
+        id: String,
+        state: PipelineActivityAttributes.ContentState,
+        staleDate: Date?
+    ) async {
+        await activity(id)?.update(
+            ActivityContent(state: state, staleDate: staleDate)
+        )
+    }
+
+    nonisolated func end(
+        id: String,
+        state: PipelineActivityAttributes.ContentState?,
+        dismissal: PipelineActivityDismissal
+    ) async {
+        await activity(id)?.end(
+            state.map { ActivityContent(state: $0, staleDate: nil) },
+            dismissalPolicy: dismissal.policy
+        )
+    }
+
+    nonisolated func endAll() async {
+        for activity in Activity<PipelineActivityAttributes>
+            .activities
+        {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+    }
+
+    private nonisolated func activity(
+        _ id: String
+    ) -> Activity<PipelineActivityAttributes>? {
+        Activity<PipelineActivityAttributes>.activities.first {
+            $0.id == id
+        }
+    }
+}
+
+private extension PipelineActivityDismissal {
+    var policy: ActivityUIDismissalPolicy {
+        switch self {
+        case .immediate:
+            .immediate
+        case let .after(interval):
+            .after(Date().addingTimeInterval(interval))
+        }
+    }
+}
+
+/// Polls with a private detail model, so jobs, trigger jobs and stage
+/// projection behave exactly like the detail screen.
+@MainActor
+final class PipelineDetailActivitySource: PipelineActivitySource {
+    private let model: GitLabPipelineDetailModel
+    private var didLoad = false
+
+    init(
+        accountID: GitLabAccountID,
+        route: GitLabPipelineRoute,
+        loader: any GitLabPipelineLoading
+    ) {
+        model = GitLabPipelineDetailModel(
+            accountID: accountID,
+            route: route,
+            cacheLifetime: .active,
+            loader: loader,
+            isAccountCurrent: { true }
+        )
+    }
+
+    func fetch() async -> PipelineActivityFetchResult {
+        if didLoad {
+            await model.refresh()
+        } else {
+            await model.loadIfNeeded()
+            didLoad = true
+        }
+        if model.authenticationFailure != nil {
+            return .authenticationFailed
+        }
+        guard let pipeline = model.pipeline else {
+            return .failed
+        }
+        return .snapshot(pipeline, model.stages)
+    }
+}

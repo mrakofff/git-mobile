@@ -22,6 +22,12 @@ struct GitLabPipelineDetailView: View {
     private var jobTraceLoader
     @Environment(\.gitLabPipelineActionService)
     private var actionService
+    @Environment(PipelineActivityTracker.self)
+    private var activityTracker: PipelineActivityTracker?
+    @Environment(ProEntitlementStore.self)
+    private var proStore: ProEntitlementStore?
+    @State private var showsPaywall = false
+    @State private var trackingFailure: String?
 
     init(
         route: GitLabPipelineRoute,
@@ -95,6 +101,7 @@ struct GitLabPipelineDetailView: View {
             ToolbarItemGroup(
                 placement: .topBarTrailing
             ) {
+                trackActivityControl
                 pipelineActionControl
 
                 if
@@ -178,6 +185,28 @@ struct GitLabPipelineDetailView: View {
                     .localizedDescription
                     ?? ""
             )
+        }
+        .alert(
+            "Couldn’t track pipeline",
+            isPresented: trackingFailureIsPresented
+        ) {
+            Button("OK") {
+                trackingFailure = nil
+            }
+        } message: {
+            Text(trackingFailure ?? "")
+        }
+        .sheet(isPresented: $showsPaywall) {
+            NavigationStack {
+                ProPaywallView(isSheet: true)
+            }
+            .presentationDragIndicator(.visible)
+        }
+        .onChange(of: model.pipeline) {
+            syncActivity()
+        }
+        .onChange(of: model.stages) {
+            syncActivity()
         }
         .onChange(
             of: model.stages.map(\.id),
@@ -286,7 +315,137 @@ struct GitLabPipelineDetailView: View {
                     jobs: model.stages
                         .flatMap(\.rows)
                 )
+            } footer: {
+                if isTrackingActivity {
+                    Text(
+                        "Tracking on Lock Screen. Updates while the app is open."
+                    )
+                    .accessibilityIdentifier(
+                        "pipelines.detail.track.note"
+                    )
+                }
             }
+        }
+    }
+
+    private var activityKey: PipelineActivityTracker.Key {
+        PipelineActivityTracker.Key(
+            accountID: accountID,
+            route: model.route
+        )
+    }
+
+    private var isTrackingActivity: Bool {
+        activityTracker?.isTracking(activityKey) == true
+    }
+
+    private var trackingFailureIsPresented: Binding<Bool> {
+        Binding {
+            trackingFailure != nil
+        } set: { isPresented in
+            if !isPresented {
+                trackingFailure = nil
+            }
+        }
+    }
+
+    /// Pin the pipeline to the Lock Screen and Dynamic Island (Pro).
+    @ViewBuilder
+    private var trackActivityControl: some View {
+        if
+            activityTracker != nil,
+            let pipeline = model.pipeline,
+            isTrackingActivity
+                || pipeline.status.isActivelyChanging
+        {
+            Button {
+                toggleActivityTracking()
+            } label: {
+                Image(
+                    systemName: isTrackingActivity
+                        ? "pin.fill"
+                        : "pin"
+                )
+            }
+            .accessibilityLabel(
+                isTrackingActivity
+                    ? "Stop tracking on Lock Screen"
+                    : "Track on Lock Screen"
+            )
+            .accessibilityHint(
+                "Shows live status. Updates while the app is open."
+            )
+            .accessibilityIdentifier(
+                "pipelines.detail.track"
+            )
+        }
+    }
+
+    private func toggleActivityTracking() {
+        guard
+            let tracker = activityTracker,
+            let pipeline = model.pipeline
+        else {
+            return
+        }
+        let key = activityKey
+        Task {
+            if tracker.isTracking(key) {
+                await tracker.stop(key)
+                return
+            }
+            if
+                let proStore,
+                !proStore.hasLoadedEntitlements
+            {
+                await proStore.refreshEntitlements()
+            }
+            let loader = loader
+            let accountID = accountID
+            let route = model.route
+            let result = await tracker.start(
+                key,
+                pipeline: pipeline,
+                stages: model.stages,
+                isProActive: proStore?.isProActive ?? false
+            ) {
+                PipelineDetailActivitySource(
+                    accountID: accountID,
+                    route: route,
+                    loader: loader
+                )
+            }
+            switch result {
+            case .started:
+                break
+            case .requiresPro:
+                showsPaywall = true
+            case .disabled:
+                trackingFailure =
+                    "Live Activities are turned off. Enable them for Git Mobile in Settings."
+            case let .failed(message):
+                trackingFailure = message
+            }
+        }
+    }
+
+    /// Pushes what this screen just loaded into a running activity
+    /// and restarts a finished one after Retry.
+    private func syncActivity() {
+        guard
+            let tracker = activityTracker,
+            let pipeline = model.pipeline
+        else {
+            return
+        }
+        let key = activityKey
+        let stages = model.stages
+        Task {
+            await tracker.pipelineDidChange(
+                key,
+                pipeline: pipeline,
+                stages: stages
+            )
         }
     }
 
