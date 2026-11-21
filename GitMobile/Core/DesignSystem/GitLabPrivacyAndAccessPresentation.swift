@@ -45,7 +45,7 @@ nonisolated struct GitLabPrivacyAndAccessPresentation:
             scopeName = "api"
             scopeSummary =
                 "GitLab’s api scope grants read and write access. "
-                + "\(GitLabAppBranding.appName) uses it to show your work and complete "
+                + "\(AppBranding.appName) uses it to show your work and complete "
                 + "Todos; the current app does not create, edit, "
                 + "merge, or delete projects and issues."
         }
@@ -54,7 +54,7 @@ nonisolated struct GitLabPrivacyAndAccessPresentation:
         case .oauth:
             authenticationSummary =
                 "GitLab handles your password, 2FA, and SSO on "
-                + "its secure web page. \(GitLabAppBranding.appName) receives OAuth "
+                + "its secure web page. \(AppBranding.appName) receives OAuth "
                 + "tokens, never your GitLab password."
             storageSummary =
                 "OAuth access and refresh tokens are stored in "
@@ -69,9 +69,9 @@ nonisolated struct GitLabPrivacyAndAccessPresentation:
         }
 
         dataUseSummary =
-            "\(GitLabAppBranding.appName) has no analytics. API requests go to the "
+            "\(AppBranding.appName) has no analytics. API requests go to the "
             + "GitLab instance you choose, including optional "
-            + "background Todo checks. There is no \(GitLabAppBranding.appName) server, "
+            + "background Todo checks. There is no \(AppBranding.appName) server, "
             + "and credentials are never attached to avatar "
             + "images or links opened outside the app."
     }

@@ -126,7 +126,7 @@ private extension LiveGitLabProjectLoaderTests {
         private(set) var cachePolicies:
             [GitLabResponseCachePolicy] = []
         private(set) var refreshBehaviors:
-            [GitLabCacheRefreshBehavior] = []
+            [CacheRefreshBehavior] = []
         private(set) var projectPaths:
             [String] = []
 
@@ -140,7 +140,7 @@ private extension LiveGitLabProjectLoaderTests {
 
         func send<Response>(
             _ endpoint: GitLabAPIRequest<Response>
-        ) async throws(GitLabSessionClientError) -> Response {
+        ) async throws(ProviderError) -> Response {
             guard
                 endpoint.pathComponents.first
                     == "projects",
@@ -156,7 +156,7 @@ private extension LiveGitLabProjectLoaderTests {
 
         func sendPage<Response>(
             _ page: GitLabAPIPageRequest<Response>
-        ) async throws(GitLabSessionClientError)
+        ) async throws(ProviderError)
             -> GitLabAPIResponse<Response>
         {
             switch page {
@@ -174,7 +174,7 @@ private extension LiveGitLabProjectLoaderTests {
 
             return GitLabAPIResponse(
                 value: [project] as! Response,
-                metadata: GitLabResponseMetadata(
+                metadata: ResponseMetadata(
                     nextPageURL: returnedNextPageURL
                 )
             )
@@ -183,19 +183,19 @@ private extension LiveGitLabProjectLoaderTests {
         func loadPage<Response>(
             _ page: GitLabAPIPageRequest<Response>,
             cachePolicy: GitLabResponseCachePolicy,
-            refreshBehavior: GitLabCacheRefreshBehavior,
+            refreshBehavior: CacheRefreshBehavior,
             onResponse:
                 @escaping @Sendable (
-                    GitLabAPIResponseEvent<Response>
+                    APIResponseEvent<Response>
                 ) async -> Void
-        ) async throws(GitLabSessionClientError) {
+        ) async throws(ProviderError) {
             cachePolicies.append(cachePolicy)
             refreshBehaviors.append(refreshBehavior)
             let response:
                 GitLabAPIResponse<Response> =
                     try await sendPage(page)
             await onResponse(
-                GitLabAPIResponseEvent(
+                APIResponseEvent(
                     value: response.value,
                     metadata: response.metadata,
                     source: .cache(.stale)
@@ -209,15 +209,15 @@ private extension LiveGitLabProjectLoaderTests {
             cachePolicy:
                 GitLabResponseCachePolicy,
             refreshBehavior:
-                GitLabCacheRefreshBehavior,
+                CacheRefreshBehavior,
             onResponse:
                 @escaping @Sendable (
-                    GitLabAPIResponseEvent<
+                    APIResponseEvent<
                         Response
                     >
                 ) async -> Void
         ) async throws(
-            GitLabSessionClientError
+            ProviderError
         ) {
             cachePolicies.append(cachePolicy)
             refreshBehaviors.append(
@@ -225,10 +225,10 @@ private extension LiveGitLabProjectLoaderTests {
             )
             let value = try await send(endpoint)
             await onResponse(
-                GitLabAPIResponseEvent(
+                APIResponseEvent(
                     value: value,
                     metadata:
-                        GitLabResponseMetadata(),
+                        ResponseMetadata(),
                     source: .cache(.stale)
                 )
             )
@@ -237,11 +237,11 @@ private extension LiveGitLabProjectLoaderTests {
 
     actor ProjectPageEventCollector {
         private(set) var events:
-            [GitLabResourcePageEvent<GitLabProject>] = []
+            [ResourcePageEvent<GitLabProject>] = []
 
         func append(
             _ event:
-                GitLabResourcePageEvent<GitLabProject>
+                ResourcePageEvent<GitLabProject>
         ) {
             events.append(event)
         }
@@ -250,12 +250,12 @@ private extension LiveGitLabProjectLoaderTests {
     actor ProjectResponseEventCollector {
         private(set) var events:
             [
-                GitLabAPIResponseEvent<GitLabProject>
+                APIResponseEvent<GitLabProject>
             ] = []
 
         func append(
             _ event:
-                GitLabAPIResponseEvent<GitLabProject>
+                APIResponseEvent<GitLabProject>
         ) {
             events.append(event)
         }

@@ -21,9 +21,9 @@ nonisolated enum GitHubDeviceFlowError:
         case .missingClientID:
             "Enter the GitHub OAuth Client ID."
         case .invalidURL:
-            "\(GitLabAppBranding.appName) could not build the GitHub sign-in URL."
+            "\(AppBranding.appName) could not build the GitHub sign-in URL."
         case .unsupportedResponse:
-            "GitHub returned a sign-in response that \(GitLabAppBranding.appName) could not read."
+            "GitHub returned a sign-in response that \(AppBranding.appName) could not read."
         case let .connectivity(code):
             GitLabAPIError.connectivity(code).description
         case .cancelled:

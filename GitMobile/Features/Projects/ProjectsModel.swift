@@ -1,12 +1,12 @@
 import Foundation
 
 typealias ProjectsModel =
-    GitLabPaginatedResourceModel<
+    PaginatedResourceModel<
         Project,
         Int
     >
 
-extension GitLabPaginatedResourceModel
+extension PaginatedResourceModel
 where
     Item == Project,
     Identity == Int
@@ -18,8 +18,8 @@ where
         self.init(
             loadPage: {
                 (nextPageURL: URL?) async throws(
-                    GitLabSessionClientError
-                ) -> GitLabResourcePage<Project> in
+                    ProviderError
+                ) -> ResourcePage<Project> in
                 let page = try await loader.loadProjectsPage(
                     for: mode,
                     after: nextPageURL
@@ -29,15 +29,15 @@ where
             loadFirstPage: {
                 (
                     refreshBehavior:
-                        GitLabCacheRefreshBehavior,
+                        CacheRefreshBehavior,
                     onPage:
                         @escaping @Sendable (
-                            GitLabResourcePageEvent<
+                            ResourcePageEvent<
                                 Project
                             >
                         ) async -> Void
                 ) async throws(
-                    GitLabSessionClientError
+                    ProviderError
                 ) -> Void in
                 try await loader.loadProjectsFirstPage(
                     for: mode,

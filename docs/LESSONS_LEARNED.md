@@ -49,3 +49,12 @@
 - `SKTestSession(contentsOf:)` fails with `SKInternalErrorDomain Code=3` under `xcodebuild test` on Xcode 26+/iOS 26.5: the CLI does not sync the scheme's `.storekit` config to the simulator's storekitd, and `SKTestSession` methods log the error without throwing — detect it by `productsState != .loaded` and guard with `withKnownIssue { ... }` + `return`. Fixed in the iOS 26.6 runtime or when run from the Xcode IDE.
 - Launch arguments passed via `simctl launch <udid> <bundle> <args>` arrive in `ProcessInfo`; a bare word (no `-`) works the same as `-flag` when the app checks `contains`.
 - Real StoreKit prices in a paywall render only if the scheme's `.storekit` config is active (Xcode run or fixture launch arg); outside it `Product.products` hangs/loads empty — always give the paywall a "plans unavailable / Try Again" state.
+
+## Provider-нейтральный словарь (миграция)
+- `nonisolated` неприменим к typealias-декларациям — при SWIFT_DEFAULT_ACTOR_ISOLATION=MainActor типы и так не изолированы; модификатор ставится на тип, не на alias.
+- Двусторонние alias-ы (Core→GitLab и GitLab→Core одновременно) дают ambiguous/circular ошибки: при переносе типа в Core старое имя сводится к одному алиасу вниз, и никогда не оставлять определений с обеих сторон.
+- Переносимый convenience-init (например `ResourcePageEvent(apiResponse:)`) нельзя заменить экспериментальным extension — события живут в Feature-файлах call-sites; переносить verbatim в тело типа.
+- Параметризованные XCTest- cases могут flake-ать по одному инстансу при параллельных клонах симулятора — перед фиксацией регрессии перезапустить один suite.
+- Тесты матчатся на точные user-visible строки — при миграции copy (например, нейтрализации error-текстов) сначала грепай строку по GitMobileTests, иначе точный матч упадёт только в полном сьюте.
+- Переименование тестовой фикстуры (glab-ios → demo-ios) без пересчёта вычисляемого ожидания ("GI" → "DI") ломает тест молча до следующего полного сьюта; агрегатные assertions типа avatarMark считают по содержимому, не по имени.
+- Первая строка "Test case ... failed" без деталей — не «flake по умолчанию»: вытащи Expectation failed из xcresult (`xcresulttool get test-results activities --test-id ...`) прежде чем объявлять flake.

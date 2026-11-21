@@ -64,7 +64,7 @@ final class RepositoryFileHistoryModel {
         case idle
         case loading
         case loaded([CommitDateGroup])
-        case failed(GitLabSessionClientError)
+        case failed(ProviderError)
     }
 
     private(set) var state: State = .idle
@@ -90,7 +90,7 @@ final class RepositoryFileHistoryModel {
     }
 
     var authenticationFailure:
-        GitLabSessionClientError?
+        ProviderError?
     {
         guard
             case let .failed(error) = state,
@@ -210,7 +210,7 @@ final class RepositoryFileBlameModel {
         case idle
         case loading
         case loaded([BlameRange])
-        case failed(GitLabSessionClientError)
+        case failed(ProviderError)
     }
 
     private(set) var state: State = .idle
@@ -233,7 +233,7 @@ final class RepositoryFileBlameModel {
     }
 
     var authenticationFailure:
-        GitLabSessionClientError?
+        ProviderError?
     {
         guard
             case let .failed(error) = state,
@@ -283,7 +283,7 @@ final class RepositoryLastCommitModel {
         case idle
         case loading
         case loaded(Commit, count: Int?)
-        case failed(GitLabSessionClientError)
+        case failed(ProviderError)
     }
 
     private(set) var state: State = .idle
@@ -303,7 +303,7 @@ final class RepositoryLastCommitModel {
     }
 
     var authenticationFailure:
-        GitLabSessionClientError?
+        ProviderError?
     {
         guard
             case let .failed(error) = state,

@@ -211,7 +211,7 @@ struct GitLabProjectTests {
         "Builds stable project fallback marks",
         arguments: [
             ("GitLab Core", "GC"),
-            ("demo-ios", "GI"),
+            ("demo-ios", "DI"),
             ("Runner", "RU"),
             ("42", "42"),
             ("💎", "GL"),

@@ -363,7 +363,7 @@ struct AccountView: View {
                 spacing: 6
             ) {
                 Text(
-                    "\(GitLabAppBranding.appName) checks for new Todos when "
+                    "\(AppBranding.appName) checks for new Todos when "
                         + "iOS allows. Alerts may be delayed."
                 )
 

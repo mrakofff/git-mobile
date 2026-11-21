@@ -25,7 +25,7 @@ nonisolated enum GitHubSignInError:
         case .forbidden:
             "This access token cannot read your GitHub account."
         case .unsupportedResponse:
-            "GitHub returned an authentication response that \(GitLabAppBranding.appName) could not read."
+            "GitHub returned an authentication response that \(AppBranding.appName) could not read."
         }
     }
 

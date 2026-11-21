@@ -80,7 +80,7 @@ struct GitLabProjectStarModelTests {
 
     @Test("Retries a failed star-status load")
     func retriesFailedStatusLoad() async throws {
-        let error = GitLabSessionClientError
+        let error = ProviderError
             .api(.connectivity(.timedOut))
         let context = try StarModelContext(
             statusResults: [
@@ -233,7 +233,7 @@ struct GitLabProjectStarModelTests {
 
     @Test("Preserves state after a rejected mutation")
     func preservesStateAfterRejectedMutation() async throws {
-        let error = GitLabSessionClientError
+        let error = ProviderError
             .api(.forbidden)
         let context = try StarModelContext(
             statusResults: [.success(false)],
@@ -264,7 +264,7 @@ struct GitLabProjectStarModelTests {
 
     @Test("Rechecks state after uncertain mutation delivery")
     func rechecksAfterUncertainDelivery() async throws {
-        let error = GitLabSessionClientError
+        let error = ProviderError
             .api(.connectivity(.timedOut))
         let context = try StarModelContext(
             statusResults: [
@@ -312,13 +312,13 @@ private struct StarModelContext {
         statusResults: [
             Result<
                 Bool,
-                GitLabSessionClientError
+                ProviderError
             >
         ],
         mutationResults: [
             Result<
                 Project,
-                GitLabSessionClientError
+                ProviderError
             >
         ] = [],
         stateStore:
@@ -356,13 +356,13 @@ private actor RecordingProjectStarringService:
     private var statusResults: [
         Result<
             Bool,
-            GitLabSessionClientError
+            ProviderError
         >
     ]
     private var mutationResults: [
         Result<
             Project,
-            GitLabSessionClientError
+            ProviderError
         >
     ]
     private(set) var statusRequests: [Int] = []
@@ -374,13 +374,13 @@ private actor RecordingProjectStarringService:
         statusResults: [
             Result<
                 Bool,
-                GitLabSessionClientError
+                ProviderError
             >
         ],
         mutationResults: [
             Result<
                 Project,
-                GitLabSessionClientError
+                ProviderError
             >
         ]
     ) {
@@ -390,7 +390,7 @@ private actor RecordingProjectStarringService:
 
     func isStarred(
         _ project: Project
-    ) async throws(GitLabSessionClientError) -> Bool {
+    ) async throws(ProviderError) -> Bool {
         statusRequests.append(project.id)
         guard !statusResults.isEmpty else {
             throw .api(.invalidResponse)
@@ -401,7 +401,7 @@ private actor RecordingProjectStarringService:
     func setStarred(
         _ isStarred: Bool,
         for project: Project
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Project
     {
         mutationRequests.append(

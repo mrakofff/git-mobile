@@ -137,7 +137,7 @@ struct GitLabSessionClientAccessTests {
         #expect(!error.requiresReauthentication)
         #expect(
             error.description
-                == "This action requires GitLab API write access. "
+                == "This action requires API write access. "
                 + "Sign in with OAuth or a personal access token "
                 + "that includes the api scope."
         )

@@ -1,30 +1,6 @@
 import Foundation
 
-nonisolated enum GitLabHostError: Error, Equatable, Sendable, CustomStringConvertible {
-    case empty
-    case invalidURL
-    case missingHost
-    case unsupportedScheme(String)
-    case credentialsNotAllowed
-    case queryOrFragmentNotAllowed
-
-    var description: String {
-        switch self {
-        case .empty:
-            "The GitLab host is empty."
-        case .invalidURL:
-            "The GitLab host is not a valid URL."
-        case .missingHost:
-            "The GitLab URL does not include a host."
-        case let .unsupportedScheme(scheme):
-            "GitLab hosts must use HTTPS, not \(scheme)."
-        case .credentialsNotAllowed:
-            "Credentials cannot be included in a GitLab host URL."
-        case .queryOrFragmentNotAllowed:
-            "A GitLab host URL cannot include a query or fragment."
-        }
-    }
-}
+typealias GitLabHostError = HostError
 
 nonisolated struct GitLabHost: Codable, Equatable, Sendable {
     let siteURL: URL

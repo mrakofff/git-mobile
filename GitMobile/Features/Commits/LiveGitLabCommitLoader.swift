@@ -9,38 +9,38 @@ nonisolated protocol GitLabCommitLoading:
         path: String?,
         all: Bool,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabCommitPage
 
     func loadCommitsFirstPage(
         projectID: Int,
         refName: String?,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabCommit
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 
     func loadCommitDiff(
         at route: GitLabCommitDiffRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabDiffFile]
 
     func loadCommitDiff(
         at route: GitLabCommitDiffRoute,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     [GitLabDiffFile]
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 }
 
 extension GitLabCommitLoading {
@@ -48,14 +48,14 @@ extension GitLabCommitLoading {
         projectID: Int,
         refName: String?,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabCommit
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let page = try await loadCommitsPage(
             projectID: projectID,
             refName: refName,
@@ -64,8 +64,8 @@ extension GitLabCommitLoading {
             after: nil
         )
         await onPage(
-            GitLabResourcePageEvent(
-                page: GitLabResourcePage(
+            ResourcePageEvent(
+                page: ResourcePage(
                     items: page.commits,
                     nextPageURL:
                         page.nextPageURL
@@ -78,22 +78,22 @@ extension GitLabCommitLoading {
     func loadCommitDiff(
         at route: GitLabCommitDiffRoute,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     [GitLabDiffFile]
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let files = try await loadCommitDiff(
             at: route
         )
         await onResponse(
-            GitLabAPIResponseEvent(
+            APIResponseEvent(
                 value: files,
                 metadata:
-                    GitLabResponseMetadata(),
+                    ResponseMetadata(),
                 source: .network
             )
         )
@@ -121,7 +121,7 @@ nonisolated struct LiveGitLabCommitLoader:
         path: String?,
         all: Bool,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabCommitPage
     {
         let request:
@@ -157,14 +157,14 @@ nonisolated struct LiveGitLabCommitLoader:
         projectID: Int,
         refName: String?,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabCommit
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadPage(
             .initial(
                 GitLabCommitEndpoints
@@ -177,7 +177,7 @@ nonisolated struct LiveGitLabCommitLoader:
             refreshBehavior: refreshBehavior
         ) {
             await onPage(
-                GitLabResourcePageEvent(
+                ResourcePageEvent(
                     apiResponse: $0
                 )
             )
@@ -187,7 +187,7 @@ nonisolated struct LiveGitLabCommitLoader:
     @concurrent
     func loadCommitDiff(
         at route: GitLabCommitDiffRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabDiffFile]
     {
         try await client.send(
@@ -202,14 +202,14 @@ nonisolated struct LiveGitLabCommitLoader:
     func loadCommitDiff(
         at route: GitLabCommitDiffRoute,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     [GitLabDiffFile]
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadResponse(
             GitLabCommitEndpoints.diff(
                 projectID: route.projectID,

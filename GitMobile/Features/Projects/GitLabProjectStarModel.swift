@@ -53,7 +53,7 @@ nonisolated enum GitLabProjectStarState:
     case idle
     case loading
     case ready(isStarred: Bool)
-    case failed(GitLabSessionClientError)
+    case failed(ProviderError)
 }
 
 nonisolated enum GitLabProjectStarFailure:
@@ -64,7 +64,7 @@ nonisolated enum GitLabProjectStarFailure:
     case readOnly
     case accountChanged
     case mutation(
-        GitLabSessionClientError,
+        ProviderError,
         GitLabMutationDeliveryCertainty
     )
 
@@ -93,7 +93,7 @@ nonisolated enum GitLabProjectStarFailure:
     }
 
     var authenticationFailure:
-        GitLabSessionClientError?
+        ProviderError?
     {
         guard
             case let .mutation(error, _) = self,
@@ -202,7 +202,7 @@ final class GitLabProjectStarModel {
     }
 
     var authenticationFailure:
-        GitLabSessionClientError?
+        ProviderError?
     {
         if
             case let .failed(error) = state,

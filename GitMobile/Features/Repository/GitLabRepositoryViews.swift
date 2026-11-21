@@ -599,7 +599,7 @@ private struct GitLabRepositoryDirectoryView:
     }
 
     private func handleAuthenticationFailure(
-        _ error: GitLabSessionClientError?
+        _ error: ProviderError?
     ) {
         guard let error else {
             return
@@ -956,7 +956,7 @@ struct GitLabRepositoryFileView: View {
         false
     @State private var isDeleting = false
     @State private var deleteError:
-        GitLabSessionClientError?
+        ProviderError?
     @State private var latestCommitID: String?
     @Environment(\.dismiss) private var dismiss
 
@@ -1258,7 +1258,7 @@ struct GitLabRepositoryFileView: View {
         defer {
             isDeleting = false
         }
-        do throws(GitLabSessionClientError) {
+        do throws(ProviderError) {
             _ = try await loader.deleteFile(
                 projectID: route.projectID,
                 ref: route.ref,

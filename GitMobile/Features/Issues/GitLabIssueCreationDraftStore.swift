@@ -299,7 +299,7 @@ nonisolated enum GitLabIssueCreationDraftStoreError:
     case storage
 
     var description: String {
-        "\(GitLabAppBranding.appName) couldn’t securely save this issue draft."
+        "\(AppBranding.appName) couldn’t securely save this issue draft."
     }
 
     var debugDescription: String {

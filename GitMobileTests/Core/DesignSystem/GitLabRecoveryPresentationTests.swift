@@ -119,28 +119,28 @@ struct GitLabRecoveryPresentationTests {
         "Presents session refresh failures with the correct recovery",
         arguments: [
             (
-                GitLabSessionClientError.refresh(
+                GitLabSessionClientError.sessionRenewal(
                     .token(.invalidGrant)
                 ),
                 "Sign in again",
                 GitLabRecoveryPresentation.RetryAvailability.unavailable
             ),
             (
-                GitLabSessionClientError.refresh(
+                GitLabSessionClientError.sessionRenewal(
                     .token(.connectivity(.timedOut))
                 ),
                 "GitLab took too long",
                 .available
             ),
             (
-                GitLabSessionClientError.refresh(
+                GitLabSessionClientError.sessionRenewal(
                     .token(.server(statusCode: 503))
                 ),
                 "GitLab is unavailable",
                 .available
             ),
             (
-                GitLabSessionClientError.refresh(
+                GitLabSessionClientError.sessionRenewal(
                     .storage(.keychain(status: -50))
                 ),
                 "Couldn’t refresh your session",

@@ -94,7 +94,7 @@ struct GitLabRepositoryTests {
     func sortsRepositoryEntries() {
         let model = RepositoryDirectoryModel(
             loadPage: { _ in
-                GitLabResourcePage(
+                ResourcePage(
                     items: [],
                     nextPageURL: nil
                 )
@@ -140,7 +140,7 @@ struct GitLabRepositoryTests {
     func sortsRepositoryBranches() {
         let model = RepositoryBranchesModel(
             loadPage: { _ in
-                GitLabResourcePage(
+                ResourcePage(
                     items: [],
                     nextPageURL: nil
                 )
@@ -372,8 +372,8 @@ private nonisolated struct RepositoryBranchLoaderStub:
         ref: String,
         path: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<RepositoryEntry>
+    ) async throws(ProviderError)
+        -> ResourcePage<RepositoryEntry>
     {
         throw .api(.notFound)
     }
@@ -382,10 +382,10 @@ private nonisolated struct RepositoryBranchLoaderStub:
         projectID: Int,
         search: String?,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<RepositoryBranch>
+    ) async throws(ProviderError)
+        -> ResourcePage<RepositoryBranch>
     {
-        GitLabResourcePage<RepositoryBranch>(
+        ResourcePage<RepositoryBranch>(
             items: firstPage,
             nextPageURL: URL(
                 string:
@@ -398,7 +398,7 @@ private nonisolated struct RepositoryBranchLoaderStub:
     func loadBranch(
         projectID: Int,
         name: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> RepositoryBranch
     {
         guard
@@ -413,8 +413,8 @@ private nonisolated struct RepositoryBranchLoaderStub:
     func loadTagsPage(
         projectID: Int,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<RepositoryTag>
+    ) async throws(ProviderError)
+        -> ResourcePage<RepositoryTag>
     {
         throw .api(.notFound)
     }
@@ -424,8 +424,8 @@ private nonisolated struct RepositoryBranchLoaderStub:
         ref: String,
         query: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<RepositorySearchResult>
+    ) async throws(ProviderError)
+        -> ResourcePage<RepositorySearchResult>
     {
         throw .api(.notFound)
     }
@@ -434,7 +434,7 @@ private nonisolated struct RepositoryBranchLoaderStub:
         projectID: Int,
         ref: String,
         path: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [BlameRange]
     {
         throw .api(.notFound)
