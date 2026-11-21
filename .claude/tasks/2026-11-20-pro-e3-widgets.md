@@ -1,6 +1,6 @@
 # Задача: E3 — виджеты и Control Center controls
 
-**Статус:** open
+**Статус:** done (влито 2026-11-21, 6ed331b; на устройстве не проверено)
 **GitHub:** [#17](https://github.com/mrakofff/git-mobile/issues/17)
 **Создана:** 2026-11-20
 **План:** .claude/plans/2026-11-20-extensions-and-pro.md

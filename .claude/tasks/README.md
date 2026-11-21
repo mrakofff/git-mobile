@@ -14,7 +14,7 @@
 | [GitHub provider: research/spike](2026-11-16-github-provider-spike.md) | **in-progress** | — |
 | [appearance: System / Light / Dark](2026-11-15-appearance-setting.md) | **in-progress, приоритет 1** | — |
 | [E1 Pro: StoreKit 2 подписка + paywall](2026-11-20-pro-e1-storekit-subscription.md) (#16) | **in-progress** | E3, E4, E5 |
-| [E3 Виджеты + Control Center](2026-11-20-pro-e3-widgets.md) (#17) | open | E7 |
+| [E3 Виджеты + Control Center](2026-11-20-pro-e3-widgets.md) (#17) | done | E7 |
 | [E4 App Intents + Shortcuts + Spotlight](2026-11-20-pro-e4-app-intents.md) (#18) | open | — |
 | [E5 Share extension «создать issue»](2026-11-20-pro-e5-share-extension.md) (#19) | open | — |
 | [E6 Spike: бэкенд push](2026-11-20-pro-e6-push-backend-spike.md) | frozen | — |
