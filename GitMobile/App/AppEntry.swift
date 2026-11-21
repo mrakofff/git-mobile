@@ -100,6 +100,9 @@ struct GitMobileApp: App {
                     await proStore.run()
                 }
                 .task {
+                    pipelineActivityTracker.isProActive = {
+                        [proStore] in proStore.isProActive
+                    }
                     await pipelineActivityTracker
                         .endLeftoverActivities()
                 }
@@ -120,6 +123,12 @@ struct GitMobileApp: App {
                         .reconcileAccounts(
                             appSession
                                 .committedAccountIDs
+                        )
+                    await pipelineActivityTracker
+                        .removeSubscriptions(
+                            keepingAccounts: Set(
+                                appSession.committedAccountIDs
+                            )
                         )
                 }
                 .onChange(of: scenePhase) {

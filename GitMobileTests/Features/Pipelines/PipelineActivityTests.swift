@@ -448,10 +448,218 @@ struct PipelineActivityTrackerTests {
     }
 }
 
+@MainActor
+@Suite("Pipeline subscriptions")
+struct PipelineSubscriptionTests {
+    private func makeTracker(
+        host: FakeActivityHost,
+        store: FakeSubscriptionStore = FakeSubscriptionStore(),
+        isPro: Bool = true,
+        isForeground: Bool = true
+    ) -> PipelineActivityTracker {
+        let tracker = PipelineActivityTracker(
+            host: host,
+            store: store,
+            pollInterval: .seconds(3600),
+            subscriptionInterval: .seconds(3600),
+            isForeground: { isForeground }
+        )
+        tracker.isProActive = { isPro }
+        return tracker
+    }
+
+    private func subscription(
+        ref: String? = "main"
+    ) throws -> PipelineSubscription {
+        PipelineSubscription(
+            accountID: try PipelineActivityFixtures.key(1).accountID,
+            projectID: 7,
+            projectPath: "acme/platform/payments",
+            ref: ref
+        )
+    }
+
+    @Test("Without Pro a subscription is refused and nothing is stored")
+    func proGate() async throws {
+        let store = FakeSubscriptionStore()
+        let tracker = makeTracker(
+            host: FakeActivityHost(),
+            store: store,
+            isPro: false
+        )
+
+        let result = await tracker.subscribe(
+            try subscription(),
+            isProActive: false
+        )
+
+        #expect(result == .requiresPro)
+        #expect(tracker.subscriptions.isEmpty)
+        #expect(store.saved.isEmpty)
+    }
+
+    @Test("Subscriptions persist across launches")
+    func persistence() async throws {
+        let store = FakeSubscriptionStore()
+        let tracker = makeTracker(host: FakeActivityHost(), store: store)
+        _ = await tracker.subscribe(
+            try subscription(),
+            isProActive: true
+        )
+
+        let relaunched = makeTracker(
+            host: FakeActivityHost(),
+            store: store
+        )
+
+        #expect(relaunched.subscriptions == [try subscription()])
+    }
+
+    @Test("A newer running pipeline replaces the subscription's activity")
+    func onePerSubscription() async throws {
+        let host = FakeActivityHost()
+        let tracker = makeTracker(host: host)
+        let finder = FakeFinder()
+        let accountID = try PipelineActivityFixtures.key(1).accountID
+        tracker.register(
+            accountID: accountID,
+            makeSource: { _ in FakeSource() },
+            finder: finder
+        )
+        _ = await tracker.subscribe(
+            try subscription(),
+            isProActive: true
+        )
+
+        finder.latest = try PipelineActivityFixtures.pipeline(
+            id: 501,
+            status: "running"
+        )
+        await tracker.sweepSubscriptions()
+        let first = try #require(host.requests.last?.id)
+        #expect(tracker.isTracking(try PipelineActivityFixtures.key(501)))
+
+        finder.latest = try PipelineActivityFixtures.pipeline(
+            id: 502,
+            status: "running"
+        )
+        await tracker.sweepSubscriptions()
+
+        #expect(host.requests.count == 2)
+        #expect(!tracker.isTracking(try PipelineActivityFixtures.key(501)))
+        #expect(tracker.isTracking(try PipelineActivityFixtures.key(502)))
+        #expect(host.ended[first]?.dismissal == .immediate)
+        #expect(host.live.count == 1)
+    }
+
+    @Test("A finished or foreign-ref pipeline starts nothing")
+    func ignoresFinishedAndOtherRefs() async throws {
+        let host = FakeActivityHost()
+        let tracker = makeTracker(host: host)
+        let finder = FakeFinder()
+        tracker.register(
+            accountID: try PipelineActivityFixtures.key(1).accountID,
+            makeSource: { _ in FakeSource() },
+            finder: finder
+        )
+        _ = await tracker.subscribe(
+            try subscription(ref: "release"),
+            isProActive: true
+        )
+
+        finder.latest = try PipelineActivityFixtures.pipeline(
+            id: 501,
+            status: "success",
+            duration: 3
+        )
+        await tracker.sweepSubscriptions()
+        // `main` is running but the subscription follows `release`.
+        finder.latest = try PipelineActivityFixtures.pipeline(
+            id: 502,
+            status: "running"
+        )
+        await tracker.sweepSubscriptions()
+
+        #expect(host.requests.isEmpty)
+    }
+
+    @Test("In the background nothing is requested")
+    func needsForeground() async throws {
+        let host = FakeActivityHost()
+        let tracker = makeTracker(host: host, isForeground: false)
+        let finder = FakeFinder()
+        tracker.register(
+            accountID: try PipelineActivityFixtures.key(1).accountID,
+            makeSource: { _ in FakeSource() },
+            finder: finder
+        )
+        _ = await tracker.subscribe(
+            try subscription(ref: nil),
+            isProActive: true
+        )
+        finder.latest = try PipelineActivityFixtures.pipeline(
+            id: 501,
+            status: "running"
+        )
+
+        await tracker.sweepSubscriptions()
+
+        #expect(host.requests.isEmpty)
+    }
+
+    @Test("Unsubscribing ends the activity it started")
+    func unsubscribeEnds() async throws {
+        let host = FakeActivityHost()
+        let tracker = makeTracker(host: host)
+        let finder = FakeFinder()
+        tracker.register(
+            accountID: try PipelineActivityFixtures.key(1).accountID,
+            makeSource: { _ in FakeSource() },
+            finder: finder
+        )
+        let subscription = try subscription(ref: nil)
+        finder.latest = try PipelineActivityFixtures.pipeline(
+            id: 501,
+            status: "running"
+        )
+        _ = await tracker.subscribe(subscription, isProActive: true)
+        #expect(tracker.isTracking(try PipelineActivityFixtures.key(501)))
+
+        await tracker.unsubscribe(subscription)
+
+        #expect(tracker.subscriptions.isEmpty)
+        #expect(!tracker.isTracking(try PipelineActivityFixtures.key(501)))
+        #expect(host.live.isEmpty)
+    }
+}
+
 // MARK: - Fixtures and fakes
 
 @MainActor
-private final class FakeActivityHost: PipelineActivityHosting {
+private final class FakeSubscriptionStore: PipelineSubscriptionStoring {
+    private(set) var saved: [PipelineSubscription] = []
+
+    func load() -> [PipelineSubscription] { saved }
+    func save(_ subscriptions: [PipelineSubscription]) {
+        saved = subscriptions
+    }
+}
+
+private final class FakeFinder: GitLabProjectPipelineFinding,
+    @unchecked Sendable
+{
+    var latest: GitLabPipeline?
+
+    func latestPipeline(
+        projectID: Int,
+        ref: String?
+    ) async throws(ProviderError) -> GitLabPipeline? {
+        latest
+    }
+}
+
+@MainActor
+final class FakeActivityHost: PipelineActivityHosting {
     struct Request {
         let id: String
         let attributes: PipelineActivityAttributes
@@ -505,7 +713,7 @@ private final class FakeActivityHost: PipelineActivityHosting {
 }
 
 @MainActor
-private final class FakeSource: PipelineActivitySource {
+final class FakeSource: PipelineActivitySource {
     private var results: [PipelineActivityFetchResult]
 
     init(results: [PipelineActivityFetchResult] = []) {
@@ -517,7 +725,7 @@ private final class FakeSource: PipelineActivitySource {
     }
 }
 
-private enum PipelineActivityFixtures {
+enum PipelineActivityFixtures {
     static func key(
         _ pipelineID: Int
     ) throws -> PipelineActivityTracker.Key {

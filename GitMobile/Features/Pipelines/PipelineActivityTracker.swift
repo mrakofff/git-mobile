@@ -1,6 +1,7 @@
 import ActivityKit
 import Foundation
 import Observation
+import UIKit
 
 /// What a tracked pipeline looks like after one fetch.
 nonisolated enum PipelineActivityFetchResult: Sendable {
@@ -85,28 +86,61 @@ final class PipelineActivityTracker {
         let order: Int
         let makeSource: @MainActor () -> any PipelineActivitySource
         let source: any PipelineActivitySource
+        /// Set when a subscription started this activity.
+        let subscriptionID: String?
         var task: Task<Void, Never>?
         var isPolling = false
     }
 
+    /// What the signed-in shell hands over for an account so
+    /// subscriptions can look up and follow its pipelines.
+    private struct Binding {
+        let makeSource:
+            @MainActor (GitLabPipelineRoute) -> any PipelineActivitySource
+        let finder: (any GitLabProjectPipelineFinding)?
+    }
+
     private var entries: [Key: Entry] = [:]
+    private(set) var subscriptions: [PipelineSubscription] = []
+    /// Pro state, read on every subscription sweep so a lapsed
+    /// subscription stops starting activities.
+    @ObservationIgnored var isProActive: @MainActor () -> Bool = {
+        false
+    }
+    @ObservationIgnored private var bindings:
+        [GitLabAccountID: Binding] = [:]
+    @ObservationIgnored private var subscriptionTask: Task<Void, Never>?
+    @ObservationIgnored private var isSweeping = false
     @ObservationIgnored private var nextOrder = 0
     @ObservationIgnored private let host: any PipelineActivityHosting
+    @ObservationIgnored private let store: any PipelineSubscriptionStoring
     @ObservationIgnored private let pollInterval: Duration
+    @ObservationIgnored private let subscriptionInterval: Duration
     @ObservationIgnored private let staleAfter: TimeInterval
     @ObservationIgnored private let now: @MainActor () -> Date
+    @ObservationIgnored private let isForeground: @MainActor () -> Bool
 
     init(
         host: any PipelineActivityHosting =
             ActivityKitPipelineActivityHost(),
+        store: any PipelineSubscriptionStoring =
+            UserDefaultsPipelineSubscriptionStore(),
         pollInterval: Duration = .seconds(15),
+        subscriptionInterval: Duration = .seconds(30),
         staleAfter: TimeInterval = 90,
-        now: @escaping @MainActor () -> Date = { Date() }
+        now: @escaping @MainActor () -> Date = { Date() },
+        isForeground: @escaping @MainActor () -> Bool = {
+            UIApplication.shared.applicationState == .active
+        }
     ) {
         self.host = host
+        self.store = store
         self.pollInterval = pollInterval
+        self.subscriptionInterval = subscriptionInterval
         self.staleAfter = staleAfter
         self.now = now
+        self.isForeground = isForeground
+        subscriptions = store.load()
     }
 
     func isTracking(_ key: Key) -> Bool {
@@ -121,6 +155,7 @@ final class PipelineActivityTracker {
         pipeline: GitLabPipeline,
         stages: [GitLabPipelineStage],
         isProActive: Bool,
+        subscriptionID: String? = nil,
         makeSource:
             @escaping @MainActor () -> any PipelineActivitySource
     ) async -> StartResult {
@@ -159,7 +194,8 @@ final class PipelineActivityTracker {
                 phase: .tracking,
                 order: nextOrder,
                 makeSource: makeSource,
-                source: makeSource()
+                source: makeSource(),
+                subscriptionID: subscriptionID
             )
             startPolling(key)
             return .started
@@ -217,12 +253,169 @@ final class PipelineActivityTracker {
         for key in entries.keys where isTracking(key) {
             Task { await pollOnce(key) }
         }
+        Task { await sweepSubscriptions() }
     }
 
     /// Activities outlive the process but cannot be refreshed after a
     /// relaunch, so a fresh launch clears them.
     func endLeftoverActivities() async {
         await host.endAll()
+    }
+
+    // MARK: - Subscriptions
+
+    /// Called by the signed-in shell: from now on the account's
+    /// subscriptions can be followed while the app is open.
+    func register(
+        accountID: GitLabAccountID,
+        makeSource:
+            @escaping @MainActor (GitLabPipelineRoute)
+            -> any PipelineActivitySource,
+        finder: (any GitLabProjectPipelineFinding)?
+    ) {
+        bindings[accountID] = Binding(
+            makeSource: makeSource,
+            finder: finder
+        )
+        startSubscriptionPolling()
+    }
+
+    func isSubscribed(_ subscription: PipelineSubscription) -> Bool {
+        subscriptions.contains { $0.id == subscription.id }
+    }
+
+    /// Subscriptions that cover a pipeline, for the detail screen.
+    func subscriptions(
+        covering pipeline: GitLabPipeline,
+        accountID: GitLabAccountID
+    ) -> [PipelineSubscription] {
+        subscriptions.filter {
+            $0.accountID == accountID && $0.matches(pipeline)
+        }
+    }
+
+    func subscribe(
+        _ subscription: PipelineSubscription,
+        isProActive: Bool
+    ) async -> StartResult {
+        guard isProActive else {
+            return .requiresPro
+        }
+        guard host.areActivitiesEnabled else {
+            return .disabled
+        }
+        if !isSubscribed(subscription) {
+            subscriptions.append(subscription)
+            store.save(subscriptions)
+        }
+        startSubscriptionPolling()
+        await sweepSubscriptions()
+        return .started
+    }
+
+    func unsubscribe(_ subscription: PipelineSubscription) async {
+        subscriptions.removeAll { $0.id == subscription.id }
+        store.save(subscriptions)
+        for (key, entry) in entries
+        where entry.subscriptionID == subscription.id {
+            await remove(key, dismissal: .immediate)
+        }
+        if subscriptions.isEmpty {
+            subscriptionTask?.cancel()
+            subscriptionTask = nil
+        }
+    }
+
+    /// Drops subscriptions of accounts that were removed.
+    func removeSubscriptions(
+        keepingAccounts accountIDs: Set<GitLabAccountID>
+    ) async {
+        for subscription in subscriptions
+        where !accountIDs.contains(subscription.accountID) {
+            await unsubscribe(subscription)
+        }
+    }
+
+    private func startSubscriptionPolling() {
+        guard
+            subscriptionTask == nil,
+            !subscriptions.isEmpty,
+            !bindings.isEmpty
+        else {
+            return
+        }
+        let interval = subscriptionInterval
+        subscriptionTask = Task { [weak self] in
+            while !Task.isCancelled {
+                await self?.sweepSubscriptions()
+                try? await Task.sleep(for: interval)
+            }
+        }
+    }
+
+    /// One pass: for each subscription whose account is registered,
+    /// follow its newest pipeline. Activities can only be requested
+    /// from the foreground, so a background pass does nothing.
+    func sweepSubscriptions() async {
+        guard
+            !isSweeping,
+            isProActive(),
+            isForeground(),
+            host.areActivitiesEnabled
+        else {
+            return
+        }
+        isSweeping = true
+        defer { isSweeping = false }
+
+        for subscription in subscriptions {
+            guard
+                let binding = bindings[subscription.accountID],
+                let finder = binding.finder,
+                let latest = try? await finder.latestPipeline(
+                    projectID: subscription.projectID,
+                    ref: subscription.ref
+                ),
+                subscription.matches(latest),
+                latest.status.isActivelyChanging,
+                let route = latest.route,
+                isSubscribed(subscription)
+            else {
+                continue
+            }
+            let key = Key(
+                accountID: subscription.accountID,
+                route: route
+            )
+            // Already followed, by hand or by this subscription.
+            if isTracking(key) {
+                continue
+            }
+            let source = binding.makeSource(route)
+            var pipeline = latest
+            var stages: [GitLabPipelineStage] = []
+            if case let .snapshot(fetched, fetchedStages) =
+                await source.fetch()
+            {
+                pipeline = fetched
+                stages = fetchedStages
+            }
+            // One activity per subscription: the new pipeline
+            // replaces the previous one.
+            for (otherKey, entry) in entries
+            where entry.subscriptionID == subscription.id
+                && otherKey != key
+            {
+                await remove(otherKey, dismissal: .immediate)
+            }
+            _ = await start(
+                key,
+                pipeline: pipeline,
+                stages: stages,
+                isProActive: true,
+                subscriptionID: subscription.id
+            ) { source }
+        }
     }
 
     // MARK: - Updates
@@ -275,6 +468,7 @@ final class PipelineActivityTracker {
             pipeline: pipeline,
             stages: stages,
             isProActive: true,
+            subscriptionID: entry.subscriptionID,
             makeSource: entry.makeSource
         )
     }

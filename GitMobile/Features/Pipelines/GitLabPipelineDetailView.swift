@@ -345,14 +345,12 @@ struct GitLabPipelineDetailView: View {
                         .flatMap(\.rows)
                 )
             } footer: {
-                if isTrackingActivity {
-                    Text(
-                        "Tracking on Lock Screen. Updates while the app is open."
-                    )
-                    .font(.appFootnote)
-                    .accessibilityIdentifier(
-                        "pipelines.detail.track.note"
-                    )
+                if let note = trackingNote(for: pipeline) {
+                    Text(note)
+                        .font(.appFootnote)
+                        .accessibilityIdentifier(
+                            "pipelines.detail.track.note"
+                        )
                 }
             }
         }
@@ -365,8 +363,26 @@ struct GitLabPipelineDetailView: View {
         )
     }
 
-    private var isTrackingActivity: Bool {
-        activityTracker?.isTracking(activityKey) == true
+    /// Short status under the header; only shown while tracking, and
+    /// always says the activity updates only while the app is open.
+    private func trackingNote(
+        for pipeline: GitLabPipeline
+    ) -> String? {
+        guard let tracker = activityTracker else {
+            return nil
+        }
+        if tracker.isTracking(activityKey) {
+            return "Tracking on Lock Screen. Updates while the app is open."
+        }
+        guard
+            let subscription = tracker.subscriptions(
+                covering: pipeline,
+                accountID: accountID
+            ).first
+        else {
+            return nil
+        }
+        return "Following \(subscription.ref.map { "all on \($0)" } ?? "the project"). New pipelines are picked up while the app is open."
     }
 
     private var trackingFailureIsPresented: Binding<Bool> {
@@ -379,82 +395,29 @@ struct GitLabPipelineDetailView: View {
         }
     }
 
-    /// Pin the pipeline to the Lock Screen and Dynamic Island (Pro).
+    /// Pin the pipeline to the Lock Screen and Dynamic Island, or follow
+    /// its branch or project (Pro).
     @ViewBuilder
     private var trackActivityControl: some View {
-        if
-            activityTracker != nil,
-            let pipeline = model.pipeline,
-            isTrackingActivity
-                || pipeline.status.isActivelyChanging
-        {
-            Button {
-                toggleActivityTracking()
-            } label: {
-                Image(
-                    systemName: isTrackingActivity
-                        ? "pin.fill"
-                        : "pin"
-                )
-            }
-            .accessibilityLabel(
-                isTrackingActivity
-                    ? "Stop tracking on Lock Screen"
-                    : "Track on Lock Screen"
-            )
-            .accessibilityHint(
-                "Shows live status. Updates while the app is open."
-            )
-            .accessibilityIdentifier(
-                "pipelines.detail.track"
-            )
-        }
-    }
-
-    private func toggleActivityTracking() {
-        guard
-            let tracker = activityTracker,
-            let pipeline = model.pipeline
-        else {
-            return
-        }
-        let key = activityKey
-        Task {
-            if tracker.isTracking(key) {
-                await tracker.stop(key)
-                return
-            }
-            if
-                let proStore,
-                !proStore.hasLoadedEntitlements
-            {
-                await proStore.refreshEntitlements()
-            }
-            let loader = loader
-            let accountID = accountID
-            let route = model.route.withoutFocus
-            let result = await tracker.start(
-                key,
+        if let pipeline = model.pipeline {
+            GitLabPipelineTrackingMenu(
+                accountID: accountID,
+                route: model.route.withoutFocus,
                 pipeline: pipeline,
                 stages: model.stages,
-                isProActive: proStore?.isProActive ?? false
-            ) {
-                PipelineDetailActivitySource(
-                    accountID: accountID,
-                    route: route,
-                    loader: loader
-                )
-            }
-            switch result {
-            case .started:
-                break
-            case .requiresPro:
-                showsPaywall = true
-            case .disabled:
-                trackingFailure =
-                    "Live Activities are turned off. Enable them for Git Mobile in Settings."
-            case let .failed(message):
-                trackingFailure = message
+                loader: loader
+            ) { result in
+                switch result {
+                case .started:
+                    break
+                case .requiresPro:
+                    showsPaywall = true
+                case .disabled:
+                    trackingFailure =
+                        "Live Activities are turned off. Enable them for Git Mobile in Settings."
+                case let .failed(message):
+                    trackingFailure = message
+                }
             }
         }
     }
