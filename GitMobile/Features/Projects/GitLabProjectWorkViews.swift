@@ -39,23 +39,30 @@ struct GitLabProjectWorkSection: View {
         (GitLabResourceEditResult) -> Void
     let isAccountCurrent:
         @MainActor () -> Bool
+    let providerManifest: ProviderManifest
 
     var body: some View {
         DetailSection(title: "Work") {
             VStack(spacing: 2) {
                 if
-                    project
-                    .mergeRequestsAccessLevel?
-                    .isDisabled == true
-                {
-                    GitLabProjectWorkRow(
-                        title: "Merge requests",
-                        systemImage: "arrow.triangle.pull",
-                        tint: .pink,
-                        value: "Off"
+                    providerManifest.supports(
+                        .mergeRequests
                     )
-                    .opacity(0.6)
-                } else {
+                {
+                    if
+                        project
+                            .mergeRequestsAccessLevel?
+                            .isDisabled == true
+                    {
+                        GitLabProjectWorkRow(
+                            title: "Merge requests",
+                            systemImage:
+                                "arrow.triangle.pull",
+                            tint: .pink,
+                            value: "Off"
+                        )
+                        .opacity(0.6)
+                    } else {
                     NavigationLink {
                         GitLabProjectMergeRequestsView(
                             project: project,
@@ -97,7 +104,9 @@ struct GitLabProjectWorkSection: View {
                         "project.work.mergeRequests"
                     )
                 }
+            }
 
+            if providerManifest.supports(.issues) {
                 if
                     project.issuesAccessLevel?
                     .isDisabled == true
@@ -143,7 +152,13 @@ struct GitLabProjectWorkSection: View {
                         "project.work.issues"
                     )
                 }
+            }
 
+            if
+                providerManifest.supports(
+                    .pipelines
+                )
+            {
                 NavigationLink {
                     GitLabProjectPipelinesView(
                         project: project,
@@ -166,6 +181,7 @@ struct GitLabProjectWorkSection: View {
                 .accessibilityIdentifier(
                     "project.work.pipelines"
                 )
+            }
 
                 NavigationLink {
                     GitLabProjectBranchListView(
