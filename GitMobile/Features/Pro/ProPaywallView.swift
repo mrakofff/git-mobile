@@ -23,7 +23,7 @@ struct ProPaywallView: View {
         string:
             "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
     )!
-    private static let privacyURL = GitLabAppBranding
+    private static let privacyURL = AppBranding
         .repositoryURL
         .appending(path: "blob/master/PRIVACY.md")
 
@@ -117,7 +117,7 @@ struct ProPaywallView: View {
                 )
                 .accessibilityHidden(true)
 
-            Text("\(GitLabAppBranding.appName) Pro")
+            Text("\(AppBranding.appName) Pro")
                 .font(.appTitle.bold())
             Text("Your GitLab, everywhere.\nOn every account.")
                 .font(.appSubheadline)
