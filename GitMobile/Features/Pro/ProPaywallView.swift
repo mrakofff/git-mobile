@@ -119,7 +119,7 @@ struct ProPaywallView: View {
 
             Text("\(AppBranding.appName) Pro")
                 .font(.appTitle.bold())
-            Text("Your GitLab, everywhere.\nOn every account.")
+            Text("Your repos, everywhere.\nOn every account.")
                 .font(.appSubheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
