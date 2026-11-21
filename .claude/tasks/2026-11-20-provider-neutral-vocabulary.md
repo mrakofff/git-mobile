@@ -1,6 +1,6 @@
 # Задача: Нейтральный словарь провайдер-шва
 
-**Статус:** in-progress (шаг 4)
+**Статус:** done
 **Создана:** 2026-11-20
 **План-док:** .claude/plans/2026-11-20-provider-neutral-vocabulary.md
 **Связано:** docs/PROVIDER_ABSTRACTION_PLAN.md (Phase B), docs/GITHUB_PROVIDER_SPIKE_PLAN.md, docs/BITBUCKET_PROVIDER_RESEARCH.md
@@ -72,6 +72,21 @@
    Bitbucket). Также 84ffdd8: GitLabAppBranding → AppBranding (37 файлов;
    в зданиях суб-агентские Core-файлы поправлены при мерже).
 5. Self-review + полный тест-сьют один раз → verify: зелёный.
+   ✅ 2026-11-21 (ebc5e55 после сьюта): 1837 passed / упали 11,
+   разобрано по трём группам:
+   - Исправлено (регрессии/наследие): describesInsufficientAccess
+     (copy ыходила нейтральной из варианта A — тест поправлен),
+     GitLabDiffModelTests.failure (нейтральная malformed-hunk copy,
+     параллельно с main d3a8e10), buildsAvatarMark("demo-ios")
+     (ожидание "GI" осталось от glab-ios с 8e588de — фактически
+     сломан 4 дня, вскрылся первым полным сютом).
+   - Flake (зелёные при точечном перезапуске): ResponseCache.touches,
+     IssueCreation.debouncesProjectSearch.
+   - Дрейф окружения (падают и на main в тот же день): все
+     PerformanceTests-бюджеты (Markdown/JobTrace/UnifiedDiff/
+     Discussion) — бюджеты от 2026-07-28, машина под нагрузкой
+     (load 22+, uptime 8 дней); отдельная задача по переразметке
+     бюджетов, в скоуп словаря не входит.
 
 Коммит — по явному слову пользователя; каждый шаг = один коммит.
 
