@@ -1,0 +1,465 @@
+import Foundation
+import Testing
+@testable import GitMobile
+
+@Suite("Pipeline Live Activity state mapping")
+struct PipelineActivityStateMapperTests {
+    @Test("Raw CI statuses map to active or finished activity states")
+    func statusMapping() {
+        let expectations: [(String, PipelineActivityStatus)] = [
+            ("created", .waiting),
+            ("pending", .waiting),
+            ("preparing", .waiting),
+            ("waiting_for_resource", .waiting),
+            ("scheduled", .waiting),
+            ("running", .running),
+            ("canceling", .canceling),
+            ("success", .passed),
+            ("failed", .failed),
+            ("canceled", .canceled),
+            ("skipped", .skipped),
+            ("manual", .manual),
+            ("something_new", .unknown),
+        ]
+        for (raw, expected) in expectations {
+            #expect(
+                PipelineActivityStateMapper.status(
+                    for: GitLabCIStatus(rawValue: raw)
+                ) == expected
+            )
+        }
+        let active = expectations.filter { $0.1.isActive }.map(\.1)
+        #expect(
+            Set(active) == [.waiting, .running, .canceling]
+        )
+    }
+
+    @Test("The activity stops exactly when the app's own polling stops")
+    func activeMatchesPolling() {
+        for raw in [
+            "created", "waiting_for_resource", "preparing", "pending",
+            "running", "canceling", "scheduled", "success", "failed",
+            "canceled", "skipped", "manual", "waiting_for_callback",
+        ] {
+            let status = GitLabCIStatus(rawValue: raw)
+            let mapped = PipelineActivityStateMapper.status(for: status)
+            #expect(
+                mapped.isActive == status.isActivelyChanging,
+                "\(raw)"
+            )
+        }
+    }
+
+    @Test("Running pipeline reports current stage and counts live job slots")
+    func runningProgress() async throws {
+        let pipeline = try PipelineActivityFixtures.pipeline(
+            status: "running",
+            startedAt: "2026-11-20T10:00:00Z"
+        )
+        let stages = try await PipelineActivityFixtures.stages([
+            (900, "unit", "test", "running"),
+            (850, "lint", "test", "success"),
+            (800, "unit", "test", "failed"),  // superseded attempt
+            (700, "build", "build", "success"),
+            (950, "deploy", "deploy", "created"),
+            (960, "approve", "deploy", "manual"),  // optional gate
+        ])
+
+        let state = PipelineActivityStateMapper.contentState(
+            pipeline: pipeline,
+            stages: stages
+        )
+
+        #expect(state.status == .running)
+        #expect(state.stage == "test")
+        #expect(state.totalJobs == 4)
+        #expect(state.completedJobs == 2)
+        #expect(state.progress == 0.5)
+        #expect(state.startedAt != nil)
+        #expect(state.duration == nil)
+    }
+
+    @Test("Failed pipeline names the failed stage and freezes the duration")
+    func failedState() async throws {
+        let pipeline = try PipelineActivityFixtures.pipeline(
+            status: "failed",
+            duration: 312
+        )
+        let stages = try await PipelineActivityFixtures.stages([
+            (700, "build", "build", "success"),
+            (800, "unit", "test", "failed"),
+            (900, "deploy", "deploy", "skipped"),
+        ])
+
+        let state = PipelineActivityStateMapper.contentState(
+            pipeline: pipeline,
+            stages: stages
+        )
+
+        #expect(state.status == .failed)
+        #expect(state.stage == "test")
+        #expect(state.startedAt == nil)
+        #expect(state.duration == 312)
+    }
+
+    @Test("A passed pipeline is always fully complete")
+    func passedIsComplete() async throws {
+        let pipeline = try PipelineActivityFixtures.pipeline(
+            status: "success",
+            duration: 90
+        )
+        let stages = try await PipelineActivityFixtures.stages([
+            (700, "build", "build", "success"),
+            (800, "unit", "test", "success"),
+        ])
+
+        let state = PipelineActivityStateMapper.contentState(
+            pipeline: pipeline,
+            stages: stages
+        )
+
+        #expect(state.status == .passed)
+        #expect(state.stage == nil)
+        #expect(state.progress == 1)
+    }
+
+    @Test("Attributes derive the project path from the web URL")
+    func attributes() throws {
+        let attributes = PipelineActivityStateMapper.attributes(
+            for: try PipelineActivityFixtures.pipeline(status: "running")
+        )
+
+        #expect(attributes.projectPath == "acme/platform/payments")
+        #expect(attributes.pipelineNumber == 12)
+        #expect(attributes.ref == "main")
+        #expect(
+            attributes.deepLink
+                == SharedDeepLink.content(
+                    URL(
+                        string:
+                            "https://gitlab.com/acme/platform/payments/-/pipelines/501"
+                    )!
+                )
+        )
+    }
+}
+
+@MainActor
+@Suite("Pipeline Live Activity tracker")
+struct PipelineActivityTrackerTests {
+    @Test("Without Pro nothing is started")
+    func proGate() async throws {
+        let host = FakeActivityHost()
+        let tracker = PipelineActivityTracker(host: host)
+        let key = try PipelineActivityFixtures.key(501)
+
+        let result = await tracker.start(
+            key,
+            pipeline: try PipelineActivityFixtures.pipeline(
+                status: "running"
+            ),
+            stages: [],
+            isProActive: false
+        ) { FakeSource() }
+
+        #expect(result == .requiresPro)
+        #expect(host.live.isEmpty)
+        #expect(!tracker.isTracking(key))
+    }
+
+    @Test("Turned-off Live Activities are reported, not requested")
+    func disabled() async throws {
+        let host = FakeActivityHost()
+        host.areActivitiesEnabled = false
+        let tracker = PipelineActivityTracker(host: host)
+
+        let result = await tracker.start(
+            try PipelineActivityFixtures.key(501),
+            pipeline: try PipelineActivityFixtures.pipeline(
+                status: "running"
+            ),
+            stages: [],
+            isProActive: true
+        ) { FakeSource() }
+
+        #expect(result == .disabled)
+        #expect(host.live.isEmpty)
+    }
+
+    @Test("A new tracking replaces the oldest once the cap is reached")
+    func concurrencyCap() async throws {
+        let host = FakeActivityHost()
+        let tracker = PipelineActivityTracker(host: host)
+
+        for id in 1...(PipelineActivityTracker.maxConcurrent + 1) {
+            let result = await tracker.start(
+                try PipelineActivityFixtures.key(id),
+                pipeline: try PipelineActivityFixtures.pipeline(
+                    id: id,
+                    status: "running"
+                ),
+                stages: [],
+                isProActive: true
+            ) { FakeSource() }
+            #expect(result == .started)
+        }
+
+        #expect(
+            host.live.count == PipelineActivityTracker.maxConcurrent
+        )
+        #expect(
+            !tracker.isTracking(try PipelineActivityFixtures.key(1))
+        )
+        #expect(
+            tracker.isTracking(
+                try PipelineActivityFixtures.key(
+                    PipelineActivityTracker.maxConcurrent + 1
+                )
+            )
+        )
+    }
+
+    @Test("A terminal status ends the activity and Retry restarts it")
+    func finishAndRetry() async throws {
+        let host = FakeActivityHost()
+        let tracker = PipelineActivityTracker(host: host)
+        let key = try PipelineActivityFixtures.key(501)
+        _ = await tracker.start(
+            key,
+            pipeline: try PipelineActivityFixtures.pipeline(
+                status: "running"
+            ),
+            stages: [],
+            isProActive: true
+        ) { FakeSource() }
+        let firstID = try #require(host.requests.first?.id)
+
+        await tracker.pipelineDidChange(
+            key,
+            pipeline: try PipelineActivityFixtures.pipeline(
+                status: "failed",
+                duration: 42
+            ),
+            stages: []
+        )
+
+        #expect(!tracker.isTracking(key))
+        let ended = try #require(host.ended[firstID])
+        #expect(ended.finalState?.status == .failed)
+        #expect(
+            ended.dismissal
+                == .after(PipelineActivityTracker.finishedLinger)
+        )
+
+        // Retry: same pipeline is running again.
+        await tracker.pipelineDidChange(
+            key,
+            pipeline: try PipelineActivityFixtures.pipeline(
+                status: "running"
+            ),
+            stages: []
+        )
+
+        #expect(tracker.isTracking(key))
+        #expect(host.requests.count == 2)
+        #expect(host.ended[firstID]?.dismissal == .immediate)
+        #expect(host.live.count == 1)
+    }
+
+    @Test("Polling ends the activity when the pipeline finishes")
+    func pollingFinishes() async throws {
+        let host = FakeActivityHost()
+        let tracker = PipelineActivityTracker(
+            host: host,
+            pollInterval: .milliseconds(10)
+        )
+        let key = try PipelineActivityFixtures.key(501)
+        let passed = try PipelineActivityFixtures.pipeline(
+            status: "success",
+            duration: 5
+        )
+        _ = await tracker.start(
+            key,
+            pipeline: try PipelineActivityFixtures.pipeline(
+                status: "running"
+            ),
+            stages: [],
+            isProActive: true
+        ) { FakeSource(results: [.snapshot(passed, [])]) }
+
+        for _ in 0..<200 where tracker.isTracking(key) {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        #expect(!tracker.isTracking(key))
+        #expect(host.live.isEmpty)
+    }
+
+    @Test("A signed-out session drops the activity")
+    func authenticationFailure() async throws {
+        let host = FakeActivityHost()
+        let tracker = PipelineActivityTracker(
+            host: host,
+            pollInterval: .milliseconds(10)
+        )
+        let key = try PipelineActivityFixtures.key(501)
+        _ = await tracker.start(
+            key,
+            pipeline: try PipelineActivityFixtures.pipeline(
+                status: "running"
+            ),
+            stages: [],
+            isProActive: true
+        ) { FakeSource(results: [.authenticationFailed]) }
+
+        for _ in 0..<200 where tracker.isTracking(key) {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        #expect(!tracker.isTracking(key))
+        #expect(host.live.isEmpty)
+    }
+}
+
+// MARK: - Fixtures and fakes
+
+@MainActor
+private final class FakeActivityHost: PipelineActivityHosting {
+    struct Request {
+        let id: String
+        let attributes: PipelineActivityAttributes
+    }
+
+    struct Ended {
+        let finalState: PipelineActivityAttributes.ContentState?
+        let dismissal: PipelineActivityDismissal
+    }
+
+    var areActivitiesEnabled = true
+    private(set) var requests: [Request] = []
+    private(set) var ended: [String: Ended] = [:]
+
+    /// Requested and not yet ended with an immediate dismissal.
+    var live: [String] {
+        requests.map(\.id).filter {
+            guard let ended = ended[$0] else {
+                return true
+            }
+            return ended.dismissal != .immediate
+                && ended.finalState == nil
+        }
+    }
+
+    func request(
+        attributes: PipelineActivityAttributes,
+        state: PipelineActivityAttributes.ContentState,
+        staleDate: Date?
+    ) throws -> String {
+        let id = "activity-\(requests.count + 1)"
+        requests.append(Request(id: id, attributes: attributes))
+        return id
+    }
+
+    func update(
+        id: String,
+        state: PipelineActivityAttributes.ContentState,
+        staleDate: Date?
+    ) async {}
+
+    func end(
+        id: String,
+        state: PipelineActivityAttributes.ContentState?,
+        dismissal: PipelineActivityDismissal
+    ) async {
+        ended[id] = Ended(finalState: state, dismissal: dismissal)
+    }
+
+    func endAll() async {}
+}
+
+@MainActor
+private final class FakeSource: PipelineActivitySource {
+    private var results: [PipelineActivityFetchResult]
+
+    init(results: [PipelineActivityFetchResult] = []) {
+        self.results = results
+    }
+
+    func fetch() async -> PipelineActivityFetchResult {
+        results.isEmpty ? .failed : results.removeFirst()
+    }
+}
+
+private enum PipelineActivityFixtures {
+    static func key(
+        _ pipelineID: Int
+    ) throws -> PipelineActivityTracker.Key {
+        PipelineActivityTracker.Key(
+            accountID: GitLabAccountID(
+                host: try GitLabHost("gitlab.com"),
+                userID: 1
+            ),
+            route: GitLabPipelineRoute(
+                projectID: 7,
+                pipelineID: pipelineID
+            )!
+        )
+    }
+
+    static func pipeline(
+        id: Int = 501,
+        status: String,
+        startedAt: String? = nil,
+        duration: Int? = nil
+    ) throws -> GitLabPipeline {
+        let started = startedAt.map {
+            #""started_at": "\#($0)","#
+        } ?? ""
+        let durationField = duration.map {
+            #""duration": \#($0),"#
+        } ?? ""
+        let json = """
+            {
+              "id": \(id),
+              "iid": 12,
+              "project_id": 7,
+              "sha": "abc123",
+              "ref": "main",
+              \(started)
+              \(durationField)
+              "web_url": "https://gitlab.com/acme/platform/payments/-/pipelines/\(id)",
+              "status": "\(status)"
+            }
+            """
+        return try decoder().decode(
+            GitLabPipeline.self,
+            from: Data(json.utf8)
+        )
+    }
+
+    static func stages(
+        _ jobs: [(Int, String, String, String)]
+    ) async throws -> [GitLabPipelineStage] {
+        let decoded = try jobs.map { id, name, stage, status in
+            try decoder().decode(
+                GitLabPipelineJob.self,
+                from: Data(
+                    """
+                    {"id": \(id), "name": "\(name)",
+                     "stage": "\(stage)", "status": "\(status)"}
+                    """.utf8
+                )
+            )
+        }
+        return await GitLabPipelineStageProjector.project(
+            jobs: decoded,
+            triggerJobs: []
+        )
+    }
+
+    private static func decoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+}
