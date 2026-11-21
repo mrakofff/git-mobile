@@ -18,7 +18,7 @@ nonisolated enum GitLabOAuthWebAuthenticationError:
         case .cancelled:
             "GitLab sign-in was cancelled."
         case .couldNotStart:
-            "\(GitLabAppBranding.appName) could not open the GitLab sign-in page."
+            "\(AppBranding.appName) could not open the GitLab sign-in page."
         case .failed:
             "The GitLab web sign-in could not be completed."
         }

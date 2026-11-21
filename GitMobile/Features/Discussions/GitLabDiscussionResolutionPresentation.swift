@@ -266,7 +266,7 @@ nonisolated struct
             }
             return error.description
         case let .reconciliation(error):
-            return "\(GitLabAppBranding.appName) could not confirm the thread state. "
+            return "\(AppBranding.appName) could not confirm the thread state. "
                 + error.description
         }
     }

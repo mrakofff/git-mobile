@@ -63,7 +63,7 @@ nonisolated struct GitLabIssueCreationFailurePresentation:
         case .draftStorage:
             title = "Draft not saved"
             message =
-                "\(GitLabAppBranding.appName) could not protect this draft on this device. Try again before closing or creating the issue."
+                "\(AppBranding.appName) could not protect this draft on this device. Try again before closing or creating the issue."
             systemImage =
                 "externaldrive.badge.exclamationmark"
             action = .retryDraftStorage

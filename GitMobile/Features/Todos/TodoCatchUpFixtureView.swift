@@ -188,9 +188,9 @@
                 id: id,
                 project: GitLabTodoProject(
                     id: 42,
-                    name: GitLabAppBranding.appName,
+                    name: AppBranding.appName,
                     nameWithNamespace:
-                        "Mobile / \(GitLabAppBranding.appName)",
+                        "Mobile / \(AppBranding.appName)",
                     path: "demo",
                     pathWithNamespace:
                         "mobile/demo"

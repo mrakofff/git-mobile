@@ -18,9 +18,9 @@ nonisolated enum GitLabOAuthConfigurationError:
         case .missingApplicationID:
             "Enter the GitLab OAuth Application ID."
         case .invalidRedirectURI:
-            "The \(GitLabAppBranding.appName) OAuth redirect URI is invalid."
+            "The \(AppBranding.appName) OAuth redirect URI is invalid."
         case .invalidURL:
-            "\(GitLabAppBranding.appName) could not build the GitLab OAuth URL."
+            "\(AppBranding.appName) could not build the GitLab OAuth URL."
         }
     }
 }
@@ -44,7 +44,7 @@ nonisolated enum GitLabOAuthCallbackError:
         case .invalidCallback:
             "GitLab returned an invalid OAuth callback."
         case .stateMismatch:
-            "\(GitLabAppBranding.appName) rejected the OAuth callback because its security state did not match."
+            "\(AppBranding.appName) rejected the OAuth callback because its security state did not match."
         case .accessDenied:
             "GitLab sign-in was denied."
         case .invalidApplication:
@@ -54,7 +54,7 @@ nonisolated enum GitLabOAuthCallbackError:
         case .invalidRedirectURI:
             "The OAuth application's redirect URI must be git-mobile://oauth/callback."
         case .authorizationFailed:
-            "GitLab could not authorize \(GitLabAppBranding.appName)."
+            "GitLab could not authorize \(AppBranding.appName)."
         }
     }
 }

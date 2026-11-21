@@ -132,7 +132,7 @@ struct PersonalAccessTokenSignInView: View {
             "Read-only preview: browse repositories, files, and commits."
         } else {
             "Use a personal access token when web sign-in is unavailable "
-                + "or your GitLab administrator has not registered \(GitLabAppBranding.appName)."
+                + "or your GitLab administrator has not registered \(AppBranding.appName)."
         }
     }
 

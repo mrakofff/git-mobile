@@ -29,11 +29,11 @@ nonisolated enum GitLabOAuthTokenError:
         case .invalidGrant:
             "GitLab rejected the OAuth code or refresh token. Start sign-in again and verify the redirect URI."
         case .applicationUnavailable:
-            "This GitLab instance does not allow this OAuth application. Ask an administrator to register \(GitLabAppBranding.appName) or use an access token."
+            "This GitLab instance does not allow this OAuth application. Ask an administrator to register \(AppBranding.appName) or use an access token."
         case .invalidRequest:
             "GitLab rejected the OAuth setup. Verify that the application is public and uses git-mobile://oauth/callback."
         case .unsupportedResponse:
-            "GitLab returned an OAuth token response that \(GitLabAppBranding.appName) could not read."
+            "GitLab returned an OAuth token response that \(AppBranding.appName) could not read."
         case let .connectivity(code):
             GitLabAPIError.connectivity(code).description
         case .cancelled:

@@ -108,8 +108,8 @@ final class PersonalAccessTokenSignInModel {
 
         components.percentEncodedPath += "/-/user_settings/personal_access_tokens"
         components.queryItems = [
-            URLQueryItem(name: "name", value: GitLabAppBranding.appName),
-            URLQueryItem(name: "description", value: "\(GitLabAppBranding.appName) for iOS"),
+            URLQueryItem(name: "name", value: AppBranding.appName),
+            URLQueryItem(name: "description", value: "\(AppBranding.appName) for iOS"),
             URLQueryItem(name: "scopes", value: "api"),
         ]
         return components.url

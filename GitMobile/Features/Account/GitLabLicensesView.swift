@@ -62,7 +62,7 @@ struct GitLabLicensesView: View {
                 Text("Open-source software")
             } footer: {
                 Text(
-                    "\(GitLabAppBranding.appName) is built on the work of "
+                    "\(AppBranding.appName) is built on the work of "
                         + "these open-source projects."
                 )
             }

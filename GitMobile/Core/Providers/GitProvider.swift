@@ -124,7 +124,7 @@ nonisolated enum ProviderDisclaimer {
             : holderList
 
         return "Unofficial client. "
-            + "\(GitLabAppBranding.appName) is not affiliated with, "
+            + "\(AppBranding.appName) is not affiliated with, "
             + "endorsed by, sponsored by, or approved by "
             + trimmedHolderList
             + ". Their names and logos are trademarks of their "
