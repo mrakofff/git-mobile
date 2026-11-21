@@ -6,6 +6,7 @@ import SwiftUI
 struct GitLabSearchTabView: View {    let session: GitLabStoredSession
     let accountID: GitLabAccountID
     let appSession: AppSession
+    let providerManifest: ProviderManifest
     let searchModel: GitLabGlobalSearchModel
     let searchLoader: any GitLabSearchLoading
     let projectLoader:
@@ -93,11 +94,13 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
         issueCreationService:
             any GitLabIssueCreationServing,
         onResourceEdited:
-            @escaping (GitLabResourceEditResult) -> Void
+            @escaping (GitLabResourceEditResult) -> Void,
+        providerManifest: ProviderManifest
     ) {
         self.session = session
         self.accountID = accountID
         self.appSession = appSession
+        self.providerManifest = providerManifest
         self.searchModel = searchModel
         self.searchLoader = searchLoader
         self.projectLoader = projectLoader
@@ -651,7 +654,8 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
                         await recentProjectsModel
                             .refresh()
                     }
-                }
+                },
+                providerManifest: providerManifest
             )
         case let .issue(issueRoute):
             GitLabIssueDetailView(

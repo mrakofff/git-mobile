@@ -538,7 +538,8 @@ struct HomeView: View {
                     Task {
                         await model.refresh()
                     }
-                }
+                },
+                providerManifest: providerManifest
             )
         case let .issue(issueRoute):
             GitLabIssueDetailView(

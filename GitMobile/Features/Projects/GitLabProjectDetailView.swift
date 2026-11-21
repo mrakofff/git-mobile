@@ -43,6 +43,7 @@ struct GitLabProjectDetailView: View {
     let appSession: AppSession
     let onResourceEdited:
         (GitLabResourceEditResult) -> Void
+    let providerManifest: ProviderManifest
 
     @State private var overviewModel:
         GitLabProjectOverviewModel?
@@ -103,7 +104,8 @@ struct GitLabProjectDetailView: View {
         onProjectStarChanged:
             @escaping (
                 GitLabProjectStarChange
-            ) -> Void
+            ) -> Void,
+        providerManifest: ProviderManifest
     ) {
         self.route = route
         self.apiAccess = apiAccess
@@ -140,6 +142,8 @@ struct GitLabProjectDetailView: View {
             onResourceEdited
         self.onProjectStarChanged =
             onProjectStarChanged
+        self.providerManifest =
+            providerManifest
         _model = State(
             initialValue:
                 GitLabProjectDetailModel(
@@ -348,7 +352,8 @@ struct GitLabProjectDetailView: View {
                     onResourceEdited:
                         onResourceEdited,
                     isAccountCurrent:
-                        isAccountCurrent
+                        isAccountCurrent,
+                    providerManifest: providerManifest
                 )
 
                 if
@@ -603,102 +608,116 @@ struct GitLabProjectDetailView: View {
         _ project: Project
     ) -> some View {
         StatTileRow {
-            if
-                project.issuesAccessLevel?
-                    .isDisabled == true
-            {
-                StatTile(
-                    title: "Issues",
-                    tint: .secondary,
-                    value: "Off"
-                ) {
-                    GitLabIconView(
-                        .workItemIssue,
-                        pointSize: 18
-                    )
-                }
-                .opacity(0.6)
-            } else {
-                NavigationLink {
-                    projectIssuesDestination(
-                        project
-                    )
-                } label: {
+            if providerManifest.supports(.issues) {
+                if
+                    project.issuesAccessLevel?
+                        .isDisabled == true
+                {
                     StatTile(
                         title: "Issues",
-                        tint: .accentColor,
-                        value:
-                            project.openIssuesCount
-                            .map { $0.formatted() }
-                            ?? "–"
+                        tint: .secondary,
+                        value: "Off"
                     ) {
                         GitLabIconView(
                             .workItemIssue,
                             pointSize: 18
                         )
                     }
+                    .opacity(0.6)
+                } else {
+                    NavigationLink {
+                        projectIssuesDestination(
+                            project
+                        )
+                    } label: {
+                        StatTile(
+                            title: "Issues",
+                            tint: .accentColor,
+                            value:
+                                project.openIssuesCount
+                                .map { $0.formatted() }
+                                ?? "–"
+                        ) {
+                            GitLabIconView(
+                                .workItemIssue,
+                                pointSize: 18
+                            )
+                        }
+                    }
+                    .accessibilityIdentifier(
+                        "project.issues"
+                    )
                 }
-                .accessibilityIdentifier(
-                    "project.issues"
-                )
             }
 
             if
-                project.mergeRequestsAccessLevel?
-                    .isDisabled == true
+                providerManifest.supports(
+                    .mergeRequests
+                )
             {
-                StatTile(
-                    title: "MRs",
-                    tint: .secondary,
-                    value: "Off"
-                ) {
-                    GitLabIconView(
-                        .mergeRequest,
-                        pointSize: 18
-                    )
-                }
-                .opacity(0.6)
-            } else {
-                NavigationLink {
-                    projectMergeRequestsDestination(
-                        project
-                    )
-                } label: {
+                if
+                    project.mergeRequestsAccessLevel?
+                        .isDisabled == true
+                {
                     StatTile(
                         title: "MRs",
-                        tint: .pink,
-                        value: mergeRequestCountText
+                        tint: .secondary,
+                        value: "Off"
                     ) {
                         GitLabIconView(
                             .mergeRequest,
                             pointSize: 18
                         )
                     }
-                }
-                .accessibilityIdentifier(
-                    "project.mergeRequests"
-                )
-            }
-
-            NavigationLink {
-                projectPipelinesDestination(
-                    project
-                )
-            } label: {
-                StatTile(
-                    title: "Pipelines",
-                    tint: latestPipelineTint,
-                    value: latestPipelineText
-                ) {
-                    GitLabIconView(
-                        .pipeline,
-                        pointSize: 18
+                    .opacity(0.6)
+                } else {
+                    NavigationLink {
+                        projectMergeRequestsDestination(
+                            project
+                        )
+                    } label: {
+                        StatTile(
+                            title: "MRs",
+                            tint: .pink,
+                            value: mergeRequestCountText
+                        ) {
+                            GitLabIconView(
+                                .mergeRequest,
+                                pointSize: 18
+                            )
+                        }
+                    }
+                    .accessibilityIdentifier(
+                        "project.mergeRequests"
                     )
                 }
             }
-            .accessibilityIdentifier(
-                "project.pipelines"
-            )
+
+            if
+                providerManifest.supports(
+                    .pipelines
+                )
+            {
+                NavigationLink {
+                    projectPipelinesDestination(
+                        project
+                    )
+                } label: {
+                    StatTile(
+                        title: "Pipelines",
+                        tint: latestPipelineTint,
+                        value: latestPipelineText
+                    ) {
+                        GitLabIconView(
+                            .pipeline,
+                            pointSize: 18
+                        )
+                    }
+                }
+                .accessibilityIdentifier(
+                    "project.pipelines"
+                )
+            }
 
             StatTile(
                 title: "Activity",
@@ -779,7 +798,9 @@ struct GitLabProjectDetailView: View {
 
                 projectRecentCommits(project)
 
-                projectLatestPipelineRow(project)
+                if providerManifest.supports(.pipelines) {
+                    projectLatestPipelineRow(project)
+                }
 
                 HStack(spacing: 10) {
                     NavigationLink {

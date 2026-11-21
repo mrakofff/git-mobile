@@ -606,7 +606,8 @@ struct SignedInShellView: View {
                     issueCreationService:
                         issueCreationService,
                     onResourceEdited:
-                        reconcileEditedResource
+                        reconcileEditedResource,
+                    providerManifest: providerManifest
                 )
                 } else {
                     FeatureInDevelopmentView(
