@@ -38,7 +38,7 @@ nonisolated struct GitLabRecoveryPresentation:
                 for: apiError,
                 message: error.description
             )
-        case let .refresh(refreshError):
+        case let .sessionRenewal(refreshError):
             self = Self.presentation(
                 for: refreshError,
                 message: error.description
@@ -77,7 +77,7 @@ nonisolated struct GitLabRecoveryPresentation:
     }
 
     private static func presentation(
-        for error: GitLabAPIError,
+        for error: APIError,
         message: String
     ) -> Self {
         switch error {
@@ -150,7 +150,7 @@ nonisolated struct GitLabRecoveryPresentation:
     }
 
     private static func presentation(
-        for error: GitLabOAuthRefreshError,
+        for error: SessionRenewalError,
         message: String
     ) -> Self {
         switch error {

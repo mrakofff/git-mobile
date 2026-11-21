@@ -176,7 +176,7 @@ struct GitLabPaginatedResourceModelTests {
             GitLabSessionClientError.api(
                 .rateLimited(retryAfterSeconds: 30)
             ),
-            GitLabSessionClientError.refresh(
+            GitLabSessionClientError.sessionRenewal(
                 .token(.invalidGrant)
             ),
         ]

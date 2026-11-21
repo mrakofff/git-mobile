@@ -14,7 +14,7 @@ extension GitLabSessionClientError {
     {
         switch self {
         case .insufficientAccess,
-             .refresh:
+             .sessionRenewal:
             .rejected
         case let .api(error):
             switch error {
