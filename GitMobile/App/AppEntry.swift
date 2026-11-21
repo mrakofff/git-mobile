@@ -45,8 +45,11 @@ struct GitMobileApp: App {
         productID: LocalEntitlementProvider.configuredProductID()
     )
     @State private var proStore = ProEntitlementStore(
-        sink: AppGroupProEntitlementStore.appGroup()
+        sink: AppGroupProEntitlementStore.appGroup().map(
+            WidgetReloadingProSink.init
+        )
     )
+    @State private var appActionRouter = AppActionRouter()
     private let todoNotificationDelegate:
         GitLabTodoNotificationDelegate
 
@@ -83,6 +86,7 @@ struct GitMobileApp: App {
                 )
                 .environment(appSession)
                 .environment(proStore)
+                .environment(appActionRouter)
                 .environment(
                     todoNotificationManager
                 )
@@ -152,6 +156,12 @@ struct GitMobileApp: App {
                     }
                 }
                 .onOpenURL { url in
+                    if let action = SharedAppAction(url: url) {
+                        Task {
+                            await receive(action)
+                        }
+                        return
+                    }
                     incomingLinkModel.receive(
                         url,
                         accounts:
@@ -173,6 +183,19 @@ struct GitMobileApp: App {
                     appSession: appSession
                 )
         }
+    }
+
+    /// Widget and control links: gate on Pro once the first entitlement
+    /// check is in, so a subscriber opening the app cold is not sent to
+    /// the paywall.
+    private func receive(_ action: SharedAppAction) async {
+        if !proStore.hasLoadedEntitlements {
+            await proStore.refreshEntitlements()
+        }
+        appActionRouter.receive(
+            action,
+            isProActive: proStore.isProActive
+        )
     }
 
     @ViewBuilder

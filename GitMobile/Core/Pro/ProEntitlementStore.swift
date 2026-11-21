@@ -35,6 +35,9 @@ final class ProEntitlementStore {
     /// Whether the user can still get the introductory offer (trial).
     private(set) var isIntroOfferEligible = false
     private(set) var purchaseState: PurchaseState = .idle
+    /// `false` until the first entitlement check finished; callers that
+    /// gate on `isProActive` at launch should wait for it.
+    private(set) var hasLoadedEntitlements = false
 
     private let sink: (any ProEntitlementSink)?
     private let now: @Sendable () -> Date
@@ -76,6 +79,9 @@ final class ProEntitlementStore {
     }
 
     func reload() async {
+        // Publish the flag before the (possibly slow) product fetch so
+        // widgets do not wait on StoreKit.
+        await refreshEntitlements()
         await loadProducts()
         await refreshEntitlements()
     }
@@ -190,6 +196,7 @@ final class ProEntitlementStore {
             productIDs: configuration.productIDs,
             now: now()
         )
+        hasLoadedEntitlements = true
         sink?.setProActive(isProActive)
     }
 
