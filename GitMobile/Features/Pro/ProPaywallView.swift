@@ -50,7 +50,7 @@ struct ProPaywallView: View {
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
-        .background(Color.glabCanvas)
+        .background(Color.appCanvas)
         .navigationTitle("Pro")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -78,11 +78,11 @@ struct ProPaywallView: View {
     private var planUnavailability: some View {
         VStack(spacing: 8) {
             Text("Plans are unavailable right now.")
-                .font(.glabHeadline)
+                .font(.appHeadline)
             Text(
                 "Check your connection and App Store sign-in, then try again."
             )
-            .font(.glabFootnote)
+            .font(.appFootnote)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             Button("Try Again") {
@@ -107,8 +107,8 @@ struct ProPaywallView: View {
                 .background(
                     LinearGradient(
                         colors: [
-                            Color.glabAccent,
-                            Color.glabBrandWarm,
+                            Color.accentColor,
+                            Color.appBrandWarm,
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -118,9 +118,9 @@ struct ProPaywallView: View {
                 .accessibilityHidden(true)
 
             Text("\(GitLabAppBranding.appName) Pro")
-                .font(.glabTitle.bold())
+                .font(.appTitle.bold())
             Text("Your GitLab, everywhere.\nOn every account.")
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
@@ -140,7 +140,7 @@ struct ProPaywallView: View {
             previewTile(
                 "3",
                 caption: "Review",
-                color: Color.glabAccent
+                color: Color.accentColor
             )
             previewTile(
                 "12",
@@ -161,9 +161,9 @@ struct ProPaywallView: View {
     ) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.glabTitle3.bold())
+                .font(.appTitle3.bold())
             Text(caption)
-                .font(.glabCaption2)
+                .font(.appCaption2)
         }
         .foregroundStyle(color)
         .frame(maxWidth: .infinity, minHeight: 64)
@@ -181,7 +181,7 @@ struct ProPaywallView: View {
             feature("square.and.arrow.up.fill", "Create issues from anywhere", color: .orange)
             feature(
                 "person.2.fill",
-                "More than one account per provider", color: Color.glabAccent
+                "More than one account per provider", color: Color.accentColor
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -196,21 +196,21 @@ struct ProPaywallView: View {
     ) -> some View {
         HStack(spacing: 10) {
             Image(systemName: icon)
-                .font(.glabCallout)
+                .font(.appCallout)
                 .foregroundStyle(.white)
                 .frame(width: 28, height: 28)
                 .background(
                     color,
                     in: .rect(cornerRadius: 7, style: .continuous)
                 )
-            Text(title).font(.glabCallout)
+            Text(title).font(.appCallout)
         }
     }
 
     private var statusCard: some View {
         Label {
             Text(statusText)
-                .font(.glabCallout.weight(.semibold))
+                .font(.appCallout.weight(.semibold))
         } icon: {
             Image(systemName: "checkmark.seal.fill")
                 .foregroundStyle(.green)
@@ -226,7 +226,7 @@ struct ProPaywallView: View {
             "Pro is on for this personal build.",
             systemImage: "hammer.fill"
         )
-        .font(.glabFootnote)
+        .font(.appFootnote)
         .foregroundStyle(.secondary)
         .accessibilityIdentifier("pro.overrideNote")
     }
@@ -275,7 +275,7 @@ struct ProPaywallView: View {
                         ProgressView()
                     }
                     Text(callToActionTitle)
-                        .font(.glabHeadline)
+                        .font(.appHeadline)
                 }
                 .frame(maxWidth: .infinity, minHeight: 30)
             }
@@ -289,7 +289,7 @@ struct ProPaywallView: View {
 
             if let caption = priceCaption {
                 Text(caption)
-                    .font(.glabCaption)
+                    .font(.appCaption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("pro.priceCaption")
@@ -309,21 +309,21 @@ struct ProPaywallView: View {
         } label: {
             VStack(spacing: 3) {
                 Text(plan.title)
-                    .font(.glabSubheadline.weight(.semibold))
+                    .font(.appSubheadline.weight(.semibold))
                 Text(product.displayPrice)
-                    .font(.glabTitle3.bold())
+                    .font(.appTitle3.bold())
                 Text(
                     "per "
                         + Self.periodName(
                             product.subscription?.subscriptionPeriod
                         )
                 )
-                .font(.glabCaption)
+                .font(.appCaption)
                 .foregroundStyle(.secondary)
                 if let badge = savingsBadge(for: plan) {
                     Text(badge)
-                        .font(.glabCaption.weight(.semibold))
-                        .foregroundStyle(Color.glabAccent)
+                        .font(.appCaption.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
                 }
             }
             .foregroundStyle(.primary)
@@ -331,7 +331,7 @@ struct ProPaywallView: View {
             .padding(.vertical, 8)
             .glassEffect(
                 isSelected
-                    ? .regular.tint(Color.glabAccent.opacity(0.28))
+                    ? .regular.tint(Color.accentColor.opacity(0.28))
                         .interactive()
                     : .regular.interactive(),
                 in: .rect(cornerRadius: 16)
@@ -340,7 +340,7 @@ struct ProPaywallView: View {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 16)
                         .strokeBorder(
-                            Color.glabAccent,
+                            Color.accentColor,
                             lineWidth: 2
                         )
                 }
@@ -357,11 +357,11 @@ struct ProPaywallView: View {
         switch store.purchaseState {
         case .pending:
             Text("Waiting for approval.")
-                .font(.glabFootnote)
+                .font(.appFootnote)
                 .foregroundStyle(.secondary)
         case let .failed(message):
             Text(message)
-                .font(.glabFootnote)
+                .font(.appFootnote)
                 .foregroundStyle(.red)
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("pro.error")
@@ -401,7 +401,7 @@ struct ProPaywallView: View {
                     }
                     .accessibilityIdentifier("pro.manageButton")
                 }
-                .font(.glabSubheadline)
+                .font(.appSubheadline)
                 .glassEffect(.regular, in: .capsule)
             }
 
@@ -410,7 +410,7 @@ struct ProPaywallView: View {
                 Text("·").foregroundStyle(.tertiary)
                 Link("Privacy", destination: Self.privacyURL)
             }
-            .font(.glabCaption)
+            .font(.appCaption)
         }
         .frame(maxWidth: .infinity)
     }
