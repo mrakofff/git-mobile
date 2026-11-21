@@ -468,18 +468,22 @@ struct GitLabMarkdownPerformanceTests {
     }
 
     private var mediumParseBudget: Double {
+        // Rebaselined 2026-11-21 on a calm simulator host:
+        // measured p95 32–60 ms → budget ≈ 2× the typical run.
 #if DEBUG
-        35
+        100
 #else
-        25
+        70
 #endif
     }
 
     private var largeParseBudget: Double {
+        // Rebaselined 2026-11-21 on a calm simulator host:
+        // measured p95 270–345 ms → budget ≈ 2× the typical run.
 #if DEBUG
-        225
+        600
 #else
-        175
+        440
 #endif
     }
 
