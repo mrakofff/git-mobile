@@ -181,6 +181,72 @@ struct GitLabPipelineActionModelTests {
         #expect(fixture.model.failure == nil)
     }
 
+    @Test("A failed attempt replaced by a newer one offers no retry")
+    func supersededJobOffersNoRetry() throws {
+        let fixture = try fixture(jobStatus: "failed")
+
+        #expect(
+            fixture.model.availableJobActions(
+                for: fixture.state.job
+            ) == [.retryJob]
+        )
+
+        fixture.state.extraJobs = [
+            try job(status: "success", id: 900)
+        ]
+
+        #expect(
+            fixture.model.availableJobActions(
+                for: fixture.state.job
+            ).isEmpty
+        )
+    }
+
+    @Test("A rejected retry of an attempt retried elsewhere reports a stale job")
+    func rejectedRetryOfSupersededJobIsStale()
+        async throws
+    {
+        let fixture = try fixture(
+            jobStatus: "failed",
+            serviceError: .api(.forbidden)
+        )
+        fixture.model.request(
+            .retryJob,
+            job: fixture.state.job
+        )
+        fixture.state.jobsAddedOnRefresh = [
+            try job(status: "success", id: 900)
+        ]
+
+        await fixture.model.confirm()
+
+        #expect(fixture.model.failure == .stale)
+    }
+
+    @Test("A rejected retry of the newest attempt keeps the permission error")
+    func rejectedRetryOfCurrentJobKeepsError()
+        async throws
+    {
+        let fixture = try fixture(
+            jobStatus: "failed",
+            serviceError: .api(.forbidden)
+        )
+        fixture.model.request(
+            .retryJob,
+            job: fixture.state.job
+        )
+
+        await fixture.model.confirm()
+
+        #expect(
+            fixture.model.failure
+                == .mutation(
+                    .api(.forbidden),
+                    .rejected
+                )
+        )
+    }
+
     @Test("Confirmed job cancellation reconciles and removes only its trace")
     func cancelsJob() async throws {
         let fixture = try fixture(
@@ -502,7 +568,7 @@ struct GitLabPipelineActionModelTests {
                     state.pipeline
                 },
                 currentJobs: {
-                    [state.job]
+                    [state.job] + state.extraJobs
                 },
                 currentTriggerJobs: {
                     [state.triggerJob]
@@ -518,6 +584,9 @@ struct GitLabPipelineActionModelTests {
                 },
                 refresh: {
                     state.refreshCount += 1
+                    state.extraJobs +=
+                        state.jobsAddedOnRefresh
+                    state.jobsAddedOnRefresh = []
                 }
             )
         return Fixture(
@@ -559,7 +628,8 @@ struct GitLabPipelineActionModelTests {
     }
 
     private func job(
-        status: String
+        status: String,
+        id: Int = 800
     ) throws -> GitLabPipelineJob {
         try JSONDecoder().decode(
             GitLabPipelineJob.self,
@@ -567,7 +637,7 @@ struct GitLabPipelineActionModelTests {
                 Data(
                     """
                     {
-                      "id": 800,
+                      "id": \(id),
                       "name": "ios-tests",
                       "stage": "test",
                       "status": "\(status)",
@@ -620,6 +690,10 @@ private final class PipelineActionState {
     var pipeline: GitLabPipeline
     var job: GitLabPipelineJob
     var triggerJob: GitLabPipelineTriggerJob
+    /// Newer attempts listed beside `job` (the list uses `include_retried`).
+    var extraJobs: [GitLabPipelineJob] = []
+    /// Attempts that appear on the next refresh, as if retried elsewhere.
+    var jobsAddedOnRefresh: [GitLabPipelineJob] = []
     var refreshCount = 0
 
     init(

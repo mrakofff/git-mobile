@@ -296,7 +296,9 @@ final class GitLabPipelineActionModel {
         }
         switch job.status.rawValue {
         case "failed", "canceled":
-            return [.retryJob]
+            return isSuperseded(job)
+                ? []
+                : [.retryJob]
         case "manual":
             return [.playJob]
         case "created",
@@ -506,6 +508,17 @@ final class GitLabPipelineActionModel {
                 )
             }
             await refresh()
+            if
+                certainty == .rejected,
+                confirmation.action == .retryJob,
+                let jobID = confirmation.jobID,
+                let job = currentJobs()
+                    .first(where: { $0.id == jobID }),
+                isSuperseded(job)
+            {
+                failure = .stale
+                return
+            }
             failure = .mutation(
                 error,
                 certainty
@@ -515,6 +528,19 @@ final class GitLabPipelineActionModel {
 }
 
 private extension GitLabPipelineActionModel {
+    /// A finished attempt that a newer job of the same name and stage
+    /// replaced. The jobs list includes it (`include_retried`), but
+    /// GitLab refuses to retry it again with a 403.
+    func isSuperseded(
+        _ job: GitLabPipelineJob
+    ) -> Bool {
+        currentJobs().contains {
+            $0.id > job.id
+                && $0.name == job.name
+                && $0.stage == job.stage
+        }
+    }
+
     var canOfferActions: Bool {
         apiAccess.canWrite
             && isAccountCurrent()

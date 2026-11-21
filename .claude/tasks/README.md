@@ -18,7 +18,7 @@
 | [E5 Share extension «создать issue»](2026-11-20-pro-e5-share-extension.md) (#19) | open | — |
 | [E6 Spike: бэкенд push](2026-11-20-pro-e6-push-backend-spike.md) | frozen | — |
 | [E7 Live Activities pipelines (local)](2026-11-20-pro-e7-live-activities.md) (#20) | done | — |
-| [Retry джобы: устаревшая строка и ошибка «нет прав»](2026-11-21-pipeline-job-retry-stale.md) | open, после E7 | — |
+| [Retry джобы: устаревшая строка и ошибка «нет прав»](2026-11-21-pipeline-job-retry-stale.md) | done | — |
 | [E8 Релизная подготовка Pro](2026-11-20-pro-e8-release-hardening.md) | frozen | — |
 | [phase-1 Shell + Home dashboard v2](2026-11-07-glab-clone-phase-1.md) | done | phase-2, phase-3 |
 | [phase-2 Project overview + проектные пайплайны](2026-11-07-glab-clone-phase-2.md) | done (8770c5c, 2785975) | — |
