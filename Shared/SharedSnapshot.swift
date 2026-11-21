@@ -17,7 +17,7 @@ nonisolated struct SharedSnapshot:
     Equatable,
     Sendable
 {
-    static let currentSchemaVersion = 1
+    static let currentSchemaVersion = 2
     /// Maximum rows per list; writers truncate to this.
     static let rowLimit = 10
 
@@ -53,6 +53,9 @@ nonisolated struct SharedSnapshot:
     let schemaVersion: Int
     /// Opaque per-account key chosen by the writer.
     let accountID: String
+    /// Short human label (`@user · host`) for account pickers; added in
+    /// schema 2.
+    var accountLabel: String?
     var generatedAt: Date
     var counts: Counts
     var reviewRequests: [Item]
@@ -63,6 +66,7 @@ nonisolated struct SharedSnapshot:
 
     init(
         accountID: String,
+        accountLabel: String? = nil,
         generatedAt: Date,
         counts: Counts = Counts(),
         reviewRequests: [Item] = [],
@@ -73,6 +77,7 @@ nonisolated struct SharedSnapshot:
     ) {
         schemaVersion = Self.currentSchemaVersion
         self.accountID = accountID
+        self.accountLabel = accountLabel
         self.generatedAt = generatedAt
         self.counts = counts
         self.reviewRequests = reviewRequests

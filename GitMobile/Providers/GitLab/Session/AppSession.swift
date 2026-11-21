@@ -502,14 +502,22 @@ final class AppSession {
         _ mutate: (inout SharedSnapshot) -> Void
     ) {
         guard
-            accounts.contains(where: { $0.id == accountID })
+            let account = accounts.first(where: {
+                $0.id == accountID
+            })
         else {
             return
         }
+        let label =
+            "@\(account.user.username) · "
+            + (account.host.siteURL.host(percentEncoded: false)
+                ?? account.host.siteURL.absoluteString)
         snapshotWriter.update(
-            accountID: accountID.snapshotKey,
-            mutate
-        )
+            accountID: accountID.snapshotKey
+        ) { snapshot in
+            snapshot.accountLabel = label
+            mutate(&snapshot)
+        }
     }
 
     func synchronizeRefreshedSession(
