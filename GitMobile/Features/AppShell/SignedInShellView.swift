@@ -70,6 +70,8 @@ struct SignedInShellView: View {
     private var todoNotificationRouteModel
     @Environment(AppActionRouter.self)
     private var appActionRouter
+    @Environment(PipelineActivityTracker.self)
+    private var pipelineActivityTracker: PipelineActivityTracker?
     @State private var selectedTab =
         AppTab.debugLaunchTab
             ?? AppTab.defaultTab
@@ -697,6 +699,22 @@ struct SignedInShellView: View {
         .accessibilityIdentifier("signedIn.tabView")
         .task(id: accountID) {
             await loadPendingTodoBadge()
+        }
+        .task(id: accountID) {
+            let accountID = accountID
+            let loader = sessionProviders.pipelineLoader
+            pipelineActivityTracker?.register(
+                accountID: accountID,
+                makeSource: { route in
+                    PipelineDetailActivitySource(
+                        accountID: accountID,
+                        route: route,
+                        loader: loader
+                    )
+                },
+                finder: sessionProviders.projectOverviewLoader
+                    as? any GitLabProjectPipelineFinding
+            )
         }
         .onChange(
             of: appActionRouter.pending,

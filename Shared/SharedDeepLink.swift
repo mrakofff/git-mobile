@@ -22,6 +22,38 @@ nonisolated enum SharedDeepLink {
         ]
         return components.url ?? SharedAppAction.inbox.url
     }
+
+    /// Pipeline link that also asks the app to expand one stage: the
+    /// stage rides on the web URL's fragment (`#stage=<index>`), which
+    /// the regular web-URL parsing ignores.
+    static func content(_ webURL: URL, stageIndex: Int) -> URL {
+        var components = URLComponents(
+            url: webURL,
+            resolvingAgainstBaseURL: false
+        )
+        components?.fragment = "\(stageFragmentKey)=\(stageIndex)"
+        return content(components?.url ?? webURL)
+    }
+
+    static let stageFragmentKey = "stage"
+
+    /// The stage index asked for by `content(_:stageIndex:)`, if any.
+    static func stageIndex(in webURL: URL) -> Int? {
+        guard
+            let fragment = URLComponents(
+                url: webURL,
+                resolvingAgainstBaseURL: false
+            )?.fragment,
+            fragment.hasPrefix("\(stageFragmentKey)="),
+            let index = Int(
+                fragment.dropFirst(stageFragmentKey.count + 1)
+            ),
+            index >= 0
+        else {
+            return nil
+        }
+        return index
+    }
 }
 
 /// A fixed destination inside the app that an extension can open.

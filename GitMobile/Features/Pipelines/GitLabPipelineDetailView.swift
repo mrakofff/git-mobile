@@ -22,6 +22,15 @@ struct GitLabPipelineDetailView: View {
     private var jobTraceLoader
     @Environment(\.gitLabPipelineActionService)
     private var actionService
+    @Environment(PipelineActivityTracker.self)
+    private var activityTracker: PipelineActivityTracker?
+    @Environment(ProEntitlementStore.self)
+    private var proStore: ProEntitlementStore?
+    /// Stage asked for by a Live Activity link; set once the stages
+    /// are known.
+    @State private var focusedStageID: String?
+    @State private var showsPaywall = false
+    @State private var trackingFailure: String?
 
     init(
         route: GitLabPipelineRoute,
@@ -78,6 +87,24 @@ struct GitLabPipelineDetailView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            content
+                .onChange(of: focusedStageID) { _, id in
+                    guard let id else {
+                        return
+                    }
+                    Task {
+                        // Let the expanded rows lay out first.
+                        try? await Task.sleep(for: .milliseconds(150))
+                        withAnimation {
+                            proxy.scrollTo(id, anchor: .top)
+                        }
+                    }
+                }
+        }
+    }
+
+    private var content: some View {
         PlainList {
             pipelineSection
             failureRows
@@ -95,6 +122,7 @@ struct GitLabPipelineDetailView: View {
             ToolbarItemGroup(
                 placement: .topBarTrailing
             ) {
+                trackActivityControl
                 pipelineActionControl
 
                 if
@@ -179,6 +207,28 @@ struct GitLabPipelineDetailView: View {
                     ?? ""
             )
         }
+        .alert(
+            "Couldn’t track pipeline",
+            isPresented: trackingFailureIsPresented
+        ) {
+            Button("OK") {
+                trackingFailure = nil
+            }
+        } message: {
+            Text(trackingFailure ?? "")
+        }
+        .sheet(isPresented: $showsPaywall) {
+            NavigationStack {
+                ProPaywallView(isSheet: true)
+            }
+            .presentationDragIndicator(.visible)
+        }
+        .onChange(of: model.pipeline) {
+            syncActivity()
+        }
+        .onChange(of: model.stages) {
+            syncActivity()
+        }
         .onChange(
             of: model.stages.map(\.id),
             initial: true
@@ -191,8 +241,16 @@ struct GitLabPipelineDetailView: View {
             else {
                 return
             }
-            expandedStageIDs.insert(first)
             didInitializeStageExpansion = true
+            if
+                let index = model.route.focusStageIndex,
+                stageIDs.indices.contains(index)
+            {
+                expandedStageIDs = [stageIDs[index]]
+                focusedStageID = stageIDs[index]
+                return
+            }
+            expandedStageIDs.insert(first)
         }
         .onChange(
             of: model.authenticationFailure
@@ -286,7 +344,101 @@ struct GitLabPipelineDetailView: View {
                     jobs: model.stages
                         .flatMap(\.rows)
                 )
+            } footer: {
+                if let note = trackingNote(for: pipeline) {
+                    Text(note)
+                        .font(.appFootnote)
+                        .accessibilityIdentifier(
+                            "pipelines.detail.track.note"
+                        )
+                }
             }
+        }
+    }
+
+    private var activityKey: PipelineActivityTracker.Key {
+        PipelineActivityTracker.Key(
+            accountID: accountID,
+            route: model.route.withoutFocus
+        )
+    }
+
+    /// Short status under the header; only shown while tracking, and
+    /// always says the activity updates only while the app is open.
+    private func trackingNote(
+        for pipeline: GitLabPipeline
+    ) -> String? {
+        guard let tracker = activityTracker else {
+            return nil
+        }
+        if tracker.isTracking(activityKey) {
+            return "Tracking on Lock Screen. Updates while the app is open."
+        }
+        guard
+            let subscription = tracker.subscriptions(
+                covering: pipeline,
+                accountID: accountID
+            ).first
+        else {
+            return nil
+        }
+        return "Following \(subscription.ref.map { "all on \($0)" } ?? "the project"). New pipelines are picked up while the app is open."
+    }
+
+    private var trackingFailureIsPresented: Binding<Bool> {
+        Binding {
+            trackingFailure != nil
+        } set: { isPresented in
+            if !isPresented {
+                trackingFailure = nil
+            }
+        }
+    }
+
+    /// Pin the pipeline to the Lock Screen and Dynamic Island, or follow
+    /// its branch or project (Pro).
+    @ViewBuilder
+    private var trackActivityControl: some View {
+        if let pipeline = model.pipeline {
+            GitLabPipelineTrackingMenu(
+                accountID: accountID,
+                route: model.route.withoutFocus,
+                pipeline: pipeline,
+                stages: model.stages,
+                loader: loader
+            ) { result in
+                switch result {
+                case .started:
+                    break
+                case .requiresPro:
+                    showsPaywall = true
+                case .disabled:
+                    trackingFailure =
+                        "Live Activities are turned off. Enable them for Git Mobile in Settings."
+                case let .failed(message):
+                    trackingFailure = message
+                }
+            }
+        }
+    }
+
+    /// Pushes what this screen just loaded into a running activity
+    /// and restarts a finished one after Retry.
+    private func syncActivity() {
+        guard
+            let tracker = activityTracker,
+            let pipeline = model.pipeline
+        else {
+            return
+        }
+        let key = activityKey
+        let stages = model.stages
+        Task {
+            await tracker.pipelineDidChange(
+                key,
+                pipeline: pipeline,
+                stages: stages
+            )
         }
     }
 
@@ -795,6 +947,7 @@ struct GitLabPipelineDetailView: View {
             }
             .buttonStyle(.plain)
             .textCase(nil)
+            .id(stage.id)
             .accessibilityLabel(
                 "\(stage.name), \(stage.rows.count) jobs"
             )

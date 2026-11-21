@@ -33,12 +33,17 @@ nonisolated enum GitLabPipelineEndpoints {
 
     static func projectPipelines(
         projectID: Int,
-        perPage: Int = 25
+        perPage: Int = 25,
+        ref: String? = nil
     ) -> GitLabAPIRequest<
         [GitLabPipeline]
     >? {
         guard projectID > 0 else {
             return nil
+        }
+        var query: [URLQueryItem] = []
+        if let ref, !ref.isEmpty {
+            query.append(.init(name: "ref", value: ref))
         }
 
         return .get(
@@ -48,7 +53,7 @@ nonisolated enum GitLabPipelineEndpoints {
                 String(projectID),
                 "pipelines",
             ],
-            query: [
+            query: query + [
                 .init(
                     name: "order_by",
                     value: "id"

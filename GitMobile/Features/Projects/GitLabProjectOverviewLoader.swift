@@ -189,6 +189,7 @@ nonisolated protocol GitLabProjectOverviewLoading:
 
 nonisolated struct LiveGitLabProjectOverviewLoader:
     GitLabProjectOverviewLoading,
+    GitLabProjectPipelineFinding,
     Sendable
 {
     private let client:
@@ -288,6 +289,25 @@ nonisolated struct LiveGitLabProjectOverviewLoader:
                 .projectPipelines(
                     projectID: projectID,
                     perPage: 1
+                )
+        else {
+            throw .api(.invalidResponse)
+        }
+        return try await client.send(endpoint).first
+    }
+
+    @concurrent
+    func latestPipeline(
+        projectID: Int,
+        ref: String?
+    ) async throws(ProviderError) -> GitLabPipeline? {
+        guard
+            let endpoint =
+                GitLabPipelineEndpoints
+                .projectPipelines(
+                    projectID: projectID,
+                    perPage: 1,
+                    ref: ref
                 )
         else {
             throw .api(.invalidResponse)

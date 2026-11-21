@@ -16,6 +16,8 @@ struct AccountView: View {
     private var appearanceStore
     @Environment(AccountAccentThemeStore.self)
     private var accountAccentStore
+    @Environment(PipelineActivityTracker.self)
+    private var pipelineActivityTracker: PipelineActivityTracker?
     @Environment(ProEntitlementStore.self)
     private var proStore
     @State private var showsAddAccount = false
@@ -303,6 +305,26 @@ struct AccountView: View {
                 }
             }
             .accessibilityIdentifier("account.pro")
+
+            if
+                let tracker = pipelineActivityTracker,
+                !tracker.subscriptions.isEmpty
+            {
+                NavigationLink {
+                    PipelineSubscriptionsView()
+                } label: {
+                    HStack {
+                        Label(
+                            "Tracked pipelines",
+                            systemImage: "pin.fill"
+                        )
+                        Spacer()
+                        Text(tracker.subscriptions.count, format: .number)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("account.pipelineSubscriptions")
+            }
         }
     }
 

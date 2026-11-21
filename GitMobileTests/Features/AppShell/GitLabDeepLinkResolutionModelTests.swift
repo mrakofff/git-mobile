@@ -247,7 +247,7 @@ private actor ControllableDeepLinkResolver:
                     mergeRequestIID: 8
                 )
             )
-        case let .pipeline(_, pipelineID):
+        case let .pipeline(_, pipelineID, _):
             return .pipeline(
                 GitLabPipelineRoute(
                     projectID: 42,

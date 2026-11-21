@@ -114,7 +114,7 @@ nonisolated struct
                     mergeRequestIID: iid
                 )
             )
-        case let .pipeline(path, pipelineID):
+        case let .pipeline(path, pipelineID, focusStageIndex):
             let project =
                 try await projectLoader
                     .loadProject(
@@ -124,7 +124,8 @@ nonisolated struct
             guard
                 let route = GitLabPipelineRoute(
                     projectID: project.id,
-                    pipelineID: pipelineID
+                    pipelineID: pipelineID,
+                    focusStageIndex: focusStageIndex
                 )
             else {
                 throw .api(.invalidResponse)

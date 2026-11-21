@@ -50,6 +50,8 @@ struct GitMobileApp: App {
         )
     )
     @State private var appActionRouter = AppActionRouter()
+    @State private var pipelineActivityTracker =
+        PipelineActivityTracker()
     private let todoNotificationDelegate:
         GitLabTodoNotificationDelegate
 
@@ -87,6 +89,7 @@ struct GitMobileApp: App {
                 .environment(appSession)
                 .environment(proStore)
                 .environment(appActionRouter)
+                .environment(pipelineActivityTracker)
                 .environment(
                     todoNotificationManager
                 )
@@ -95,6 +98,13 @@ struct GitMobileApp: App {
                 )
                 .task {
                     await proStore.run()
+                }
+                .task {
+                    pipelineActivityTracker.isProActive = {
+                        [proStore] in proStore.isProActive
+                    }
+                    await pipelineActivityTracker
+                        .endLeftoverActivities()
                 }
                 .task {
                     await appSession.restore()
@@ -114,6 +124,14 @@ struct GitMobileApp: App {
                             appSession
                                 .committedAccountIDs
                         )
+                    if prunesPipelineSubscriptions {
+                        await pipelineActivityTracker
+                            .removeSubscriptions(
+                                keepingAccounts: Set(
+                                    appSession.committedAccountIDs
+                                )
+                            )
+                    }
                 }
                 .onChange(of: scenePhase) {
                     _, phase in
@@ -128,6 +146,7 @@ struct GitMobileApp: App {
                     guard phase == .active else {
                         return
                     }
+                    pipelineActivityTracker.refreshAll()
                     Task {
                         await entitlementProvider.refresh()
                     }
@@ -185,6 +204,16 @@ struct GitMobileApp: App {
         }
     }
 
+    /// The activity fixture has no signed-in account, so pruning
+    /// subscriptions of removed accounts would wipe its own.
+    private var prunesPipelineSubscriptions: Bool {
+        #if DEBUG
+            return !usesPipelineActivityFixture
+        #else
+            return true
+        #endif
+    }
+
     /// Widget and control links: gate on Pro once the first entitlement
     /// check is in, so a subscriber opening the app cold is not sent to
     /// the paywall.
@@ -222,6 +251,10 @@ struct GitMobileApp: App {
             {
                 GitLabPipelineFixtureView()
             } else if
+                usesPipelineActivityFixture
+            {
+                GitLabPipelineActivityFixtureView()
+            } else if
                 usesP312MergeFixture
             {
                 GitLabMergeRequestMergeFixtureView()
@@ -246,6 +279,12 @@ struct GitMobileApp: App {
     }
 
     #if DEBUG
+        private var usesPipelineActivityFixture: Bool {
+            ProcessInfo.processInfo.arguments.contains(
+                "e7_pipeline_activity_fixture"
+            )
+        }
+
         private var usesTodoCatchUpFixture: Bool {
             let arguments =
                 ProcessInfo.processInfo.arguments

@@ -17,7 +17,8 @@ nonisolated enum GitLabDeepLinkTarget:
     )
     case pipeline(
         pathWithNamespace: String,
-        pipelineID: Int
+        pipelineID: Int,
+        focusStageIndex: Int? = nil
     )
     case repositoryFile(
         pathWithNamespace: String,
@@ -232,7 +233,11 @@ nonisolated enum GitLabDeepLinkParser {
                 .pipeline(
                     pathWithNamespace:
                         projectPath,
-                    pipelineID: pipelineID
+                    pipelineID: pipelineID,
+                    focusStageIndex:
+                        SharedDeepLink.stageIndex(
+                            in: sourceURL
+                        )
                 )
             )
         case "blob":

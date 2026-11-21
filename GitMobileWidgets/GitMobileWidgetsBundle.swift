@@ -10,5 +10,6 @@ struct GitMobileWidgetsBundle: WidgetBundle {
         LockScreenWidget()
         InboxControl()
         ReviewQueueControl()
+        PipelineLiveActivity()
     }
 }
