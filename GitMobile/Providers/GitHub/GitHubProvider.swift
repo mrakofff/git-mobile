@@ -669,6 +669,7 @@ nonisolated struct GitHubProvider: GitProvider {
             .pipelineActions,
             .pipelineTracking,
             .homePipelines,
+            .todos,
         ]
     )
 
@@ -828,7 +829,9 @@ nonisolated struct GitHubProvider: GitProvider {
                 client: client,
                 resolver: resolver
             ),
-            todoLoader: GitHubUnavailableTodoLoader(),
+            todoLoader: GitHubNotificationTodoAdapter(
+                client: client
+            ),
             inboxLoader: GitHubUnavailableInboxLoader(),
             homeDashboardLoader:
                 GitHubUnavailableHomeDashboardLoader(),
