@@ -33,6 +33,9 @@ final class GitLabProjectOverviewModel {
     private(set) var openMergeRequestCount:
         GitLabProjectOverviewSection<Int?> =
         .loading
+    private(set) var openIssueCount:
+        GitLabProjectOverviewSection<Int?> =
+        .loading
     private(set) var branchCount:
         GitLabProjectOverviewSection<Int?> =
         .loading
@@ -89,6 +92,7 @@ final class GitLabProjectOverviewModel {
         async let pipeline: Void = loadLatestPipeline()
         async let mergeRequests: Void =
             loadOpenMergeRequestCount()
+        async let issues: Void = loadOpenIssueCount()
         async let branches: Void = loadBranchCount()
         async let releases: Void = loadReleaseCount()
         _ = await (
@@ -96,9 +100,28 @@ final class GitLabProjectOverviewModel {
             commits,
             pipeline,
             mergeRequests,
+            issues,
             branches,
             releases
         )
+    }
+
+    private func loadOpenIssueCount() async {
+        do throws(ProviderError) {
+            let value =
+                try await overviewLoader
+                .loadOpenIssueCount(
+                    projectID: project.id
+                )
+            guard isAccountCurrent() else {
+                return
+            }
+            openIssueCount = .loaded(value)
+        } catch {
+            record(error) {
+                openIssueCount.failIfLoading()
+            }
+        }
     }
 
     private func loadBranchCount() async {

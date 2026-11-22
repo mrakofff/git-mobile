@@ -53,11 +53,31 @@ struct ProviderDisclaimerTests {
         )
     }
 
-    @Test("GitHub manifest serves the read-only and Actions horizons")
+    @Test("GitHub manifest serves the read-only, issues and Actions horizons")
     func githubHorizons() {
         #expect(!GitHubProvider.manifest.supports(.todos))
         #expect(!GitHubProvider.manifest.supports(.search))
-        #expect(!GitHubProvider.manifest.supports(.issues))
+        #expect(GitHubProvider.manifest.supports(.issues))
+        // Issue writes and the Home feeds are later GitHub phases.
+        #expect(!GitHubProvider.manifest.supports(.issueWrite))
+        #expect(!GitHubProvider.manifest.supports(.homeIssues))
+        #expect(
+            !HomeModule.myIssues.isSupported(
+                by: GitHubProvider.manifest
+            )
+        )
+        #expect(
+            GitHubProvider.manifest.issueAPIAccess(.readWrite)
+                == .readOnly
+        )
+        #expect(
+            GitLabProvider.manifest.issueAPIAccess(.readWrite)
+                == .readWrite
+        )
+        #expect(
+            GitLabProvider.manifest.issueAPIAccess(.readOnly)
+                == .readOnly
+        )
         #expect(!GitHubProvider.manifest.supports(.mergeRequests))
         #expect(GitHubProvider.manifest.supports(.pipelines))
         #expect(GitHubProvider.manifest.supports(.pipelineActions))

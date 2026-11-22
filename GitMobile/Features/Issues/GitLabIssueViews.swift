@@ -649,6 +649,9 @@ struct GitLabIssueDetailView: View {
     let onResourceEdited:
         (GitLabResourceEditResult) -> Void
 
+    @Environment(\.providerManifest)
+    private var providerManifest
+
     @State private var model: GitLabIssueDetailModel
     @State private var discussionModel:
         GitLabDiscussionsModel
@@ -723,12 +726,9 @@ struct GitLabIssueDetailView: View {
             initialValue: detailModel
         )
         let apiAccess =
-            appSession.accounts
-                .first {
-                    $0.id == accountID
-                }?
-                .apiAccess
-            ?? .readOnly
+            appSession.issueAPIAccess(
+                for: accountID
+            )
         let statusRefreshCoordinator =
             GitLabIssueStatusRefreshCoordinator()
         _statusRefreshCoordinator =
@@ -839,6 +839,9 @@ struct GitLabIssueDetailView: View {
                     openInGitLabAccessibilityIdentifier:
                         "issues.openInGitLab",
                     isReady: isDetailLoaded,
+                    showsWriteActions:
+                        providerManifest
+                            .supports(.issueWrite),
                     canEdit:
                         isDetailLoaded
                         && !taskToggleModel
@@ -1142,12 +1145,9 @@ struct GitLabIssueDetailView: View {
     private var apiAccess:
         GitLabAPIAccess
     {
-        appSession.accounts
-            .first {
-                $0.id == accountID
-            }?
-            .apiAccess
-            ?? .readOnly
+        appSession.issueAPIAccess(
+            for: accountID
+        )
     }
 
     private var isDetailLoaded: Bool {
@@ -1656,6 +1656,8 @@ private struct GitLabIssueDetailContent: View {
     private var nativeNavigation
     @Environment(\.dynamicTypeSize)
     private var dynamicTypeSize
+    @Environment(\.providerManifest)
+    private var providerManifest
 
     var body: some View {
         ScrollView {
@@ -1821,6 +1823,16 @@ private struct GitLabIssueDetailContent: View {
 
     @ViewBuilder
     private var statusControl:
+        some View
+    {
+        // Work item status is a GitLab feature; providers without
+        // issue writes have nothing to show or load.
+        if providerManifest.supports(.issueWrite) {
+            statusControlContent
+        }
+    }
+
+    private var statusControlContent:
         some View
     {
         GitLabIssueStatusControl(

@@ -8,6 +8,11 @@ nonisolated enum ProviderHorizon: String, Sendable, CaseIterable {
     case repository
     case commits
     case issues
+    /// Writing to issues: creation, edits, state/status changes,
+    /// comments and reactions. Read-only issue providers omit it.
+    case issueWrite
+    /// Cross-project "My issues" feeds on the Home dashboard.
+    case homeIssues
     case mergeRequests
     case pipelines
     /// Retry/cancel/play on pipelines and jobs.
@@ -50,6 +55,34 @@ nonisolated struct ProviderManifest: Sendable, Equatable {
     }
 }
 
+extension ProviderManifest {
+    /// The API access issue screens may act with: the account's own
+    /// access, narrowed to read-only when the provider does not serve
+    /// issue writes (so create/edit/comment/react controls stay hidden).
+    func issueAPIAccess(
+        _ accountAccess: GitLabAPIAccess
+    ) -> GitLabAPIAccess {
+        supports(.issueWrite) ? accountAccess : .readOnly
+    }
+}
+
+extension AppSession {
+    /// Issue-screen API access of `accountID`, narrowed by the
+    /// signed-in provider's manifest.
+    func issueAPIAccess(
+        for accountID: GitLabAccountID
+    ) -> GitLabAPIAccess {
+        let accountAccess =
+            accounts.first { $0.id == accountID }?
+            .apiAccess ?? .readOnly
+        let manifest =
+            storedSession.flatMap {
+                KnownProviders.manifest(forID: $0.providerID)
+            } ?? GitLabProvider.manifest
+        return manifest.issueAPIAccess(accountAccess)
+    }
+}
+
 /// Every manifest the app knows how to sign into, whether or not the
 /// signed-in horizon is complete yet — the disclaimer on shared
 /// surfaces (footers, sign-in landing) covers them all so text does
@@ -76,7 +109,7 @@ extension HomeModule {
         case .assignedMergeRequests:
             .mergeRequests
         case .myIssues:
-            .issues
+            .homeIssues
         case .todos:
             .todos
         case .starredProjects:

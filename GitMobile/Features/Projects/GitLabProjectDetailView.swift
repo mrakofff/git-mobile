@@ -251,7 +251,10 @@ struct GitLabProjectDetailView: View {
             }
             .gitLabProjectIssueCreation(
                 project: loadedProject,
-                apiAccess: apiAccess,
+                apiAccess:
+                    providerManifest.issueAPIAccess(
+                        apiAccess
+                    ),
                 isAvailable:
                     projectIssueCreationIsAvailable,
                 service:
@@ -636,10 +639,9 @@ struct GitLabProjectDetailView: View {
                         StatTile(
                             title: "Issues",
                             tint: .accentColor,
-                            value:
-                                project.openIssuesCount
-                                .map { $0.formatted() }
-                                ?? "–"
+                            value: openIssueCountText(
+                                project
+                            )
                         ) {
                             GitLabIconView(
                                 .workItemIssue,
@@ -735,6 +737,20 @@ struct GitLabProjectDetailView: View {
             }
         }
         .buttonStyle(.plain)
+    }
+
+    private func openIssueCountText(
+        _ project: Project
+    ) -> String {
+        if
+            case let .loaded(count) =
+                overviewModel?.openIssueCount,
+            let count
+        {
+            return count.formatted()
+        }
+        return project.openIssuesCount
+            .map { $0.formatted() } ?? "–"
     }
 
     private var mergeRequestCountText: String {
@@ -1035,7 +1051,10 @@ struct GitLabProjectDetailView: View {
     ) -> some View {
         GitLabProjectIssuesView(
             project: project,
-            apiAccess: apiAccess,
+            apiAccess:
+                providerManifest.issueAPIAccess(
+                    apiAccess
+                ),
             loader: issueLoader,
             discussionLoader: discussionLoader,
             discussionMutator: discussionMutator,

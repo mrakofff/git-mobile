@@ -530,6 +530,34 @@ nonisolated struct GitHubProjectOverviewAdapter<
         throw GitHubUnavailableService.notFound()
     }
 
+    /// Open issues without pull requests. The repository payload's
+    /// `open_issues_count` includes PRs, so the count comes from the
+    /// search API's `total_count` (one `per_page=1` request).
+    @concurrent
+    func loadOpenIssueCount(
+        projectID: Int
+    ) async throws(ProviderError) -> Int? {
+        let fullPath = try await resolver.resolve(
+            repositoryID: projectID
+        )
+        do {
+            return try await client.send(
+                GitHubRESTRequest<GitHubIssueSearchTotal>.json(
+                    path: "search/issues",
+                    query: [
+                        (
+                            "q",
+                            "repo:\(fullPath) type:issue state:open"
+                        ),
+                        ("per_page", "1"),
+                    ]
+                )
+            ).totalCount
+        } catch {
+            throw .github(error)
+        }
+    }
+
     @concurrent
     func loadLatestPipeline(
         projectID: Int

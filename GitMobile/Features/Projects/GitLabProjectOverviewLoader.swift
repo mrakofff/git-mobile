@@ -175,6 +175,14 @@ nonisolated protocol GitLabProjectOverviewLoading:
     ) async throws(ProviderError)
         -> Int?
 
+    /// Open issues counted by the provider when the project payload's
+    /// own counter is unreliable (GitHub's includes pull requests).
+    /// `nil` keeps the project's `openIssuesCount`.
+    func loadOpenIssueCount(
+        projectID: Int
+    ) async throws(ProviderError)
+        -> Int?
+
     func loadLatestPipeline(
         projectID: Int
     ) async throws(ProviderError)
@@ -185,6 +193,14 @@ nonisolated protocol GitLabProjectOverviewLoading:
         after nextPageURL: URL?
     ) async throws(ProviderError)
         -> ResourcePage<GitLabPipeline>
+}
+
+extension GitLabProjectOverviewLoading {
+    func loadOpenIssueCount(
+        projectID: Int
+    ) async throws(ProviderError) -> Int? {
+        nil
+    }
 }
 
 nonisolated struct LiveGitLabProjectOverviewLoader:

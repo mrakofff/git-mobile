@@ -22,6 +22,8 @@ nonisolated struct GitHubRepository:
     let archived: Bool
     let pushedAt: Date?
     let updatedAt: Date?
+    /// `nil` when the payload omits it (minimal list shapes).
+    let hasIssues: Bool?
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -38,6 +40,7 @@ nonisolated struct GitHubRepository:
         case archived
         case pushedAt = "pushed_at"
         case updatedAt = "updated_at"
+        case hasIssues = "has_issues"
     }
 
     static func ==(lhs: Self, rhs: Self) -> Bool {
@@ -101,6 +104,10 @@ nonisolated struct GitHubRepository:
         updatedAt = try container.decodeIfPresent(
             Date.self,
             forKey: .updatedAt
+        )
+        hasIssues = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .hasIssues
         )
     }
 }

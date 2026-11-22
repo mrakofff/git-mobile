@@ -266,6 +266,10 @@ struct GitMobileApp: App {
             {
                 GitHubActionsFixtureView()
             } else if
+                usesGitHubIssuesFixture
+            {
+                GitHubIssuesFixtureView()
+            } else if
                 usesP312MergeFixture
             {
                 GitLabMergeRequestMergeFixtureView()
@@ -293,6 +297,12 @@ struct GitMobileApp: App {
         private var usesGitHubActionsFixture: Bool {
             ProcessInfo.processInfo.arguments.contains(
                 "g1_github_actions_fixture"
+            )
+        }
+
+        private var usesGitHubIssuesFixture: Bool {
+            ProcessInfo.processInfo.arguments.contains(
+                "g3_github_issues_fixture"
             )
         }
 

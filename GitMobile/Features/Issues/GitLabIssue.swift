@@ -183,6 +183,17 @@ nonisolated struct GitLabIssueIteration:
     }
 }
 
+/// Why a provider closed (or reopened) an issue. GitLab never sets
+/// it; GitHub reports `state_reason`.
+nonisolated enum GitLabIssueStateReason:
+    Equatable,
+    Sendable
+{
+    case completed
+    case notPlanned
+    case reopened
+}
+
 nonisolated struct GitLabIssueReferences:
     Decodable,
     Equatable,
@@ -218,6 +229,8 @@ nonisolated struct GitLabIssue:
     let closedAt: Date?
     let webURL: URL?
     let references: GitLabIssueReferences
+    /// Provider extra, excluded from decoding (not in `CodingKeys`).
+    var stateReason: GitLabIssueStateReason? = nil
 
     var route: GitLabIssueRoute {
         GitLabIssueRoute(
@@ -238,7 +251,17 @@ nonisolated struct GitLabIssue:
     }
 
     var stateTitle: String {
-        normalizedState.isEmpty
+        switch (stateKind, stateReason) {
+        case (.closed, .completed?):
+            return "Completed"
+        case (.closed, .notPlanned?):
+            return "Not planned"
+        case (.opened, .reopened?):
+            return "Reopened"
+        default:
+            break
+        }
+        return normalizedState.isEmpty
             ? "Unknown"
             : normalizedState.capitalized
     }
