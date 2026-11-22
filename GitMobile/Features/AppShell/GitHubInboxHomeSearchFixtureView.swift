@@ -322,6 +322,33 @@
     nonisolated struct GitHubG5FixtureTransport:
         GitLabHTTPTransport
     {
+        /// `GitHubSearchFixtures.repositoriesJSON` wraps one
+        /// captured repository object in a search envelope; the
+        /// repository list endpoints answer the bare object in an
+        /// array, so the object is reshaped here for `/user/repos`
+        /// and `/user/starred`.
+        static var capturedRepositoryArray: String {
+            guard
+                let data = GitHubSearchFixtures
+                    .repositoriesJSON
+                    .data(using: .utf8),
+                let envelope = try? JSONSerialization
+                    .jsonObject(with: data)
+                    as? [String: Any],
+                let items = envelope["items"]
+                    as? [[String: Any]],
+                let arrayData = try? JSONSerialization
+                    .data(withJSONObject: items),
+                let array = String(
+                    data: arrayData,
+                    encoding: .utf8
+                )
+            else {
+                return "[]"
+            }
+            return array
+        }
+
         func data(
             for request: URLRequest
         ) async throws -> (Data, URLResponse) {
@@ -419,10 +446,15 @@
             }
             if path == "/user/repos" || path == "/user/starred"
             {
+                // The list endpoints answer an array of
+                // repositories, not a search envelope; reuse
+                // the captured repository object as the only
+                // element.
+                let repositories = Self
+                    .capturedRepositoryArray
                 return reply(
                     Data(
-                        GitHubSearchFixtures
-                            .repositoriesJSON.utf8
+                        repositories.utf8
                     )
                 )
             }
