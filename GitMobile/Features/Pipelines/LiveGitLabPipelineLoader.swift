@@ -120,6 +120,12 @@ nonisolated protocol GitLabPipelineLoading:
         at route: GitLabPipelineRoute
     ) async throws(GitLabSessionClientError)
         -> GitLabPipelineTestReport
+
+    func loadJob(
+        projectID: Int,
+        jobID: Int
+    ) async throws(GitLabSessionClientError)
+        -> GitLabPipelineJob
 }
 
 nonisolated struct LiveGitLabPipelineLoader:
@@ -524,6 +530,21 @@ nonisolated struct LiveGitLabPipelineLoader:
         try await client.send(
             GitLabPipelineEndpoints.testReport(
                 at: route
+            )
+        )
+    }
+
+    @concurrent
+    func loadJob(
+        projectID: Int,
+        jobID: Int
+    ) async throws(GitLabSessionClientError)
+        -> GitLabPipelineJob
+    {
+        try await client.send(
+            GitLabPipelineEndpoints.job(
+                projectID: projectID,
+                jobID: jobID
             )
         )
     }

@@ -185,6 +185,23 @@ struct GitLabJobTraceView: View {
                         placement:
                             .topBarTrailing
                     ) {
+                        ShareLink(
+                            item: destination
+                        ) {
+                            Label(
+                                "Share link",
+                                systemImage:
+                                    "square.and.arrow.up"
+                            )
+                        }
+                        .accessibilityIdentifier(
+                            "jobTrace.share"
+                        )
+                    }
+                    ToolbarItem(
+                        placement:
+                            .topBarTrailing
+                    ) {
                         Link(
                             destination:
                                 destination

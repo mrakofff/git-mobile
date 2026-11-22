@@ -1136,6 +1136,8 @@ struct GitLabMergeRequestDetailView: View {
                 GitLabResourceDetailToolbarActions(
                     destination:
                         detailWebURL,
+                    shareDestination:
+                        detailWebURL,
                     openInGitLabAccessibilityIdentifier:
                         "mergeRequests.openInGitLab",
                     isReady: isDetailLoaded,

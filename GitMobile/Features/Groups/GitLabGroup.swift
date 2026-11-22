@@ -38,6 +38,10 @@ nonisolated struct GitLabGroup:
         GitLabWebURL.validated(avatarURL)
     }
 
+    var safeWebURL: URL? {
+        GitLabWebURL.validated(webURL)
+    }
+
     var trimmedDescription: String? {
         let value = description?.trimmingCharacters(
             in: .whitespacesAndNewlines

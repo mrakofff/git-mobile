@@ -69,12 +69,16 @@ nonisolated struct
 {
     private let projectLoader:
         any ProjectResolving
+    private let pipelineLoader:
+        any GitLabPipelineLoading
 
     init(
         projectLoader:
-            any ProjectResolving
+            any ProjectResolving,
+        pipelineLoader: any GitLabPipelineLoading
     ) {
         self.projectLoader = projectLoader
+        self.pipelineLoader = pipelineLoader
     }
 
     func resolve(
@@ -115,7 +119,7 @@ nonisolated struct
                     mergeRequestIID: iid
                 )
             )
-        case let .pipeline(path, pipelineID, focusStageIndex):
+        case let .pipeline(path, pipelineID, focusStageIndex, focusJobID):
             let project =
                 try await projectLoader
                     .loadProject(
@@ -126,7 +130,31 @@ nonisolated struct
                 let route = GitLabPipelineRoute(
                     projectID: project.id,
                     pipelineID: pipelineID,
-                    focusStageIndex: focusStageIndex
+                    focusStageIndex: focusStageIndex,
+                    focusJobID: focusJobID
+                )
+            else {
+                throw .api(.invalidResponse)
+            }
+            return .pipeline(route)
+        case let .job(path, jobID):
+            let project =
+                try await projectLoader
+                    .loadProject(
+                        pathWithNamespace:
+                            path
+                    )
+            let job = try await pipelineLoader
+                .loadJob(
+                    projectID: project.id,
+                    jobID: jobID
+                )
+            guard
+                let pipeline = job.pipeline,
+                let route = GitLabPipelineRoute(
+                    projectID: project.id,
+                    pipelineID: pipeline.id,
+                    focusJobID: jobID
                 )
             else {
                 throw .api(.invalidResponse)

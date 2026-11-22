@@ -81,6 +81,23 @@ nonisolated enum GitLabPipelineEndpoints {
         )
     }
 
+    static func job(
+        projectID: Int,
+        jobID: Int
+    ) -> GitLabAPIRequest<
+        GitLabPipelineJob
+    > {
+        .get(
+            requires: .read,
+            path: [
+                "projects",
+                String(projectID),
+                "jobs",
+                String(jobID),
+            ]
+        )
+    }
+
     static func jobs(
         at route: GitLabPipelineRoute
     ) -> GitLabAPIRequest<

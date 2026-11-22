@@ -836,6 +836,8 @@ struct GitLabIssueDetailView: View {
                 GitLabResourceDetailToolbarActions(
                     destination:
                         detailWebURL,
+                    shareDestination:
+                        detailWebURL,
                     openInGitLabAccessibilityIdentifier:
                         "issues.openInGitLab",
                     isReady: isDetailLoaded,

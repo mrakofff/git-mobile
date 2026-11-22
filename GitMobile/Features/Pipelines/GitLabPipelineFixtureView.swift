@@ -542,6 +542,15 @@
             return Self.testReport
         }
 
+        func loadJob(
+            projectID: Int,
+            jobID: Int
+        ) async throws(GitLabSessionClientError)
+            -> GitLabPipelineJob
+        {
+            throw .api(.notFound)
+        }
+
         private static let testReport:
             GitLabPipelineTestReport =
             decode(

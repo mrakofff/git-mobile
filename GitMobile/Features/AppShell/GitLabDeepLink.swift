@@ -18,12 +18,17 @@ nonisolated enum GitLabDeepLinkTarget:
     case pipeline(
         pathWithNamespace: String,
         pipelineID: Int,
-        focusStageIndex: Int? = nil
+        focusStageIndex: Int? = nil,
+        focusJobID: Int? = nil
     )
     case repositoryFile(
         pathWithNamespace: String,
         ref: String,
         path: String
+    )
+    case job(
+        pathWithNamespace: String,
+        jobID: Int
     )
 }
 
@@ -246,6 +251,22 @@ nonisolated enum GitLabDeepLinkParser {
                     pathWithNamespace:
                         projectPath,
                     iid: iid
+                )
+            )
+        case "jobs":
+            guard
+                resourceSegments.count == 2,
+                let jobID = positiveIID(
+                    resourceSegments[1]
+                )
+            else {
+                return .unsupported(sourceURL)
+            }
+            return .supported(
+                .job(
+                    pathWithNamespace:
+                        projectPath,
+                    jobID: jobID
                 )
             )
         case "pipelines":

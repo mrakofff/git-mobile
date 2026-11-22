@@ -1021,4 +1021,13 @@ private actor PipelineDetailLoader:
             "No test report in these tests"
         )
     }
+
+    func loadJob(
+        projectID: Int,
+        jobID: Int
+    ) async throws(GitLabSessionClientError)
+        -> GitLabPipelineJob
+    {
+        fatalError("Not used in these tests")
+    }
 }

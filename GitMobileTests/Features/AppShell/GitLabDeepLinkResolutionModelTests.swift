@@ -247,7 +247,7 @@ private actor ControllableDeepLinkResolver:
                     mergeRequestIID: 8
                 )
             )
-        case let .pipeline(_, pipelineID, _):
+        case let .pipeline(_, pipelineID, _, _):
             return .pipeline(
                 GitLabPipelineRoute(
                     projectID: 42,
@@ -266,6 +266,13 @@ private actor ControllableDeepLinkResolver:
                     ref: ref,
                     path: path,
                     blobID: nil
+                )
+            )
+        case .job:
+            return .project(
+                GitLabProjectRoute(
+                    pathWithNamespace:
+                        "group/project"
                 )
             )
         }

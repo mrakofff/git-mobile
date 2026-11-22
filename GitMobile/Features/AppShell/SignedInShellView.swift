@@ -404,7 +404,10 @@ struct SignedInShellView: View {
                     resolver:
                         GitLabDeepLinkRouteResolver(
                             projectLoader:
-                                projectLoader
+                                projectLoader,
+                            pipelineLoader:
+                                providers
+                                .pipelineLoader
                         )
                 )
         )

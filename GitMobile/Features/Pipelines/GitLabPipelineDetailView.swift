@@ -31,6 +31,10 @@ struct GitLabPipelineDetailView: View {
     /// Stage asked for by a Live Activity link; set once the stages
     /// are known.
     @State private var focusedStageID: String?
+    /// Job asked for by a `/-/jobs/<id>` deep link; its stage is
+    /// expanded and the trace is pushed once at startup.
+    @State private var pendingJobID: Int?
+    @State private var requestedJobTrace: GitLabJobTraceContext?
     @State private var showsPaywall = false
     @State private var trackingFailure: String?
 
@@ -86,6 +90,63 @@ struct GitLabPipelineDetailView: View {
                         isAccountCurrent
                 )
         )
+        _pendingJobID = State(
+            initialValue: route.focusJobID
+        )
+    }
+
+    /// Deep link `/-/jobs/<id>`: expand the stage that contains the
+    /// job, scroll to it, and open its trace once. Runs when the
+    /// stages first load; if the job is not in this pipeline yet
+    /// (still queued), keep waiting for the next stage update.
+    private func focusJobAfterStagesLoad(
+        _ jobID: Int
+    ) {
+        guard
+            let stage = model.stages
+                .first(where: { stage in
+                    stage.rows.contains {
+                        row in
+                        if
+                            case let .job(
+                                job
+                            ) = row.content
+                        {
+                            return job.id == jobID
+                        }
+                        return false
+                    }
+                })
+        else {
+            didInitializeStageExpansion = false
+            return
+        }
+        didInitializeStageExpansion = true
+        pendingJobID = nil
+        expandedStageIDs = [stage.id]
+        focusedStageID = stage.id
+        guard
+            let row = stage.rows
+                .first(where: {
+                    row in
+                    if
+                        case let .job(
+                            job
+                        ) = row.content
+                    {
+                        return job.id == jobID
+                    }
+                    return false
+                }),
+            let context = row.jobTraceContext(
+                projectID:
+                    model.route
+                    .projectID
+            )
+        else {
+            return
+        }
+        requestedJobTrace = context
     }
 
     var body: some View {
@@ -132,6 +193,19 @@ struct GitLabPipelineDetailView: View {
                         model.pipeline?
                         .safeWebURL
                 {
+                    ShareLink(
+                        item: destination
+                    ) {
+                        Label(
+                            "Share link",
+                            systemImage:
+                                "square.and.arrow.up"
+                        )
+                    }
+                    .accessibilityIdentifier(
+                        "pipelines.detail.share"
+                    )
+
                     Link(
                         destination:
                             destination
@@ -239,6 +313,13 @@ struct GitLabPipelineDetailView: View {
         ) { _, stageIDs in
             expandedStageIDs
                 .formIntersection(stageIDs)
+            if
+                let jobID = pendingJobID,
+                !didInitializeStageExpansion
+            {
+                focusJobAfterStagesLoad(jobID)
+                return
+            }
             guard
                 !didInitializeStageExpansion,
                 let first = stageIDs.first
@@ -255,6 +336,18 @@ struct GitLabPipelineDetailView: View {
                 return
             }
             expandedStageIDs.insert(first)
+        }
+        .sheet(
+            item: $requestedJobTrace
+        ) { context in
+            GitLabJobTraceView(
+                accountID: accountID,
+                context: context,
+                loader: jobTraceLoader,
+                appSession: appSession,
+                isAccountCurrent:
+                    isAccountCurrent
+            )
         }
         .onChange(
             of: model.authenticationFailure

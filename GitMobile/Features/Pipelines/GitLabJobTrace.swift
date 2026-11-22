@@ -26,6 +26,7 @@ nonisolated struct GitLabJobTraceRoute:
 
 nonisolated struct GitLabJobTraceContext:
     Equatable,
+    Identifiable,
     Sendable
 {
     let route: GitLabJobTraceRoute
@@ -34,6 +35,10 @@ nonisolated struct GitLabJobTraceContext:
     let archived: Bool?
     let erasedAt: Date?
     let webURL: URL?
+
+    var id: String {
+        "\(route.projectID)-\(route.jobID)"
+    }
 
     init?(
         route: GitLabJobTraceRoute,

@@ -513,6 +513,16 @@ nonisolated struct GitHubPipelineLoaderAdapter<
         // falls back to the failed-jobs section.
         throw GitHubUnavailableService.notFound()
     }
+
+    func loadJob(
+        projectID: Int,
+        jobID: Int
+    ) async throws(ProviderError)
+        -> GitLabPipelineJob
+    {
+        // Job deep links only exist for GitLab job URLs.
+        throw GitHubUnavailableService.notFound()
+    }
 }
 
 // MARK: - Project overview (latest run, run list)

@@ -311,6 +311,15 @@
             throw .api(.notFound)
         }
 
+        func loadJob(
+            projectID: Int,
+            jobID: Int
+        ) async throws(GitLabSessionClientError)
+            -> GitLabPipelineJob
+        {
+            throw .api(.notFound)
+        }
+
         private var startDate: String {
             ISO8601DateFormatter().string(from: startedAt)
         }

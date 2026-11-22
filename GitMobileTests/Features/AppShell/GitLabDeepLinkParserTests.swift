@@ -78,6 +78,16 @@ struct GitLabDeepLinkParserTests {
                     path: "docs/CONTRIBUTING.md"
                 )
             ),
+            (
+                gitLabCom,
+                "https://gitlab.com/low-skilled-developers/"
+                    + "platform/domains/media/-/jobs/18239677668",
+                .job(
+                    pathWithNamespace:
+                        "low-skilled-developers/platform/domains/media",
+                    jobID: 18239677668
+                )
+            ),
         ]
 
         for testCase in cases {

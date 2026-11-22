@@ -765,4 +765,13 @@ private actor PipelineHistoryLoader:
     {
         fatalError("Not used by history model tests")
     }
+
+    func loadJob(
+        projectID: Int,
+        jobID: Int
+    ) async throws(GitLabSessionClientError)
+        -> GitLabPipelineJob
+    {
+        fatalError("Not used by history model tests")
+    }
 }

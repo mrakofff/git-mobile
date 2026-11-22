@@ -32,6 +32,31 @@ struct GitLabGroupView: View {
             .background(Color.appCanvas)
             .navigationTitle("Group")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if
+                    let destination =
+                        model.group?
+                        .safeWebURL
+                {
+                    ToolbarItem(
+                        placement:
+                            .topBarTrailing
+                    ) {
+                        ShareLink(
+                            item: destination
+                        ) {
+                            Label(
+                                "Share link",
+                                systemImage:
+                                    "square.and.arrow.up"
+                            )
+                        }
+                        .accessibilityIdentifier(
+                            "group.detail.share"
+                        )
+                    }
+                }
+            }
             .refreshable {
                 await model.refresh()
                 await handleAuthenticationFailure()

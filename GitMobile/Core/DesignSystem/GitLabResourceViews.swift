@@ -266,6 +266,8 @@ struct GitLabResourceDetailToolbarActions:
     private var providerManifest
 
     let destination: URL?
+    /// System share for the resource link; hidden while `nil`.
+    var shareDestination: URL?
     let openInGitLabAccessibilityIdentifier:
         String
     let isReady: Bool
@@ -301,6 +303,19 @@ struct GitLabResourceDetailToolbarActions:
             .accessibilityIdentifier(
                 openInGitLabAccessibilityIdentifier
             )
+
+            if let shareDestination {
+                ShareLink(item: shareDestination) {
+                    Label(
+                        "Share link",
+                        systemImage:
+                            "square.and.arrow.up"
+                    )
+                }
+                .accessibilityIdentifier(
+                    "resource.share"
+                )
+            }
 
             if showsWriteActions {
                 Menu {
