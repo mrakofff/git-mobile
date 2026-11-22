@@ -10,7 +10,7 @@
 
 | Задача | Статус | Блокирует |
 |---|---|---|
-| [Breadcrumbs проекта + экран группы](2026-11-22-project-breadcrumbs-groups.md) | **in-progress** | — |
+| [Breadcrumbs проекта + экран группы](2026-11-22-project-breadcrumbs-groups.md) | done (7559718) | — |
 | [GitHub provider: research/spike](2026-11-16-github-provider-spike.md) | **in-progress** | — |
 | [appearance: System / Light / Dark](2026-11-15-appearance-setting.md) | done | — |
 | [E1 Pro: StoreKit 2 подписка + paywall](2026-11-20-pro-e1-storekit-subscription.md) (#16) | done (8c4bd1f) | E4, E5 |
