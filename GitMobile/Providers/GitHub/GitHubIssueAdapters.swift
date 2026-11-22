@@ -380,14 +380,115 @@ nonisolated struct GitHubIssueLoaderAdapter<
         self.reactions = reactions
     }
 
-    /// "My issues" across repositories is the Home dashboard (G5).
+    /// Cross-repository assigned/created issues over the search
+    /// API: `assignee:@me` / `author:@me`, open only, like the
+    /// GitLab scopes. The search payloads carry the repository as
+    /// `owner/name` (no id), so a stable id derived from the path
+    /// feeds the routes; the resolver keeps the reverse mapping so
+    /// the detail screens resolve the repository back.
+    @concurrent
     func loadIssuesPage(
         for mode: GitLabIssueListMode,
         after nextPageURL: URL?
     ) async throws(ProviderError)
         -> GitLabIssuePage
     {
-        throw GitHubUnavailableService.notFound()
+        let qualifier = switch mode {
+        case .assigned:
+            "assignee:@me"
+        case .created:
+            "author:@me"
+        }
+        return try await loadSearchIssuesPage(
+            query: "\(qualifier) is:open type:issue",
+            after: nextPageURL
+        )
+    }
+
+    @concurrent
+    private func loadSearchIssuesPage(
+        query: String,
+        after nextPageURL: URL?
+    ) async throws(ProviderError)
+        -> GitLabIssuePage
+    {
+        // Search pages are page-numbered, not Link-paginated: the
+        // app only surfaces the first pages of the preview.
+        guard nextPageURL == nil else {
+            return GitLabIssuePage(
+                issues: [],
+                nextPageURL: nil
+            )
+        }
+
+        let response = try await searchIssuesPayload(
+            query: query,
+            page: 1
+        )
+        return GitLabIssuePage(
+            issues: response.items.map {
+                GitLabIssue(
+                    $0,
+                    projectID: Self.searchRepositoryID(
+                        path: $0.repositoryPath ?? ""
+                    ),
+                    repositoryPath: $0.repositoryPath ?? ""
+                )
+            },
+            nextPageURL: nil
+        )
+    }
+
+    @concurrent
+    private func searchIssuesPayload(
+        query: String,
+        page: Int
+    ) async throws(ProviderError)
+        -> GitHubSearchWorkItemResponse
+    {
+        // Full items decode into `GitHubIssue` through the same wire
+        // model the list adapters use; `GitHubSearchWorkItemResponse`
+        // is its search-envelope re-export.
+        let response: GitHubSearchWorkItemResponse
+        do {
+            response = try await client.send(
+                GitHubRESTRequest<GitHubSearchWorkItemResponse>
+                    .json(
+                        path: "search/issues",
+                        query: [
+                            ("q", query),
+                            (
+                                "per_page",
+                                String(Self.pageSize)
+                            ),
+                            ("page", String(page)),
+                        ]
+                    )
+            )
+        } catch {
+            throw .github(error)
+        }
+        for item in response.items {
+            if let path = item.repositoryPath {
+                resolver.remember(
+                    repositoryID: Self.searchRepositoryID(
+                        path: path
+                    ),
+                    fullPath: path
+                )
+            }
+        }
+        return response
+    }
+
+    /// The resolver needs ids the search payload never replies with
+    /// (it identifies repositories by `owner/name`), so a stable id
+    /// derived from the path is registered per session; the reverse
+    /// map lets screen routes find the path back.
+    nonisolated static func searchRepositoryID(
+        path: String
+    ) -> Int {
+        gitHubSearchRepositoryID(path: path)
     }
 
     @concurrent

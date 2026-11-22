@@ -670,6 +670,8 @@ nonisolated struct GitHubProvider: GitProvider {
             .pipelineTracking,
             .homePipelines,
             .todos,
+            .homeIssues,
+            .homeMergeRequests,
         ]
     )
 
@@ -834,7 +836,10 @@ nonisolated struct GitHubProvider: GitProvider {
             ),
             inboxLoader: GitHubUnavailableInboxLoader(),
             homeDashboardLoader:
-                GitHubUnavailableHomeDashboardLoader(),
+                GitHubHomeDashboardLoader(
+                    client: client,
+                    resolver: resolver
+                ),
             homePipelinesLoader: GitHubHomePipelinesLoader(
                 client: client,
                 resolver: resolver

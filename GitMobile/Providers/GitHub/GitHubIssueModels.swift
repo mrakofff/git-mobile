@@ -482,6 +482,31 @@ nonisolated struct GitHubIssueComment:
     }
 }
 
+nonisolated extension GitHubIssue {
+    /// Search payloads identify the repository by `owner/name` in
+    /// `repository_url` and no id: the path is what lists, routes
+    /// and web links are built from.
+    var repositoryURL: URL? {
+        htmlURL.map { url in
+            var components = URLComponents(
+                url: url,
+                resolvingAgainstBaseURL: false
+            )!
+            components.path = "/repos/"
+                + (components.path
+                    .split(separator: "/")
+                    .suffix(2)
+                    .joined(separator: "/"))
+            components.query = nil
+            return components.url!
+        }
+    }
+
+    var isPullRequestFlag: Bool {
+        isPullRequest
+    }
+}
+
 // MARK: - Search (open issue counter)
 
 /// `GET /search/issues` reduced to the total the counter needs.
