@@ -18,6 +18,8 @@
         private let overviewLoader:
             GitHubProjectOverviewAdapter<GitHubFixtureTransport>
         private let jobTraceLoader: any GitLabJobTraceLoading
+        private let actionService:
+            GitHubPipelineActionService<GitHubFixtureTransport>
         @State private var appSession = AppSession(
             credentialStore: KeychainGitLabCredentialStore(),
             accountIndexStore: UserDefaultsGitLabAccountIndexStore(),
@@ -65,6 +67,12 @@
                 client: client,
                 resolver: resolver
             )
+            // Actions POST into the fixture transport, which accepts
+            // them without changing any state.
+            actionService = GitHubPipelineActionService(
+                client: client,
+                resolver: resolver
+            )
             let root = FileManager.default.temporaryDirectory.appending(
                 path: "g1-fixture-traces",
                 directoryHint: .isDirectory
@@ -83,6 +91,7 @@
             }
             .environment(\.providerManifest, GitHubProvider.manifest)
             .environment(\.gitLabJobTraceLoader, jobTraceLoader)
+            .environment(\.gitLabPipelineActionService, actionService)
         }
 
         /// `g1_github_actions_detail` opens the failed run directly,
@@ -173,7 +182,11 @@
             let url = request.url!
             let path = url.path
             let body: Data
-            if path.hasSuffix("/actions/runs") {
+            if request.httpMethod == "POST" {
+                return (Data("{}".utf8), response(url, 201))
+            } else if let job = job(forPath: path) {
+                body = job
+            } else if path.hasSuffix("/actions/runs") {
                 body = Data(
                     GitHubActionsFixtures.runsPageJSON.utf8
                 )
@@ -208,6 +221,24 @@
                 return nil
             }
             return try? JSONSerialization.data(withJSONObject: run)
+        }
+
+        private func job(forPath path: String) -> Data? {
+            guard
+                path.contains("/actions/jobs/"),
+                let object = try? JSONSerialization.jsonObject(
+                    with: Data(
+                        GitHubActionsFixtures.failedRunJobsJSON.utf8
+                    )
+                ) as? [String: Any],
+                let jobs = object["jobs"] as? [[String: Any]],
+                let id = path.split(separator: "/").last
+                    .flatMap({ Int($0) }),
+                let job = jobs.first(where: { $0["id"] as? Int == id })
+            else {
+                return nil
+            }
+            return try? JSONSerialization.data(withJSONObject: job)
         }
 
         private func jobsBody(forPath path: String) -> Data {

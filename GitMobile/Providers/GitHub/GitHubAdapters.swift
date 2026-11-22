@@ -182,6 +182,11 @@ nonisolated extension GitLabAPIError {
             .rateLimited(retryAfterSeconds: retryAfterSeconds)
         case let .http(statusCode) where statusCode >= 500:
             .server(statusCode: statusCode)
+        // Conflict / unprocessable: the request itself was refused
+        // (e.g. cancelling a finished run), so nothing was applied.
+        case let .http(statusCode)
+        where statusCode == 409 || statusCode == 422:
+            .validation(statusCode: statusCode)
         case let .http(statusCode):
             .http(statusCode: statusCode)
         case let .connectivity(code):

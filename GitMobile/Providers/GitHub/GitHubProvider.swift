@@ -237,67 +237,6 @@ nonisolated struct GitHubUnavailableMergeRequestCreationService:
     ) async {}
 }
 
-nonisolated struct GitHubUnavailablePipelineActionService:
-    GitLabPipelineActionServing,
-    Sendable
-{
-    func retryPipeline(
-        at route: GitLabPipelineRoute
-    ) async throws(ProviderError)
-        -> GitLabPipeline
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func cancelPipeline(
-        at route: GitLabPipelineRoute
-    ) async throws(ProviderError)
-        -> GitLabPipeline
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func retryJob(
-        at route: GitLabJobRoute
-    ) async throws(ProviderError)
-        -> GitLabPipelineJob
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func cancelJob(
-        at route: GitLabJobRoute
-    ) async throws(ProviderError)
-        -> GitLabPipelineJob
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func playJob(
-        at route: GitLabJobRoute
-    ) async throws(ProviderError)
-        -> GitLabPipelineJob
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func playTriggerJob(
-        at route: GitLabJobRoute
-    ) async throws(ProviderError)
-        -> GitLabPipelineTriggerJob
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func createMergeRequestPipeline(
-        at route: GitLabMergeRequestRoute
-    ) async throws(ProviderError)
-        -> GitLabPipeline
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-}
-
 nonisolated struct GitHubUnavailableDiscussionService:
     GitLabDiscussionLoading,
     GitLabDiscussionMutating,
@@ -865,7 +804,12 @@ nonisolated struct GitHubProvider: GitProvider {
         id: "github",
         displayName: "GitHub",
         trademarkHolder: "GitHub, Inc.",
-        horizons: [.repository, .commits, .pipelines]
+        horizons: [
+            .repository,
+            .commits,
+            .pipelines,
+            .pipelineActions,
+        ]
     )
 
     var manifest: ProviderManifest {
@@ -918,9 +862,10 @@ nonisolated struct GitHubProvider: GitProvider {
                 client: client,
                 resolver: resolver
             ),
-            // Retry/cancel/play arrive with G2 (`.pipelineActions`).
-            pipelineActionService:
-                GitHubUnavailablePipelineActionService(),
+            pipelineActionService: GitHubPipelineActionService(
+                client: client,
+                resolver: resolver
+            ),
             jobTraceLoader: jobTraceLoader,
             discussionLoader:
                 GitHubUnavailableDiscussionService(),

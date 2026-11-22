@@ -86,7 +86,14 @@ nonisolated enum APIError:
         case .notFound:
             "The host could not find that resource, or you cannot access it."
         case let .validation(statusCode):
-            "The host rejected the request (HTTP \(statusCode))."
+            switch statusCode {
+            case 409:
+                "The host refused this because the item is in a conflicting state, for example already running or already finished (HTTP 409)."
+            case 422:
+                "The host could not process this request, the item may no longer allow it (HTTP 422)."
+            default:
+                "The host rejected the request (HTTP \(statusCode))."
+            }
         case let .rateLimited(retryAfterSeconds):
             if let retryAfterSeconds {
                 "The host is receiving too many requests. Try again in \(retryAfterSeconds) seconds."

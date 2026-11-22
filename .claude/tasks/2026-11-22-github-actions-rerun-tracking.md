@@ -52,3 +52,34 @@
 
 - Подзадачи A → B (B не блокирует влитие A: можно вливать частями).
 - Открыто: опрос без push — как и у GitLab, только пока приложение открыто.
+
++++ ### План реализации (2026-11-22, worktree-агент)
+
+Часть A (`.pipelineActions`):
+- `GitHubRESTRequest` умеет POST без тела; 201/202 с пустым `{}` — норма. Ошибки 409/422
+  мапятся в `.validation` (rejected, не «доставка неизвестна»), 403 — `.forbidden`.
+- `GitHubPipelineActionService` (`GitLabPipelineActionServing`): `retryPipeline` =
+  `rerun-failed-jobs`, новый `rerunPipeline` = `rerun` (все jobs), `cancelPipeline` = `cancel`,
+  `retryJob` = `jobs/{id}/rerun`; после POST ответ пуст — run/job перечитывается GET и
+  возвращается для reconcile. cancel/play job у GitHub нет.
+- Протокол сервиса получает `supportedActions` (по умолчанию все GitLab-действия, без
+  `rerunPipeline`); модель действий фильтрует по нему, UI не показывает неприменимое.
+  Новый `GitLabPipelineActionKind.rerunPipeline` ("Re-run all jobs").
+- Тулбар run: при нескольких действиях — Menu, при одном — кнопка как у GitLab.
+- Манифест GitHub += `.pipelineActions`.
+
+Часть B (`.pipelineTracking`, `.homePipelines`):
+- `GitHubProjectOverviewAdapter: GitLabProjectPipelineFinding` (runs?branch=…; из последних
+  10 — самый свежий активный, иначе самый свежий) — подписки/Live Activity работают на
+  существующем нейтральном трекере (loader уже GitHub).
+- `PipelineActivityStateMapper.projectPath` понимает `…/actions/runs/N`.
+- Deep link: `owner/repo/actions/runs/N` → `.pipeline` (разбор без маркера `-`).
+- Кнопка «follow» в списке веток — гейт `supports(.pipelineTracking)` вместо id провайдера.
+- Home: `GitHubHomePipelinesLoader` (`/user/repos?sort=pushed` + runs по репо); протокол
+  Home-загрузчика получает `loadPipelines(projectID:perPage:)` с дефолтом через GitLab-эндпоинт;
+  плитка виджета Pipelines идёт через уже нейтральный снапшот Home — отдельной работы нет.
+- Манифест GitHub += `.pipelineTracking`, `.homePipelines`.
+
+Критерии: сборка; точечные тесты (клиент POST/ошибки, сервис, модель действий, finder,
+mapper projectPath, deep link, Home-загрузчик); GitLab-тесты Pipelines/Home зелёные; один
+полный сьют; DEBUG-фикстура со скриншотами.

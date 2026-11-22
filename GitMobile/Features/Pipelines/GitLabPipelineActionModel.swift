@@ -9,6 +9,8 @@ nonisolated enum GitLabPipelineActionKind:
     Sendable
 {
     case retryPipeline
+    /// Re-runs every job, not only the failed ones (GitHub Actions).
+    case rerunPipeline
     case cancelPipeline
     case retryJob
     case cancelJob
@@ -19,6 +21,8 @@ nonisolated enum GitLabPipelineActionKind:
         switch self {
         case .retryPipeline:
             "Retry pipeline"
+        case .rerunPipeline:
+            "Re-run all jobs"
         case .cancelPipeline:
             "Cancel pipeline"
         case .retryJob:
@@ -36,6 +40,8 @@ nonisolated enum GitLabPipelineActionKind:
         switch self {
         case .retryPipeline, .retryJob:
             "arrow.clockwise"
+        case .rerunPipeline:
+            "arrow.triangle.2.circlepath"
         case .cancelPipeline, .cancelJob:
             "stop.circle"
         case .playJob, .playTriggerJob:
@@ -46,6 +52,7 @@ nonisolated enum GitLabPipelineActionKind:
     var consumesRunnerResources: Bool {
         switch self {
         case .retryPipeline,
+             .rerunPipeline,
              .retryJob,
              .playJob,
              .playTriggerJob:
@@ -55,6 +62,27 @@ nonisolated enum GitLabPipelineActionKind:
             false
         }
     }
+}
+
+/// What a provider's pipeline action service can actually do, so the
+/// UI offers only applicable actions.
+nonisolated struct GitLabPipelineActionCapabilities:
+    Equatable,
+    Sendable
+{
+    var actions: Set<GitLabPipelineActionKind>
+    /// The host refuses to retry one job while the pipeline is still
+    /// running (GitHub Actions re-runs jobs of finished runs only).
+    var retriesJobsOnlyAfterPipelineFinished: Bool
+
+    /// GitLab: retry/cancel/play everywhere; "retry" already means
+    /// failed jobs only, so there is no separate re-run-all.
+    static let gitLab = Self(
+        actions: Set(
+            GitLabPipelineActionKind.allCases
+        ).subtracting([.rerunPipeline]),
+        retriesJobsOnlyAfterPipelineFinished: false
+    )
 }
 
 nonisolated struct
@@ -86,6 +114,8 @@ nonisolated struct
             switch action {
             case .retryPipeline:
                 "Retry \(resourceName)."
+            case .rerunPipeline:
+                "Re-run all jobs of \(resourceName)."
             case .cancelPipeline:
                 "Stop \(resourceName)."
             case .retryJob:
@@ -159,6 +189,7 @@ final class GitLabPipelineActionModel {
     let accountID: GitLabAccountID
     let route: GitLabPipelineRoute
     let apiAccess: GitLabAPIAccess
+    let capabilities: GitLabPipelineActionCapabilities
 
     private(set) var confirmation:
         GitLabPipelineActionConfirmation?
@@ -202,6 +233,7 @@ final class GitLabPipelineActionModel {
         accountID: GitLabAccountID,
         route: GitLabPipelineRoute,
         apiAccess: GitLabAPIAccess,
+        capabilities: GitLabPipelineActionCapabilities = .gitLab,
         service:
             any GitLabPipelineActionServing,
         traceStore:
@@ -226,6 +258,7 @@ final class GitLabPipelineActionModel {
         self.accountID = accountID
         self.route = route
         self.apiAccess = apiAccess
+        self.capabilities = capabilities
         self.service = service
         self.traceStore = traceStore
         self.isAccountCurrent =
@@ -266,9 +299,19 @@ final class GitLabPipelineActionModel {
         else {
             return []
         }
+        let actions: [GitLabPipelineActionKind]
         switch pipeline.status.rawValue {
-        case "failed", "canceled":
-            return [.retryPipeline]
+        case "failed":
+            actions = [.retryPipeline, .rerunPipeline]
+        case "canceled":
+            // Where a full re-run exists, a cancelled run has no
+            // failed jobs worth retrying on their own.
+            actions =
+                capabilities.actions.contains(.rerunPipeline)
+                ? [.rerunPipeline]
+                : [.retryPipeline]
+        case "success":
+            actions = [.rerunPipeline]
         case "created",
              "waiting_for_resource",
              "preparing",
@@ -276,10 +319,11 @@ final class GitLabPipelineActionModel {
              "pending",
              "running",
              "scheduled":
-            return [.cancelPipeline]
+            actions = [.cancelPipeline]
         default:
-            return []
+            actions = []
         }
+        return actions.filter(capabilities.actions.contains)
     }
 
     func availableJobActions(
@@ -294,13 +338,16 @@ final class GitLabPipelineActionModel {
         else {
             return []
         }
+        let actions: [GitLabPipelineActionKind]
         switch job.status.rawValue {
         case "failed", "canceled":
-            return isSuperseded(job)
+            actions =
+                isSuperseded(job)
+                || !canRetryJobNow
                 ? []
                 : [.retryJob]
         case "manual":
-            return [.playJob]
+            actions = [.playJob]
         case "created",
              "waiting_for_resource",
              "preparing",
@@ -308,10 +355,11 @@ final class GitLabPipelineActionModel {
              "pending",
              "running",
              "scheduled":
-            return [.cancelJob]
+            actions = [.cancelJob]
         default:
-            return []
+            actions = []
         }
+        return actions.filter(capabilities.actions.contains)
     }
 
     func availableTriggerJobActions(
@@ -346,6 +394,7 @@ final class GitLabPipelineActionModel {
 
         switch action {
         case .retryPipeline,
+             .rerunPipeline,
              .cancelPipeline:
             guard
                 job == nil,
@@ -541,6 +590,15 @@ private extension GitLabPipelineActionModel {
         }
     }
 
+    /// Whether a job retry can be sent right now: some hosts accept
+    /// it only once the whole pipeline has finished.
+    var canRetryJobNow: Bool {
+        guard capabilities.retriesJobsOnlyAfterPipelineFinished else {
+            return true
+        }
+        return currentPipeline()?.status.isTerminal == true
+    }
+
     var canOfferActions: Bool {
         apiAccess.canWrite
             && isAccountCurrent()
@@ -660,6 +718,11 @@ private extension GitLabPipelineActionModel {
                 try await service
                     .retryPipeline(at: route)
             )
+        case .rerunPipeline:
+            reconcilePipeline(
+                try await service
+                    .rerunPipeline(at: route)
+            )
         case .cancelPipeline:
             reconcilePipeline(
                 try await service
@@ -774,6 +837,7 @@ private extension GitLabPipelineActionModel {
                     confirmation.jobID
             )
         case .retryPipeline,
+             .rerunPipeline,
              .retryJob,
              .playJob,
              .playTriggerJob:

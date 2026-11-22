@@ -289,26 +289,55 @@ struct GitLabPipelineDetailView: View {
                     "pipelines.detail.action.progress"
                 )
         } else if
-            let action =
-                actionModel?
-                .availablePipelineActions
-                .first
+            let actions =
+                actionModel?.availablePipelineActions,
+            let action = actions.first
         {
-            Button {
-                actionModel?.request(action)
-            } label: {
-                Image(
-                    systemName:
-                        action.systemImage
+            if actions.count == 1 {
+                Button {
+                    actionModel?.request(action)
+                } label: {
+                    Image(
+                        systemName:
+                            action.systemImage
+                    )
+                }
+                .accessibilityLabel(action.title)
+                .accessibilityHint(
+                    "Shows a confirmation before changing this pipeline."
+                )
+                .accessibilityIdentifier(
+                    "pipelines.detail.action.\(action.rawValue)"
+                )
+            } else {
+                // Providers with several run actions (GitHub: retry
+                // failed jobs / re-run all) group them in one menu.
+                Menu {
+                    ForEach(actions, id: \.self) { action in
+                        Button {
+                            actionModel?.request(action)
+                        } label: {
+                            Label(
+                                action.title,
+                                systemImage:
+                                    action.systemImage
+                            )
+                        }
+                        .accessibilityIdentifier(
+                            "pipelines.detail.action.\(action.rawValue)"
+                        )
+                    }
+                } label: {
+                    Image(
+                        systemName:
+                            action.systemImage
+                    )
+                }
+                .accessibilityLabel("Pipeline actions")
+                .accessibilityIdentifier(
+                    "pipelines.detail.action.menu"
                 )
             }
-            .accessibilityLabel(action.title)
-            .accessibilityHint(
-                "Shows a confirmation before changing this pipeline."
-            )
-            .accessibilityIdentifier(
-                "pipelines.detail.action.\(action.rawValue)"
-            )
         }
     }
 
@@ -1236,6 +1265,7 @@ struct GitLabPipelineDetailView: View {
                 apiAccess: providerManifest.supports(
                     .pipelineActions
                 ) ? apiAccess : .readOnly,
+                capabilities: actionService.capabilities,
                 service: actionService,
                 traceStore:
                     appSession
