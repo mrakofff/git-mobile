@@ -155,6 +155,34 @@ nonisolated enum GitLabDeepLinkParser {
                 )
             }
 
+            // GitHub Actions run: `owner/repo/actions/runs/<id>[/job/<id>]`.
+            // GitHub has no `-` marker; the shape is distinctive
+            // enough that no real GitLab project path matches it.
+            if
+                segments.count >= 5,
+                segments[2] == "actions",
+                segments[3] == "runs"
+            {
+                guard
+                    let runID = positiveIID(segments[4])
+                else {
+                    return .unsupported(sourceURL)
+                }
+                return .supported(
+                    .pipeline(
+                        pathWithNamespace:
+                            segments[..<2].joined(
+                                separator: "/"
+                            ),
+                        pipelineID: runID,
+                        focusStageIndex:
+                            SharedDeepLink.stageIndex(
+                                in: sourceURL
+                            )
+                    )
+                )
+            }
+
             return .supported(
                 .project(
                     pathWithNamespace:

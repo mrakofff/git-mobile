@@ -37,6 +37,30 @@ nonisolated protocol GitLabPipelineActionServing:
         at route: GitLabMergeRequestRoute
     ) async throws(GitLabSessionClientError)
         -> GitLabPipeline
+
+    /// Re-runs every job of a finished pipeline, not only the failed
+    /// ones. Only providers whose capabilities include
+    /// `.rerunPipeline` implement it.
+    func rerunPipeline(
+        at route: GitLabPipelineRoute
+    ) async throws(GitLabSessionClientError)
+        -> GitLabPipeline
+
+    var capabilities: GitLabPipelineActionCapabilities { get }
+}
+
+nonisolated extension GitLabPipelineActionServing {
+    func rerunPipeline(
+        at route: GitLabPipelineRoute
+    ) async throws(GitLabSessionClientError)
+        -> GitLabPipeline
+    {
+        throw .api(.notFound)
+    }
+
+    var capabilities: GitLabPipelineActionCapabilities {
+        .gitLab
+    }
 }
 
 nonisolated struct

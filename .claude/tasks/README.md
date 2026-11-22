@@ -21,7 +21,7 @@
 | [E7 Live Activities pipelines (local)](2026-11-20-pro-e7-live-activities.md) (#20) | done | — |
 | [Retry джобы: устаревшая строка и ошибка «нет прав»](2026-11-21-pipeline-job-retry-stale.md) | done | — |
 | [GitHub Actions, чтение (G1 паритета)](2026-11-21-github-actions-read.md) | done (3b0b823) | — |
-| [GitHub Actions: rerun/cancel + отслеживание (G2)](2026-11-22-github-actions-rerun-tracking.md) | **in-progress** | — |
+| [GitHub Actions: rerun/cancel + отслеживание (G2)](2026-11-22-github-actions-rerun-tracking.md) | **in-review** | — |
 | [GitHub Actions: стадии по `needs` (G1.5)](2026-11-22-github-actions-stages-needs.md) | deferred | — |
 | [E8 Релизная подготовка Pro](2026-11-20-pro-e8-release-hardening.md) | frozen | — |
 | [phase-1 Shell + Home dashboard v2](2026-11-07-glab-clone-phase-1.md) | done | phase-2, phase-3 |

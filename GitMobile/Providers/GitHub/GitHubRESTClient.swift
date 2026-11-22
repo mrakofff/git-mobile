@@ -453,6 +453,8 @@ private extension String {
 nonisolated struct GitHubRESTRequest<Response>: Sendable {
     enum `Method`: String, Sendable {
         case get = "GET"
+        /// Bodyless action endpoints (rerun, cancel).
+        case post = "POST"
     }
 
     let method: `Method`
@@ -496,6 +498,18 @@ extension GitHubRESTRequest where Response: Decodable & Sendable {
                 from: body
             )
         }
+    }
+}
+
+extension GitHubRESTRequest where Response == Void {
+    /// Action endpoint that answers 201/202 with an empty `{}` body
+    /// the app has no use for: only the status code matters.
+    static func action(path: String) -> Self {
+        Self(
+            method: .post,
+            path: path,
+            acceptHeader: "application/vnd.github+json"
+        ) { _ in }
     }
 }
 

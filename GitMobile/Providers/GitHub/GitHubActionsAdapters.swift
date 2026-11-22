@@ -485,8 +485,14 @@ nonisolated struct GitHubProjectOverviewAdapter<
     Transport: GitLabHTTPTransport
 >:
     GitLabProjectOverviewLoading,
+    GitLabProjectPipelineFinding,
     Sendable
 {
+    /// How many of the newest runs the tracking finder looks at: one
+    /// push starts several workflows, and the one still running is
+    /// not always the newest.
+    static var finderWindow: Int { 10 }
+
     private let client: GitHubRESTClient<Transport>
     private let resolver: GitHubRepositoryPathResolver<Transport>
 
@@ -551,10 +557,28 @@ nonisolated struct GitHubProjectOverviewAdapter<
         )
     }
 
-    private func runsPage(
+    /// Newest run to follow for a subscription: the newest one still
+    /// moving among the latest few, otherwise simply the newest.
+    @concurrent
+    func latestPipeline(
+        projectID: Int,
+        ref: String?
+    ) async throws(ProviderError) -> GitLabPipeline? {
+        let runs = try await runsPage(
+            projectID: projectID,
+            perPage: Self.finderWindow,
+            after: nil,
+            branch: ref
+        ).items
+        return runs.first { $0.status.isActivelyChanging }
+            ?? runs.first
+    }
+
+    func runsPage(
         projectID: Int,
         perPage: Int,
-        after nextPageURL: URL?
+        after nextPageURL: URL?,
+        branch: String? = nil
     ) async throws(ProviderError)
         -> ResourcePage<GitLabPipeline>
     {
@@ -566,6 +590,13 @@ nonisolated struct GitHubProjectOverviewAdapter<
         let fullPath = try await resolver.resolve(
             repositoryID: projectID
         )
+
+        var query: [(key: String, value: String)] = [
+            ("per_page", String(perPage))
+        ]
+        if let branch {
+            query.append(("branch", branch))
+        }
 
         let response: GitHubRawRESTResponse
         do {
@@ -579,7 +610,7 @@ nonisolated struct GitHubProjectOverviewAdapter<
                     GitHubRESTRequest<GitHubWorkflowRunsResponse>
                         .json(
                             path: "repos/\(fullPath)/actions/runs",
-                            query: [("per_page", String(perPage))]
+                            query: query
                         )
                 )
             }

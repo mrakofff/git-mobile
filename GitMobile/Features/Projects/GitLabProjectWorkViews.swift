@@ -190,10 +190,11 @@ struct GitLabProjectWorkSection: View {
                         accountID: accountID,
                         appSession: appSession,
                         canFollowPipelines:
-                            providerManifest.id
-                                == GitLabProvider.manifest.id
-                            && providerManifest.supports(
+                            providerManifest.supports(
                                 .pipelines
+                            )
+                            && providerManifest.supports(
+                                .pipelineTracking
                             )
                     )
                 } label: {

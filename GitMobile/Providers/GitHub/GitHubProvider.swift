@@ -237,67 +237,6 @@ nonisolated struct GitHubUnavailableMergeRequestCreationService:
     ) async {}
 }
 
-nonisolated struct GitHubUnavailablePipelineActionService:
-    GitLabPipelineActionServing,
-    Sendable
-{
-    func retryPipeline(
-        at route: GitLabPipelineRoute
-    ) async throws(ProviderError)
-        -> GitLabPipeline
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func cancelPipeline(
-        at route: GitLabPipelineRoute
-    ) async throws(ProviderError)
-        -> GitLabPipeline
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func retryJob(
-        at route: GitLabJobRoute
-    ) async throws(ProviderError)
-        -> GitLabPipelineJob
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func cancelJob(
-        at route: GitLabJobRoute
-    ) async throws(ProviderError)
-        -> GitLabPipelineJob
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func playJob(
-        at route: GitLabJobRoute
-    ) async throws(ProviderError)
-        -> GitLabPipelineJob
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func playTriggerJob(
-        at route: GitLabJobRoute
-    ) async throws(ProviderError)
-        -> GitLabPipelineTriggerJob
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func createMergeRequestPipeline(
-        at route: GitLabMergeRequestRoute
-    ) async throws(ProviderError)
-        -> GitLabPipeline
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-}
-
 nonisolated struct GitHubUnavailableDiscussionService:
     GitLabDiscussionLoading,
     GitLabDiscussionMutating,
@@ -796,25 +735,6 @@ nonisolated struct GitHubUnavailableHomeDashboardLoader:
     }
 }
 
-nonisolated struct GitHubUnavailableHomePipelinesLoader:
-    GitLabHomePipelinesLoading,
-    Sendable
-{
-    func loadProjects() async throws(
-        ProviderError
-    ) -> [GitLabHomeProject] {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadPipelines(
-        _ endpoint: GitLabAPIRequest<[GitLabPipeline]>
-    ) async throws(ProviderError)
-        -> [GitLabPipeline]
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-}
-
 nonisolated struct GitHubUnavailableMarkdownImageLoader:
     GitLabMarkdownImageLoading,
     Sendable
@@ -865,7 +785,14 @@ nonisolated struct GitHubProvider: GitProvider {
         id: "github",
         displayName: "GitHub",
         trademarkHolder: "GitHub, Inc.",
-        horizons: [.repository, .commits, .pipelines]
+        horizons: [
+            .repository,
+            .commits,
+            .pipelines,
+            .pipelineActions,
+            .pipelineTracking,
+            .homePipelines,
+        ]
     )
 
     var manifest: ProviderManifest {
@@ -918,9 +845,10 @@ nonisolated struct GitHubProvider: GitProvider {
                 client: client,
                 resolver: resolver
             ),
-            // Retry/cancel/play arrive with G2 (`.pipelineActions`).
-            pipelineActionService:
-                GitHubUnavailablePipelineActionService(),
+            pipelineActionService: GitHubPipelineActionService(
+                client: client,
+                resolver: resolver
+            ),
             jobTraceLoader: jobTraceLoader,
             discussionLoader:
                 GitHubUnavailableDiscussionService(),
@@ -964,8 +892,10 @@ nonisolated struct GitHubProvider: GitProvider {
             inboxLoader: GitHubUnavailableInboxLoader(),
             homeDashboardLoader:
                 GitHubUnavailableHomeDashboardLoader(),
-            homePipelinesLoader:
-                GitHubUnavailableHomePipelinesLoader(),
+            homePipelinesLoader: GitHubHomePipelinesLoader(
+                client: client,
+                resolver: resolver
+            ),
             // The markdown/diff renderers are provider-neutral
             // document transformers; reuse the GitLab ones.
             markdownRenderer: GitLabMarkdownRenderer(
