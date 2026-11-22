@@ -170,15 +170,29 @@ nonisolated enum PipelineActivityStateMapper {
     }
 
     /// `https://host/group/sub/project/-/pipelines/7` ->
-    /// `group/sub/project`.
+    /// `group/sub/project`; GitHub run URLs
+    /// (`https://host/owner/repo/actions/runs/7`) -> `owner/repo`.
     static func projectPath(from webURL: URL) -> String? {
         let segments = webURL.pathComponents.filter { $0 != "/" }
         guard
             let marker = segments.firstIndex(of: "-"),
             marker > 0
         else {
-            return nil
+            return gitHubProjectPath(from: segments)
         }
         return segments[..<marker].joined(separator: "/")
+    }
+
+    private static func gitHubProjectPath(
+        from segments: [String]
+    ) -> String? {
+        guard
+            segments.count >= 5,
+            segments[2] == "actions",
+            segments[3] == "runs"
+        else {
+            return nil
+        }
+        return segments[..<2].joined(separator: "/")
     }
 }

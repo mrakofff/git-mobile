@@ -53,16 +53,16 @@ struct ProviderDisclaimerTests {
         )
     }
 
-    @Test("GitHub manifest serves the read-only and Actions-read horizons")
+    @Test("GitHub manifest serves the read-only and Actions horizons")
     func githubHorizons() {
         #expect(!GitHubProvider.manifest.supports(.todos))
         #expect(!GitHubProvider.manifest.supports(.search))
         #expect(!GitHubProvider.manifest.supports(.issues))
         #expect(!GitHubProvider.manifest.supports(.mergeRequests))
         #expect(GitHubProvider.manifest.supports(.pipelines))
-        #expect(!GitHubProvider.manifest.supports(.pipelineActions))
-        #expect(!GitHubProvider.manifest.supports(.pipelineTracking))
-        #expect(!GitHubProvider.manifest.supports(.homePipelines))
+        #expect(GitHubProvider.manifest.supports(.pipelineActions))
+        #expect(GitHubProvider.manifest.supports(.pipelineTracking))
+        #expect(GitHubProvider.manifest.supports(.homePipelines))
         #expect(GitHubProvider.manifest.supports(.repository))
         #expect(GitHubProvider.manifest.supports(.commits))
     }

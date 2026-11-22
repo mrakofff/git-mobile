@@ -33,6 +33,34 @@ nonisolated protocol GitLabHomePipelinesLoading:
         _ endpoint: GitLabAPIRequest<[GitLabPipeline]>
     ) async throws(GitLabSessionClientError)
         -> [GitLabPipeline]
+
+    /// The newest `perPage` pipelines of one project. Defaults to the
+    /// GitLab endpoint; providers with another wire format override it.
+    func loadPipelines(
+        projectID: Int,
+        perPage: Int
+    ) async throws(GitLabSessionClientError)
+        -> [GitLabPipeline]
+}
+
+nonisolated extension GitLabHomePipelinesLoading {
+    func loadPipelines(
+        projectID: Int,
+        perPage: Int
+    ) async throws(GitLabSessionClientError)
+        -> [GitLabPipeline]
+    {
+        guard
+            let endpoint = GitLabPipelineEndpoints
+                .projectPipelines(
+                    projectID: projectID,
+                    perPage: perPage
+                )
+        else {
+            throw .api(.invalidResponse)
+        }
+        return try await loadPipelines(endpoint)
+    }
 }
 
 nonisolated struct LiveGitLabHomePipelinesLoader:
@@ -258,14 +286,13 @@ final class HomePipelinesModel {
                     let project =
                         candidates[nextIndex]
                     guard
-                        let endpoint =
-                            GitLabPipelineEndpoints
+                        GitLabPipelineEndpoints
                             .projectPipelines(
                                 projectID:
                                     project.id,
                                 perPage:
                                     perProjectCount
-                            )
+                            ) != nil
                     else {
                         nextIndex += 1
                         continue
@@ -286,7 +313,10 @@ final class HomePipelinesModel {
                         let fetched =
                             try await loader
                             .loadPipelines(
-                                endpoint
+                                projectID:
+                                    project.id,
+                                perPage:
+                                    perProjectCount
                             )
                         return fetched
                             .filter {

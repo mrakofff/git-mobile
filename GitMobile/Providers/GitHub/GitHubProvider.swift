@@ -735,25 +735,6 @@ nonisolated struct GitHubUnavailableHomeDashboardLoader:
     }
 }
 
-nonisolated struct GitHubUnavailableHomePipelinesLoader:
-    GitLabHomePipelinesLoading,
-    Sendable
-{
-    func loadProjects() async throws(
-        ProviderError
-    ) -> [GitLabHomeProject] {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadPipelines(
-        _ endpoint: GitLabAPIRequest<[GitLabPipeline]>
-    ) async throws(ProviderError)
-        -> [GitLabPipeline]
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-}
-
 nonisolated struct GitHubUnavailableMarkdownImageLoader:
     GitLabMarkdownImageLoading,
     Sendable
@@ -809,6 +790,8 @@ nonisolated struct GitHubProvider: GitProvider {
             .commits,
             .pipelines,
             .pipelineActions,
+            .pipelineTracking,
+            .homePipelines,
         ]
     )
 
@@ -909,8 +892,10 @@ nonisolated struct GitHubProvider: GitProvider {
             inboxLoader: GitHubUnavailableInboxLoader(),
             homeDashboardLoader:
                 GitHubUnavailableHomeDashboardLoader(),
-            homePipelinesLoader:
-                GitHubUnavailableHomePipelinesLoader(),
+            homePipelinesLoader: GitHubHomePipelinesLoader(
+                client: client,
+                resolver: resolver
+            ),
             // The markdown/diff renderers are provider-neutral
             // document transformers; reuse the GitLab ones.
             markdownRenderer: GitLabMarkdownRenderer(

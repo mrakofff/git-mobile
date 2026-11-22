@@ -96,3 +96,12 @@
 - Новый case в `GitLabNativeRoute` ломает все exhaustive `switch` (Home, Search, `TodoCatchUpFixtureView`): ищи их по ошибке «switch must be exhaustive», а не по grep.
 - `owner` у проекта приходит только для personal namespace (`namespace.kind == "user"`) и только в полном (не `simple=true`) ответе: id пользователя для ссылки на профиль берём оттуда, id неймспейса — не id пользователя.
 - Модель с `status = .loading` и guard `loadIfNeeded` только из `.idle` обязана вернуть статус при отмене: `.task` корня NavigationStack отменяется при push (ссылка из виджета открывает pipeline сразу), и «loading» зависает навсегда. На ранних `return` в catch/guard восстанавливай предыдущий статус.
+
+## GitHub Actions: rerun/cancel и отслеживание (G2)
+- Новое требование/расширение протокола в файле с `nonisolated` типами нужно объявлять в `nonisolated extension`: дефолтная реализация в обычном extension по умолчанию main-actor и ломает конформанс «crosses into main actor-isolated code».
+- Rerun/cancel GitHub отвечают пустым `{}` (201/202): состояние нужно перечитать GET и вернуть для reconcile. Per-job cancel/play в Actions нет, retry job — только у завершённого run; это выражено в `GitLabPipelineActionCapabilities`, а не в проверках по id провайдера.
+- 409/422 у GitHub — отказ запроса (ничего не применено): маппь в `.validation` (rejected), иначе UI скажет «GitHub мог получить действие».
+- Один push порождает несколько workflow-run: finder подписки берёт самый свежий из последних 10 с активным статусом, иначе Live Activity привязывается к уже завершённому «последнему» run.
+- Deep link GitHub (`owner/repo/actions/runs/N`) без маркера `-`: парсер GitLab отдаёт такой URL как проект с длинным путём. Run-ссылку нужно распознавать до ветки «проект».
+- Home-загрузчик чужого провайдера не должен строить GitLab-эндпоинт: у протокола есть форма `loadPipelines(projectID:perPage:)` с GitLab-дефолтом. Репозиторий без Actions отвечает 404/403 — для модуля это пустой список, а не ошибка всего блока.
+- `xcodebuild test` клонирует и гасит симулятор: перед скриншотом после прогона тестов делай `simctl boot` заново.
