@@ -238,6 +238,10 @@ struct GitMobileApp: App {
             {
                 TodoCatchUpFixtureView()
             } else if
+                usesGroupFixture
+            {
+                GitLabGroupFixtureView()
+            } else if
                 usesRepositoryFixture
             {
                 GitLabRepositoryFixtureView()
@@ -297,6 +301,14 @@ struct GitMobileApp: App {
                 || arguments.contains(
                     "-todo_catch_up_fixture"
                 )
+        }
+
+        private var usesGroupFixture: Bool {
+            let arguments =
+                ProcessInfo.processInfo.arguments
+            return arguments.contains("group_fixture")
+                || arguments.contains("breadcrumb_fixture")
+                || arguments.contains("breadcrumb_user_fixture")
         }
 
         private var usesProPaywallFixture: Bool {
