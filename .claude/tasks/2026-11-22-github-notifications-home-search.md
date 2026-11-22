@@ -53,6 +53,52 @@
 - Тесты клиента, маппинга, адаптеров; сборка; один полный сьют перед вливанием;
   DEBUG-фикстура и скриншоты; живой аккаунт — на устройстве.
 
-+++ ### Порядок / Связи
++++ ### План реализации (2026-11-22)
 
-- После G4. Следом: G6 запись.
+Архитектурные решения (как у G1–G4: адаптеры мапят GitHub-ответы на
+GitLab-названные модели, без массового переименования; UI-шов один и тот же):
+
+- **Inbox.** Inbox-фабрика не меняется: `TodosModel`/`TodosView` поверх
+  `GitLabTodoLoading`+`GitLabTodoMutating` (гейт «Inbox» = горизонт `.todos`).
+  Вместо включения второго шва `GitLabInboxLoading` реализуем для GitHub
+  адаптер `*Adapters`-стайл поверх `GET /notifications`:
+  `GitHubNotificationTodoAdapter` мапит notification → `GitLabTodo`
+  (`targetType` issue/PR по `subject.type`; `reason` → `GitLabTodoAction`;
+  filters: all → все, issues → `type:issue`... (targetFilter), state
+  pending/done → `unread`/`read`...). Пагинация через Link-header.
+  `markDone` = `PATCH /notifications/threads/{id}` (нити), `markAllDone` =
+  `PUT /notifications` — запись разрешена как существующий UI-паттерн
+  («mark done» уже есть в GitLab Inbox). Grade: тоже самое в `GitLabTodo`.
+  Неизвестные типы subject (CheckSuite/Release/Discussion) — `targetType`
+  `.unknown(type)`: `nativeRoute` nil → `todoDestination` уже падает на фолбэк
+  Link по `targetURL` (предохранитель модели todo).
+- **Home.** `GitHubHomeDashboardLoader: HomeDashboardLoading`:
+  user = `GET /user` (маппится в `GitLabAuthenticatedUser`), секции:
+  assignedIssues ← `/search/issues assignee:@me is:open type:issue`,
+  assignedMergeRequests ← `/search/issues assignee:@me is:open is:pr` +
+  `review-requested:@me`, recentProjects =
+  `GET /user/repos?sort=pushed`, starredProjects = `GET /user/starred`.
+  Маппинг
+  search items → `GitLabHomeWorkItem` (id `issue:<repo>:<n>`...), тап ведёт
+  на `GitLabNativeRoute.issue/mergeRequest` через resolver (repoID→fullPath).
+  Горизонты `.homeIssues`, `.homeMergeRequests` включить в манифесте.
+- **Search.** `GitHubSearchLoader: GitLabSearchLoading`: 4 скопа в
+  `/search/*`: repositories→`.projects` (Project из `Project(repository)`),
+  issues→`.issues` (`type:issue`), mergeRequests→`.mergeRequests`
+  (`type:pr`), users→`.users` (search users → GitLabAPIUser). Пагинация
+  GitHub search — `page`/`per_page` в Link; `total_count` в
+  `GitLabSearchPage.totalCount`. Rate limit search API (30/мин): debounce
+  уже 300 мс — пока не добавляем очереди, ошибка 403/429 → понятная ошибка
+  rateLimited. Горизонт `.search` включить. Fixture: реальный `gh api
+  /search/*` (публично), для `/notifications` — синтетические фикстуры с
+  пометкой.
+
++++ ### Этапы и коммиты
+
+1. Inbox: фикстуры (синтетические, помечены) + `GitHubNotificationTodoAdapter`
+   + включение `.todos` + тесты + эмулятор → коммит.
+2. Home: `GitHubHomeDashboardLoader` + включение `.homeIssues`/`.homeMergeRequests`
+   + тесты + эмулятор → коммит.
+3. Search: `GitHubSearchLoader` + включение `.search` + DEBUG-фикстурный
+   экран + тесты + эмулятор → коммит.
+4. Полный тест-сьют один раз, ревью диффа, LESSONS_LEARNED, статус задачи.
