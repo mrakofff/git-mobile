@@ -1,6 +1,7 @@
 # Задача: GitHub уведомления, Home и Search (G5 из плана паритета)
 
-**Статус:** in-progress (2026-11-22)
+**Статус:** done (2026-11-22, ветка worktree-agent-a7410089cedf40e11:
+ab748af, 229161f, c214c09, d936d99, b969ee8)
 **Создана:** 2026-11-22
 **План:** .claude/plans/2026-11-21-github-parity.md
 
@@ -102,3 +103,26 @@ GitLab-названные модели, без массового переиме
 3. Search: `GitHubSearchLoader` + включение `.search` + DEBUG-фикстурный
    экран + тесты + эмулятор → коммит.
 4. Полный тест-сьют один раз, ревью диффа, LESSONS_LEARNED, статус задачи.
+
++++ ### Итог (2026-11-22)
+
+- Этапы 1–3 залиты коммитами ab748af (Inbox), 229161f (Home), c214c09
+  (Search), d936d99 (DEBUG-фикстуры + AppEntry); ревью-фиксы — b969ee8.
+- Горизонты `.todos`, `.homeIssues`, `.homeMergeRequests`, `.search`
+  включены; ProviderDisclaimerTests обновлён.
+- Пагинация поиска: Link-header `next` пробрасывается через sendRaw
+  (добавлено на ревью, тест `followsNextPage`).
+- Фикстуры: /notifications — синтетические (помечены в док-комментарии),
+  /search/* — реальные снимки `gh api`; запись GitHub — только
+  юнит-тесты на моках (PATCH threads, PUT /notifications).
+- Симулятор: Inbox/Home/Search DEBUG-фикстуры проверены скриншотами
+  (Home-фикстура вскрыла и починила неверный ответ транспорта на
+  /user/repos); на устройстве живой аккаунт не проверялся в этой
+  сессии — требует ручного прогона.
+- OUT-OF-SCOPE остаётся: профиль пользователя/упоминания из markdown
+  (требуют UserService — G6), поиск по коду не делался (вынесено).
+- Полный сьют (18:22, 1635 тестов): 5 падений = 3 перф-бюджета
+  (Discussion/UnifiedDiff/Markdown) + flaky debounce project search +
+  тест PR-горизонтов, пинившийся до G5. Все пять в изоляции зелёные
+  (перф/debounce — известные нагрузочные); PR-горизонты переписаны
+  под `.homeMergeRequests` (84a6445).

@@ -1173,15 +1173,17 @@ struct GitHubPullRequestStatusTests {
         #expect(none.rows[2].title == "No reviews")
     }
 
-    @Test("GitHub serves pull request reads, not writes, approvals or Home")
+    @Test("GitHub serves pull request reads, not writes or approvals")
     func horizons() {
         let manifest = GitHubProvider.manifest
         #expect(manifest.supports(.mergeRequests))
         #expect(!manifest.supports(.mergeRequestWrite))
         #expect(!manifest.supports(.mergeRequestApprovals))
-        #expect(!manifest.supports(.homeMergeRequests))
+        // The Home merge-request feed is served by G5's dashboard
+        // loader; the write/approval seams stay closed until G6.
+        #expect(manifest.supports(.homeMergeRequests))
         #expect(
-            !HomeModule.assignedMergeRequests.isSupported(by: manifest)
+            HomeModule.assignedMergeRequests.isSupported(by: manifest)
         )
         #expect(
             manifest.mergeRequestAPIAccess(.readWrite) == .readOnly

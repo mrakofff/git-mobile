@@ -55,17 +55,19 @@ struct ProviderDisclaimerTests {
 
     @Test("GitHub manifest serves the read-only, issues and Actions horizons")
     func githubHorizons() {
-        #expect(!GitHubProvider.manifest.supports(.todos))
-        #expect(!GitHubProvider.manifest.supports(.search))
-        #expect(GitHubProvider.manifest.supports(.issues))
-        // Issue writes and the Home feeds are later GitHub phases.
-        #expect(!GitHubProvider.manifest.supports(.issueWrite))
-        #expect(!GitHubProvider.manifest.supports(.homeIssues))
+        // G5 served the Inbox, Home issue/PR feeds and search.
+        #expect(GitHubProvider.manifest.supports(.todos))
+        #expect(GitHubProvider.manifest.supports(.search))
+        #expect(GitHubProvider.manifest.supports(.homeIssues))
+        #expect(GitHubProvider.manifest.supports(.homeMergeRequests))
         #expect(
-            !HomeModule.myIssues.isSupported(
+            HomeModule.myIssues.isSupported(
                 by: GitHubProvider.manifest
             )
         )
+        #expect(GitHubProvider.manifest.supports(.issues))
+        // Issue writes are a later GitHub phase (G6).
+        #expect(!GitHubProvider.manifest.supports(.issueWrite))
         #expect(
             GitHubProvider.manifest.issueAPIAccess(.readWrite)
                 == .readOnly
@@ -78,11 +80,10 @@ struct ProviderDisclaimerTests {
             GitLabProvider.manifest.issueAPIAccess(.readOnly)
                 == .readOnly
         )
-        // Pull requests are readable; their writes, GitLab-style
-        // approvals and the Home feed are not (G4 / G5 / G6).
+        // Pull requests are readable; their writes and GitLab-style
+        // approvals are not (G4 / G6).
         #expect(GitHubProvider.manifest.supports(.mergeRequests))
         #expect(!GitHubProvider.manifest.supports(.mergeRequestWrite))
-        #expect(!GitHubProvider.manifest.supports(.homeMergeRequests))
         #expect(GitHubProvider.manifest.supports(.pipelines))
         #expect(GitHubProvider.manifest.supports(.pipelineActions))
         #expect(GitHubProvider.manifest.supports(.pipelineTracking))

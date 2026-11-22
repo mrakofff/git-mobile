@@ -100,28 +100,22 @@ nonisolated struct GitHubSearchLoader<
 
         switch scope {
         case .projects:
-            let page: GitHubSearchEnvelope<GitHubRepository>
-            do {
-                page = try await client.send(
-                    GitHubRESTRequest<
-                        GitHubSearchEnvelope<GitHubRepository>
-                    >.json(
-                        path: requestPath,
-                        query: pageQuery
-                    )
-                )
-            } catch {
-                throw .github(error)
-            }
+            let search = try await sendSearch(
+                envelope: GitHubSearchEnvelope<GitHubRepository>
+                    .self,
+                path: requestPath,
+                query: pageQuery
+            )
             return Self.page(
-                page.items.map {
+                search.page.items.map {
                     GitLabSearchResult.project(
                         GitLabProjectSearchResult(
                             repository: $0
                         )
                     )
                 },
-                totalCount: page.totalCount
+                nextPageURL: search.nextPageURL,
+                totalCount: search.page.totalCount
             )
         case .issues:
             return try await loadWorkItems(
@@ -136,21 +130,14 @@ nonisolated struct GitHubSearchLoader<
                 keep: { $0.isPullRequest }
             )
         case .users:
-            let page: GitHubSearchEnvelope<GitHubUserSummary>
-            do {
-                page = try await client.send(
-                    GitHubRESTRequest<
-                        GitHubSearchEnvelope<GitHubUserSummary>
-                    >.json(
-                        path: requestPath,
-                        query: pageQuery
-                    )
-                )
-            } catch {
-                throw .github(error)
-            }
+            let search = try await sendSearch(
+                envelope: GitHubSearchEnvelope<GitHubUserSummary>
+                    .self,
+                path: requestPath,
+                query: pageQuery
+            )
             return Self.page(
-                page.items.map { user in
+                search.page.items.map { user in
                     GitLabSearchResult.user(
                         GitLabAPIUser(
                             id: user.id,
@@ -161,8 +148,52 @@ nonisolated struct GitHubSearchLoader<
                         )
                     )
                 },
-                totalCount: page.totalCount
+                nextPageURL: search.nextPageURL,
+                totalCount: search.page.totalCount
             )
+        }
+    }
+
+    // MARK: Request
+
+    /// One `/search/*` round trip through the raw client, so the
+    /// Link header's `next` page keeps loading beyond the first
+    /// page of results; the body decodes into the typed envelope.
+    @concurrent
+    private func sendSearch<Item: Decodable & Sendable>(
+        envelope: GitHubSearchEnvelope<Item>.Type,
+        path: String,
+        query: [(key: String, value: String)]
+    ) async throws(GitLabSessionClientError)
+        -> (
+            page: GitHubSearchEnvelope<Item>,
+            nextPageURL: URL?
+        )
+    {
+        let response: GitHubRawRESTResponse
+        do {
+            response = try await client.sendRaw(
+                GitHubRESTRequest<GitHubSearchEnvelope<Item>>
+                    .json(
+                        path: path,
+                        query: query
+                    )
+            )
+        } catch {
+            throw .github(error)
+        }
+        do {
+            return try (
+                JSONDecoder
+                    .withGitHubDates()
+                    .decode(
+                        GitHubSearchEnvelope<Item>.self,
+                        from: response.body
+                    ),
+                response.nextPageURL
+            )
+        } catch {
+            throw .api(.decoding)
         }
     }
 
@@ -176,19 +207,12 @@ nonisolated struct GitHubSearchLoader<
     ) async throws(GitLabSessionClientError)
         -> GitLabSearchPage
     {
-        let page: GitHubSearchEnvelope<GitHubIssue>
-        do {
-            page = try await client.send(
-                GitHubRESTRequest<
-                    GitHubSearchEnvelope<GitHubIssue>
-                >.json(
-                    path: path,
-                    query: query
-                )
-            )
-        } catch {
-            throw .github(error)
-        }
+        let search = try await sendSearch(
+            envelope: GitHubSearchEnvelope<GitHubIssue>.self,
+            path: path,
+            query: query
+        )
+        let page = search.page
 
         let results = page.items.filter(keep).map {
             issue -> GitLabSearchResult in
@@ -238,6 +262,7 @@ nonisolated struct GitHubSearchLoader<
         }
         return Self.page(
             results,
+            nextPageURL: search.nextPageURL,
             totalCount: page.totalCount
         )
     }
@@ -246,11 +271,12 @@ nonisolated struct GitHubSearchLoader<
 
     private static func page(
         _ results: [GitLabSearchResult],
+        nextPageURL: URL?,
         totalCount: Int?
     ) -> GitLabSearchPage {
         GitLabSearchPage(
             results: results,
-            nextPageURL: nil,
+            nextPageURL: nextPageURL,
             totalCount: totalCount
         )
     }

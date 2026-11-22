@@ -251,4 +251,59 @@ struct GitHubSearchLoaderTests {
             )
         }
     }
+
+    @Test("The Link header's next page loads results beyond the first page")
+    func followsNextPage() async throws {
+        let transport = GitHubRoutingTransport(
+            routes: [
+                "/search/repositories?q=glab&per_page=20":
+                    .init(
+                        body: Data(
+                            GitHubSearchFixtures
+                                .repositoriesJSON
+                                .utf8
+                        ),
+                        headers: [
+                            "Link":
+                                #"<https://api.github.com/search/repositories?q=glab&per_page=20&page=2>; rel="next""#
+                        ]
+                    ),
+                "/search/repositories?q=glab&per_page=20&page=2":
+                    .init(
+                        body: Data(
+                            #"{"total_count": 5002, "incomplete_results": false, "items": []}"#
+                                .utf8
+                        )
+                    ),
+            ]
+        )
+        let (loader, _) = SearchSupport.makeLoader(
+            transport
+        )
+
+        let firstPage = try await loader.loadPage(
+            scope: .projects,
+            query: "glab",
+            after: nil
+        )
+        let nextPageURL = try #require(
+            firstPage.nextPageURL
+        )
+
+        let secondPage = try await loader.loadPage(
+            scope: .projects,
+            query: "glab",
+            after: nextPageURL
+        )
+        #expect(
+            secondPage.nextPageURL == nil
+        )
+        #expect(secondPage.results.isEmpty)
+        #expect(
+            secondPage.totalCount == 5002
+        )
+        #expect(
+            transport.requests.count == 2
+        )
+    }
 }
