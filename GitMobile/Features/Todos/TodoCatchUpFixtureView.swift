@@ -316,6 +316,8 @@
                 "Repository file"
             case .user:
                 "User"
+            case .group:
+                "Group"
             }
         }
 
@@ -333,6 +335,8 @@
                 "doc.text"
             case .user:
                 "person"
+            case .group:
+                "folder"
             }
         }
     }

@@ -26,7 +26,8 @@ nonisolated extension Project {
                 project.projectDescription,
             openIssuesCount:
                 project.openIssuesCount,
-            forksCount: project.forksCount
+            forksCount: project.forksCount,
+            owner: project.owner?.summary
         )
     }
 }
@@ -58,7 +59,16 @@ nonisolated extension GitLabProject {
                 project.projectDescription,
             openIssuesCount:
                 project.openIssuesCount,
-            forksCount: project.forksCount
+            forksCount: project.forksCount,
+            owner: project.owner.map {
+                GitLabAPIUser(
+                    id: $0.id,
+                    username: $0.username,
+                    name: $0.name,
+                    avatarURL: $0.avatarURL,
+                    webURL: nil
+                )
+            }
         )
     }
 }

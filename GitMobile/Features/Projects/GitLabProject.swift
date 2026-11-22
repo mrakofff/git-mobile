@@ -138,6 +138,8 @@ nonisolated struct GitLabProject:
     var projectDescription: String?
     var openIssuesCount: Int?
     var forksCount: Int?
+    /// Only present on projects in a personal namespace.
+    var owner: GitLabAPIUser?
 
     var safeWebURL: URL? {
         GitLabWebURL.validated(webURL)
@@ -207,6 +209,7 @@ nonisolated struct GitLabProject:
         case projectDescription = "description"
         case openIssuesCount = "open_issues_count"
         case forksCount = "forks_count"
+        case owner
     }
 }
 

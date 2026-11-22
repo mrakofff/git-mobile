@@ -94,6 +94,8 @@ struct HomeView: View {
         any ProjectStarringServing
     let userService:
         any GitLabUserServing
+    let groupLoader:
+        any GitLabGroupLoading
     let commitLoader:
         any CommitLoading
     let projectOverviewLoader:
@@ -634,6 +636,13 @@ struct HomeView: View {
                 route: userRoute,
                 service: userService,
                 session: session,
+                accountID: accountID,
+                appSession: appSession
+            )
+        case let .group(groupRoute):
+            GitLabGroupView(
+                route: groupRoute,
+                loader: groupLoader,
                 accountID: accountID,
                 appSession: appSession
             )

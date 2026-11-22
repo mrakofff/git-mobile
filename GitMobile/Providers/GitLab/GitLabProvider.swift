@@ -163,6 +163,9 @@ nonisolated struct GitLabProvider: GitProvider {
             userService: LiveGitLabUserService(
                 client: client
             ),
+            groupLoader: LiveGitLabGroupLoader(
+                client: client
+            ),
             commitLoader: GitLabCommitLoaderAdapter(
                 loader: LiveGitLabCommitLoader(
                     client: client

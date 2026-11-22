@@ -226,6 +226,12 @@ struct SignedInShellView: View {
         sessionProviders.userService
     }
 
+    private var groupLoader:
+        any GitLabGroupLoading
+    {
+        sessionProviders.groupLoader
+    }
+
     private var commitLoader:
         any CommitLoading
     {
@@ -482,6 +488,7 @@ struct SignedInShellView: View {
                     projectStarringService:
                         projectStarringService,
                     userService: userService,
+                    groupLoader: groupLoader,
                     commitLoader: commitLoader,
                     projectOverviewLoader:
                         projectOverviewLoader,
@@ -581,6 +588,7 @@ struct SignedInShellView: View {
                     projectStarringService:
                         projectStarringService,
                     userService: userService,
+                    groupLoader: groupLoader,
                     issueLoader: issueLoader,
                     mergeRequestLoader:
                         mergeRequestLoader,

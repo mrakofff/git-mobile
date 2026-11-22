@@ -2,6 +2,9 @@ import SwiftUI
 
 struct GitLabProjectSummaryCard: View {
     let project: Project
+    /// GitLab only: namespace segments open their group page. Other
+    /// providers keep the plain path text.
+    var showsBreadcrumb = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -14,10 +17,18 @@ struct GitLabProjectSummaryCard: View {
                 ) {
                     Text(project.name)
                         .font(.appTitle2.bold())
-                    Text(project.pathWithNamespace)
-                        .font(.appSubheadline)
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
+                    if showsBreadcrumb {
+                        GitLabBreadcrumbView(
+                            segments:
+                                GitLabNamespaceBreadcrumb
+                                .segments(for: project)
+                        )
+                    } else {
+                        Text(project.pathWithNamespace)
+                            .font(.appSubheadline)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
                 }
             }
 
@@ -72,7 +83,9 @@ struct GitLabProjectSummaryCard: View {
             maxWidth: .infinity,
             alignment: .leading
         )
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(
+            children: showsBreadcrumb ? .contain : .combine
+        )
         .accessibilityIdentifier("project.header")
     }
 

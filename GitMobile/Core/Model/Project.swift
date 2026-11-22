@@ -26,6 +26,8 @@ nonisolated struct Project:
     var projectDescription: String?
     var openIssuesCount: Int?
     var forksCount: Int?
+    /// Owner of a personal-namespace project; `nil` for group projects.
+    var owner: GitLabUserSummary?
 
     var safeWebURL: URL? {
         GitLabWebURL.validated(webURL)
