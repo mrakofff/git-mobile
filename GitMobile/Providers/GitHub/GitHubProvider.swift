@@ -672,6 +672,7 @@ nonisolated struct GitHubProvider: GitProvider {
             .todos,
             .homeIssues,
             .homeMergeRequests,
+            .search,
         ]
     )
 
@@ -807,7 +808,10 @@ nonisolated struct GitHubProvider: GitProvider {
                 GitHubUnavailableIssueCreationService(),
             mentionService:
                 GitHubUnavailableMentionService(),
-            searchLoader: GitHubUnavailableSearchLoader(),
+            searchLoader: GitHubSearchLoader(
+                client: client,
+                resolver: resolver
+            ),
             // Real adapters: the spike's read-only horizon.
             projectLoader: GitHubProjectLoaderAdapter(
                 client: client,
