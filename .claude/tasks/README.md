@@ -23,6 +23,7 @@
 | [GitHub Actions, чтение (G1 паритета)](2026-11-21-github-actions-read.md) | done (3b0b823) | — |
 | [GitHub Actions: rerun/cancel + отслеживание (G2)](2026-11-22-github-actions-rerun-tracking.md) | done (be8c02b) | — |
 | [GitHub Issues, чтение + комментарии (G3)](2026-11-22-github-issues-read.md) | done (merge) | G6 |
+| [GitHub Pull requests, чтение (G4)](2026-11-22-github-pulls-read.md) | **in-progress** | — |
 | [GitHub Actions: стадии по `needs` (G1.5)](2026-11-22-github-actions-stages-needs.md) | deferred | — |
 | [E8 Релизная подготовка Pro](2026-11-20-pro-e8-release-hardening.md) | frozen | — |
 | [phase-1 Shell + Home dashboard v2](2026-11-07-glab-clone-phase-1.md) | done | phase-2, phase-3 |
