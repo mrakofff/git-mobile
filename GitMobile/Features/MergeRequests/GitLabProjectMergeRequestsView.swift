@@ -31,6 +31,9 @@ struct GitLabProjectMergeRequestsView: View {
     let onResourceEdited:
         (GitLabResourceEditResult) -> Void
 
+    @Environment(\.providerManifest)
+    private var providerManifest
+
     @State private var model:
         ProjectMergeRequestsModel
     @State private var createdMergeRequest:
@@ -164,7 +167,7 @@ struct GitLabProjectMergeRequestsView: View {
             model: model.activeModel,
             configuration:
                 GitLabMergeRequestListConfiguration(
-                    title: "Merge Requests",
+                    title: providerManifest.mergeRequestsTitle,
                     loadingMessage:
                         "Loading \(model.selectedState.title.lowercased()) merge requests",
                     emptyTitle:

@@ -55,7 +55,7 @@ struct GitLabProjectWorkSection: View {
                             .isDisabled == true
                     {
                         GitLabProjectWorkRow(
-                            title: "Merge requests",
+                            title: providerManifest.mergeRequestsRowTitle,
                             systemImage:
                                 "arrow.triangle.pull",
                             tint: .pink,
@@ -80,7 +80,11 @@ struct GitLabProjectWorkSection: View {
                             reactionService:
                                 reactionService,
                             editService: editService,
-                            apiAccess: apiAccess,
+                            apiAccess:
+                                providerManifest
+                                .mergeRequestAPIAccess(
+                                    apiAccess
+                                ),
                             branchLoader:
                                 repositoryLoader,
                             creationService:
@@ -92,7 +96,7 @@ struct GitLabProjectWorkSection: View {
                         )
                     } label: {
                         GitLabProjectWorkRow(
-                            title: "Merge requests",
+                            title: providerManifest.mergeRequestsRowTitle,
                             systemImage:
                                 "arrow.triangle.pull",
                             tint: .pink,

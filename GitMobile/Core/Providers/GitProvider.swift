@@ -14,6 +14,17 @@ nonisolated enum ProviderHorizon: String, Sendable, CaseIterable {
     /// Cross-project "My issues" feeds on the Home dashboard.
     case homeIssues
     case mergeRequests
+    /// Writing to merge requests: creation, edits, close/reopen, merge,
+    /// approvals, comments, reactions, thread resolution and the diff
+    /// review bar. Read-only merge request providers omit it.
+    case mergeRequestWrite
+    /// GitLab-style approval rules and the merge-readiness card on the
+    /// merge request detail. Providers without it show their own
+    /// status card (GitHub: checks and reviews).
+    case mergeRequestApprovals
+    /// Cross-project "Assigned merge requests" feeds on the Home
+    /// dashboard.
+    case homeMergeRequests
     case pipelines
     /// Retry/cancel/play on pipelines and jobs.
     case pipelineActions
@@ -66,7 +77,56 @@ extension ProviderManifest {
     }
 }
 
+extension ProviderManifest {
+    /// Screen titles for what the provider calls merge requests. The
+    /// merge request UI is shared, so only titles and tile labels use
+    /// these; running copy keeps GitLab's wording.
+    var mergeRequestTitle: String {
+        id == GitHubProvider.manifest.id
+            ? "Pull Request" : "Merge Request"
+    }
+
+    var mergeRequestsTitle: String {
+        mergeRequestTitle + "s"
+    }
+
+    /// Sentence-case label of the project "Work" row.
+    var mergeRequestsRowTitle: String {
+        id == GitHubProvider.manifest.id
+            ? "Pull requests" : "Merge requests"
+    }
+
+    var mergeRequestsShortTitle: String {
+        id == GitHubProvider.manifest.id ? "PRs" : "MRs"
+    }
+
+    /// The API access merge request screens may act with: the
+    /// account's own access, narrowed to read-only when the provider
+    /// does not serve merge request writes (so create/edit/comment/
+    /// approve/merge controls stay hidden).
+    func mergeRequestAPIAccess(
+        _ accountAccess: GitLabAPIAccess
+    ) -> GitLabAPIAccess {
+        supports(.mergeRequestWrite) ? accountAccess : .readOnly
+    }
+}
+
 extension AppSession {
+    /// Merge-request-screen API access of `accountID`, narrowed by
+    /// the signed-in provider's manifest.
+    func mergeRequestAPIAccess(
+        for accountID: GitLabAccountID
+    ) -> GitLabAPIAccess {
+        let accountAccess =
+            accounts.first { $0.id == accountID }?
+            .apiAccess ?? .readOnly
+        let manifest =
+            storedSession.flatMap {
+                KnownProviders.manifest(forID: $0.providerID)
+            } ?? GitLabProvider.manifest
+        return manifest.mergeRequestAPIAccess(accountAccess)
+    }
+
     /// Issue-screen API access of `accountID`, narrowed by the
     /// signed-in provider's manifest.
     func issueAPIAccess(
@@ -107,7 +167,7 @@ extension HomeModule {
         case .activePipelines, .failedPipelines, .recentPipelines:
             .homePipelines
         case .assignedMergeRequests:
-            .mergeRequests
+            .homeMergeRequests
         case .myIssues:
             .homeIssues
         case .todos:

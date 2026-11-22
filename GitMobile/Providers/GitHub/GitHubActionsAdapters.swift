@@ -257,15 +257,45 @@ nonisolated struct GitHubPipelineLoaderAdapter<
         self.resolver = resolver
     }
 
-    // MARK: Merge-request pipelines (not served)
+    // MARK: Merge-request pipelines
 
+    /// The workflow runs of a pull request are the runs on its head
+    /// commit (`head_sha`): there is no pull request pipeline list of
+    /// its own.
+    @concurrent
     func loadMergeRequestPipelinesPage(
         at route: GitLabMergeRequestRoute,
         after nextPageURL: URL?
     ) async throws(ProviderError)
         -> ResourcePage<GitLabPipeline>
     {
-        throw GitHubUnavailableService.notFound()
+        var headSHA: String?
+        if nextPageURL == nil {
+            let fullPath = try await resolver.resolve(
+                repositoryID: route.projectID
+            )
+            do {
+                headSHA = try await client.send(
+                    GitHubRESTRequest<GitHubPullRequest>.json(
+                        path: gitHubRepositoryAPIPath(fullPath)
+                            + "/pulls/\(route.mergeRequestIID)"
+                    )
+                ).head.sha
+            } catch {
+                throw .github(error)
+            }
+        }
+        // The run list lives with the overview adapter (it also feeds
+        // the project's latest-run tile).
+        return try await GitHubProjectOverviewAdapter(
+            client: client,
+            resolver: resolver
+        ).runsPage(
+            projectID: route.projectID,
+            perPage: 30,
+            after: nextPageURL,
+            headSHA: headSHA
+        )
     }
 
     func loadMergeRequestPipelinesFirstPage(
@@ -276,7 +306,15 @@ nonisolated struct GitHubPipelineLoaderAdapter<
                 ResourcePageEvent<GitLabPipeline>
             ) async -> Void
     ) async throws(ProviderError) {
-        throw GitHubUnavailableService.notFound()
+        await onPage(
+            ResourcePageEvent(
+                page: try await loadMergeRequestPipelinesPage(
+                    at: route,
+                    after: nil
+                ),
+                source: .network
+            )
+        )
     }
 
     // MARK: Run
@@ -512,10 +550,31 @@ nonisolated struct GitHubProjectOverviewAdapter<
         throw GitHubUnavailableService.notFound()
     }
 
+    /// Open pull requests via the search API's `total_count` (one
+    /// `per_page=1` request): the list endpoint reports no total.
+    @concurrent
     func loadOpenMergeRequestCount(
         projectID: Int
     ) async throws(ProviderError) -> Int? {
-        throw GitHubUnavailableService.notFound()
+        let fullPath = try await resolver.resolve(
+            repositoryID: projectID
+        )
+        do {
+            return try await client.send(
+                GitHubRESTRequest<GitHubIssueSearchTotal>.json(
+                    path: "search/issues",
+                    query: [
+                        (
+                            "q",
+                            "repo:\(fullPath) type:pr state:open"
+                        ),
+                        ("per_page", "1"),
+                    ]
+                )
+            ).totalCount
+        } catch {
+            throw .github(error)
+        }
     }
 
     func loadBranchCount(
@@ -606,7 +665,8 @@ nonisolated struct GitHubProjectOverviewAdapter<
         projectID: Int,
         perPage: Int,
         after nextPageURL: URL?,
-        branch: String? = nil
+        branch: String? = nil,
+        headSHA: String? = nil
     ) async throws(ProviderError)
         -> ResourcePage<GitLabPipeline>
     {
@@ -624,6 +684,9 @@ nonisolated struct GitHubProjectOverviewAdapter<
         ]
         if let branch {
             query.append(("branch", branch))
+        }
+        if let headSHA {
+            query.append(("head_sha", headSHA))
         }
 
         let response: GitHubRawRESTResponse

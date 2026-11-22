@@ -649,6 +649,9 @@ private struct GitLabMergeRequestDiffFileView: View {
     let renderer: any GitLabDiffRendering
     let appSession: AppSession
 
+    @Environment(\.providerManifest)
+    private var providerManifest
+
     @State private var selectedFileID:
         GitLabMergeRequestDiffFileID
     @State private var model: GitLabDiffModel
@@ -750,15 +753,19 @@ private struct GitLabMergeRequestDiffFileView: View {
             edge: .bottom,
             spacing: 0
         ) {
-            GitLabDiffReviewBottomBar(
-                approvalManagementModel:
-                    approvalManagementModel,
-                mergeModel: mergeModel,
-                apiAccess: apiAccess,
-                startComment: {
-                    showsGeneralComposer = true
-                }
-            )
+            // Approve / merge / comment are write actions: providers
+            // without merge request writes get a plain diff.
+            if providerManifest.supports(.mergeRequestWrite) {
+                GitLabDiffReviewBottomBar(
+                    approvalManagementModel:
+                        approvalManagementModel,
+                    mergeModel: mergeModel,
+                    apiAccess: apiAccess,
+                    startComment: {
+                        showsGeneralComposer = true
+                    }
+                )
+            }
         }
         .sheet(
             isPresented:
@@ -888,14 +895,16 @@ private struct GitLabMergeRequestDiffFileView: View {
             unavailableContent(
                 title: "Diff too large to display",
                 message:
-                    "GitLab did not provide patch text for "
+                    "\(providerManifest.displayName) did not provide "
+                    + "patch text for "
                     + "this file because it is too large."
             )
         case .missingText:
             unavailableContent(
                 title: "No patch available",
                 message:
-                    "GitLab did not provide text for this file. "
+                    "\(providerManifest.displayName) did not provide "
+                    + "text for this file. "
                     + "It may be binary, generated, or unchanged "
                     + "in this diff."
             )

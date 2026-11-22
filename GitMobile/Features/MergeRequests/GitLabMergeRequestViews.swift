@@ -610,13 +610,16 @@ private struct GitLabMergeRequestRow: View {
         }
     }
 
+    @ViewBuilder
     private var comments: some View {
-        Label(
-            "\(mergeRequest.userNotesCount)",
-            systemImage: "bubble.left"
-        )
-        .font(.appCaption)
-        .foregroundStyle(.secondary)
+        if mergeRequest.showsNotesCount {
+            Label(
+                "\(mergeRequest.userNotesCount)",
+                systemImage: "bubble.left"
+            )
+            .font(.appCaption)
+            .foregroundStyle(.secondary)
+        }
     }
 
     @ViewBuilder
@@ -692,8 +695,12 @@ private struct GitLabMergeRequestRow: View {
             "From \(mergeRequest.sourceBranch) "
                 + "to \(mergeRequest.targetBranch)",
             "Author \(mergeRequest.author.displayName)",
-            "\(mergeRequest.userNotesCount) comments",
         ]
+        if mergeRequest.showsNotesCount {
+            parts.append(
+                "\(mergeRequest.userNotesCount) comments"
+            )
+        }
         if mergeRequest.isDraft {
             parts.append(mergeRequest.stateTitle)
         }
@@ -800,6 +807,9 @@ struct GitLabMergeRequestDetailView: View {
     let pipelineLoader:
         any GitLabPipelineLoading
 
+    @Environment(\.providerManifest)
+    private var providerManifest
+
     @State private var model:
         GitLabMergeRequestDetailModel
     @State private var approvalModel:
@@ -896,12 +906,9 @@ struct GitLabMergeRequestDetailView: View {
             initialValue: detailModel
         )
         let apiAccess =
-            appSession.accounts
-                .first {
-                    $0.id == accountID
-                }?
-                .apiAccess
-            ?? .readOnly
+            appSession.mergeRequestAPIAccess(
+                for: accountID
+            )
         _taskToggleModel = State(
             initialValue:
                 GitLabDescriptionTaskToggleModel(
@@ -1095,7 +1102,7 @@ struct GitLabMergeRequestDetailView: View {
             .background(
                 Color.appCanvas
             )
-            .navigationTitle("Merge Request")
+            .navigationTitle(providerManifest.mergeRequestTitle)
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(
                 isPresented: $showsPipelines
@@ -1132,6 +1139,9 @@ struct GitLabMergeRequestDetailView: View {
                     openInGitLabAccessibilityIdentifier:
                         "mergeRequests.openInGitLab",
                     isReady: isDetailLoaded,
+                    showsWriteActions:
+                        providerManifest
+                            .supports(.mergeRequestWrite),
                     canEdit:
                         isDetailLoaded
                         && !taskToggleModel
@@ -1412,12 +1422,9 @@ struct GitLabMergeRequestDetailView: View {
     private var apiAccess:
         GitLabAPIAccess
     {
-        appSession.accounts
-            .first {
-                $0.id == accountID
-            }?
-            .apiAccess
-            ?? .readOnly
+        appSession.mergeRequestAPIAccess(
+            for: accountID
+        )
     }
 
     private var isDetailLoaded: Bool {
@@ -1708,13 +1715,21 @@ struct GitLabMergeRequestDetailView: View {
     }
 
     private func load() async {
+        // GitLab approvals have no GitHub counterpart: reviews arrive
+        // with the pull request itself.
+        let usesApprovals =
+            providerManifest.supports(.mergeRequestApprovals)
         async let detail: Void =
             model.loadIfNeeded()
         async let approval: Void =
-            approvalModel.loadIfNeeded()
+            usesApprovals
+            ? approvalModel.loadIfNeeded()
+            : ()
         async let approvalDetails: Void =
-            approvalManagementModel
-            .loadDetailsIfNeeded()
+            usesApprovals
+            ? approvalManagementModel
+                .loadDetailsIfNeeded()
+            : ()
         async let discussion: Void =
             discussionModel.loadIfNeeded()
         _ = await (
@@ -1726,12 +1741,18 @@ struct GitLabMergeRequestDetailView: View {
     }
 
     private func refresh() async {
+        let usesApprovals =
+            providerManifest.supports(.mergeRequestApprovals)
         async let detail: Void = model.retry()
         async let approval: Void =
-            approvalModel.retry()
+            usesApprovals
+            ? approvalModel.retry()
+            : ()
         async let approvalDetails: Void =
-            approvalManagementModel
-            .refreshDetails()
+            usesApprovals
+            ? approvalManagementModel
+                .refreshDetails()
+            : ()
         async let discussion: Void =
             discussionModel.refresh()
         _ = await (
@@ -1787,6 +1808,8 @@ private struct GitLabMergeRequestDetailContent: View {
     private var nativeNavigation
     @Environment(\.dynamicTypeSize)
     private var dynamicTypeSize
+    @Environment(\.providerManifest)
+    private var providerManifest
 
     var body: some View {
         ScrollView {
@@ -1795,32 +1818,43 @@ private struct GitLabMergeRequestDetailContent: View {
             ) {
                 header
 
-                GitLabMergeRequestReadinessView(
-                    readiness:
-                        GitLabMergeRequestReadiness(
-                            mergeRequest:
-                                mergeRequest,
-                            approvalState:
-                                approvalState,
-                            hasRefreshFailure:
-                                hasReadinessRefreshFailure
-                        ),
-                    approvalError:
-                        approvalError,
-                    mergeModel: mergeModel,
-                    retryApproval:
-                        retryApproval,
-                    openPipelines:
-                        openPipelines
-                )
+                if
+                    providerManifest.supports(
+                        .mergeRequestApprovals
+                    )
+                {
+                    GitLabMergeRequestReadinessView(
+                        readiness:
+                            GitLabMergeRequestReadiness(
+                                mergeRequest:
+                                    mergeRequest,
+                                approvalState:
+                                    approvalState,
+                                hasRefreshFailure:
+                                    hasReadinessRefreshFailure
+                            ),
+                        approvalError:
+                            approvalError,
+                        mergeModel: mergeModel,
+                        retryApproval:
+                            retryApproval,
+                        openPipelines:
+                            openPipelines
+                    )
 
-                GitLabMergeRequestApprovalManagementView(
-                    approvalState:
-                        approvalState,
-                    model:
-                        approvalManagementModel,
-                    accountID: accountID
-                )
+                    GitLabMergeRequestApprovalManagementView(
+                        approvalState:
+                            approvalState,
+                        model:
+                            approvalManagementModel,
+                        accountID: accountID
+                    )
+                } else if mergeRequest.gitHub != nil {
+                    GitHubPullRequestStatusView(
+                        mergeRequest: mergeRequest,
+                        openPipelines: openPipelines
+                    )
+                }
 
                 GitLabEmojiReactionView(
                     awardable:
@@ -1905,11 +1939,13 @@ private struct GitLabMergeRequestDetailContent: View {
                     GitLabMergeRequestDraftLabel()
                 }
 
-                Label(
-                    "\(mergeRequest.userNotesCount) comments",
-                    systemImage: "bubble.left"
-                )
-                .foregroundStyle(.secondary)
+                if mergeRequest.showsNotesCount {
+                    Label(
+                        "\(mergeRequest.userNotesCount) comments",
+                        systemImage: "bubble.left"
+                    )
+                    .foregroundStyle(.secondary)
+                }
             }
             .font(.appSubheadline.weight(.medium))
 

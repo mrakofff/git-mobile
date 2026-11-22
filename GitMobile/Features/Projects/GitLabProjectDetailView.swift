@@ -682,7 +682,8 @@ struct GitLabProjectDetailView: View {
                         )
                     } label: {
                         StatTile(
-                            title: "MRs",
+                            title: providerManifest
+                                .mergeRequestsShortTitle,
                             tint: .pink,
                             value: mergeRequestCountText
                         ) {
@@ -1083,7 +1084,10 @@ struct GitLabProjectDetailView: View {
             discussionMutator: discussionMutator,
             reactionService: reactionService,
             editService: editService,
-            apiAccess: apiAccess,
+            apiAccess:
+                providerManifest.mergeRequestAPIAccess(
+                    apiAccess
+                ),
             branchLoader: repositoryLoader,
             creationService:
                 mergeRequestCreationService,

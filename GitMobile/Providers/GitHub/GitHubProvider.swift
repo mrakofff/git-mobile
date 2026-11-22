@@ -12,67 +12,6 @@ nonisolated struct GitHubUnavailableService {
     }
 }
 
-nonisolated struct GitHubUnavailableMergeRequestLoader:
-    GitLabMergeRequestLoading,
-    GitLabMergeRequestApprovalLoading,
-    GitLabMergeRequestDiffLoading,
-    GitLabMergeRequestDiffSummaryLoading,
-    Sendable
-{
-    func loadMergeRequestsPage(
-        for mode: GitLabMergeRequestListMode,
-        after nextPageURL: URL?
-    ) async throws(ProviderError)
-        -> GitLabMergeRequestPage
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadProjectMergeRequestsPage(
-        projectID: Int,
-        state: GitLabProjectMergeRequestState,
-        after nextPageURL: URL?
-    ) async throws(ProviderError)
-        -> ResourcePage<GitLabMergeRequest>
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadMergeRequest(
-        at route: GitLabMergeRequestRoute
-    ) async throws(ProviderError)
-        -> GitLabMergeRequest
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadMergeRequestApproval(
-        at route: GitLabMergeRequestRoute
-    ) async throws(ProviderError)
-        -> GitLabMergeRequestApprovalAvailability
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadMergeRequestDiffsPage(
-        at route: GitLabMergeRequestRoute,
-        headSHA: String,
-        after nextPageURL: URL?
-    ) async throws(ProviderError)
-        -> GitLabMergeRequestDiffPage
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadMergeRequestDiffSummary(
-        mergeRequestID: Int
-    ) async throws(ProviderError)
-        -> GitLabMergeRequestDiffSummaryAvailability
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-}
-
 nonisolated struct GitHubUnavailableMergeRequestApprovalService:
     GitLabMergeRequestApprovalServing,
     Sendable
@@ -725,6 +664,7 @@ nonisolated struct GitHubProvider: GitProvider {
             .repository,
             .commits,
             .issues,
+            .mergeRequests,
             .pipelines,
             .pipelineActions,
             .pipelineTracking,
@@ -827,8 +767,10 @@ nonisolated struct GitHubProvider: GitProvider {
                 resolver: resolver,
                 reactions: reactionRollups
             ),
-            mergeRequestLoader:
-                GitHubUnavailableMergeRequestLoader(),
+            mergeRequestLoader: GitHubMergeRequestLoaderAdapter(
+                client: client,
+                resolver: resolver
+            ),
             mergeRequestApprovalService:
                 GitHubUnavailableMergeRequestApprovalService(),
             mergeRequestMergeService:

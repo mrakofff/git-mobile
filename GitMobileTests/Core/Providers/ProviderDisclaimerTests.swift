@@ -78,7 +78,11 @@ struct ProviderDisclaimerTests {
             GitLabProvider.manifest.issueAPIAccess(.readOnly)
                 == .readOnly
         )
-        #expect(!GitHubProvider.manifest.supports(.mergeRequests))
+        // Pull requests are readable; their writes, GitLab-style
+        // approvals and the Home feed are not (G4 / G5 / G6).
+        #expect(GitHubProvider.manifest.supports(.mergeRequests))
+        #expect(!GitHubProvider.manifest.supports(.mergeRequestWrite))
+        #expect(!GitHubProvider.manifest.supports(.homeMergeRequests))
         #expect(GitHubProvider.manifest.supports(.pipelines))
         #expect(GitHubProvider.manifest.supports(.pipelineActions))
         #expect(GitHubProvider.manifest.supports(.pipelineTracking))
