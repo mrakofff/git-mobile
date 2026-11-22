@@ -308,7 +308,7 @@ extension GitHubRESTClient {
     }
 }
 
-private nonisolated func gitHubRepositoryAPIPath(
+nonisolated func gitHubRepositoryAPIPath(
     _ fullPath: String
 ) -> String {
     "repos/"
@@ -505,6 +505,9 @@ nonisolated struct GitHubDiscussionLoaderAdapter<
     Sendable
 {
     static var pageSize: Int { 30 }
+    /// Pull request conversations are fetched whole (issue comments,
+    /// reviews, inline comments): this many pages of 100 per source.
+    static var pullPageLimit: Int { 10 }
 
     private let client: GitHubRESTClient<Transport>
     private let resolver: GitHubRepositoryPathResolver<Transport>
@@ -527,9 +530,15 @@ nonisolated struct GitHubDiscussionLoaderAdapter<
     ) async throws(ProviderError)
         -> ResourcePage<GitLabDiscussion>
     {
-        // Pull request discussions arrive with the PR phase (G4).
-        guard case let .issue(route) = resource else {
-            throw GitHubUnavailableService.notFound()
+        let route: GitLabIssueRoute
+        switch resource {
+        case let .issue(issueRoute):
+            route = issueRoute
+        case let .mergeRequest(mergeRequestRoute):
+            return try await loadPullDiscussions(
+                for: mergeRequestRoute,
+                after: nextPageURL
+            )
         }
 
         let fullPath = try await resolver.resolve(
@@ -554,6 +563,79 @@ nonisolated struct GitHubDiscussionLoaderAdapter<
                 GitLabDiscussion($0, route: route)
             },
             nextPageURL: page.nextPageURL
+        )
+    }
+}
+
+extension GitHubDiscussionLoaderAdapter {
+    /// One page holding the whole conversation of a pull request;
+    /// the three sources are interleaved chronologically, which no
+    /// single GitHub list can do page by page.
+    @concurrent
+    fileprivate func loadPullDiscussions(
+        for route: GitLabMergeRequestRoute,
+        after nextPageURL: URL?
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabDiscussion>
+    {
+        guard nextPageURL == nil else {
+            return ResourcePage(items: [], nextPageURL: nil)
+        }
+
+        let fullPath = try await resolver.resolve(
+            repositoryID: route.projectID
+        )
+        let repositoryPath = gitHubRepositoryAPIPath(fullPath)
+        let number = route.mergeRequestIID
+
+        async let pull = client.sendResult(
+            GitHubPullRequest.self,
+            path: repositoryPath + "/pulls/\(number)"
+        )
+        async let issueComments = client.loadAllPages(
+            GitHubIssueComment.self,
+            path: repositoryPath + "/issues/\(number)/comments",
+            pageLimit: Self.pullPageLimit
+        )
+        async let reviews = client.loadAllPages(
+            GitHubPullReview.self,
+            path: repositoryPath + "/pulls/\(number)/reviews",
+            pageLimit: Self.pullPageLimit
+        )
+        async let reviewComments = client.loadAllPages(
+            GitHubPullReviewComment.self,
+            path: repositoryPath + "/pulls/\(number)/comments",
+            pageLimit: Self.pullPageLimit
+        )
+        let loadedPull = await pull
+        let loadedIssueComments = await issueComments
+        let loadedReviews = await reviews
+        let loadedReviewComments = await reviewComments
+
+        let issueCommentList = try loadedIssueComments.get()
+        let reviewCommentList = try loadedReviewComments.get()
+        for comment in issueCommentList {
+            reactions.record(
+                comment.reactions,
+                for: .comment(id: comment.id)
+            )
+        }
+        for comment in reviewCommentList {
+            reactions.record(
+                comment.reactions,
+                for: .comment(id: comment.id)
+            )
+        }
+
+        return ResourcePage(
+            items: GitHubPullDiscussions.build(
+                issueComments: issueCommentList,
+                reviews: try loadedReviews.get(),
+                reviewComments: reviewCommentList,
+                pull: try loadedPull.get(),
+                route: route
+            ),
+            nextPageURL: nil
         )
     }
 }
@@ -599,7 +681,9 @@ nonisolated struct GitHubReactionLoaderAdapter:
         case let .note(id, _):
             target = .comment(id: id)
         case .resource(.mergeRequest):
-            throw GitHubUnavailableService.notFound()
+            // The pull request payload has no reaction roll-up of its
+            // own; only comments do.
+            return ResourcePage(items: [], nextPageURL: nil)
         }
 
         guard let rollup = store.rollup(for: target) else {

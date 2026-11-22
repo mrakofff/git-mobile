@@ -280,6 +280,10 @@ nonisolated struct GitLabMergeRequest:
     let mergeWhenPipelineSucceeds: Bool?
     let userPermissions:
         GitLabMergeRequestUserPermissions?
+    /// GitHub-only facts (mergeability, checks, reviews) of a pull
+    /// request mapped onto this model; `nil` for GitLab merge
+    /// requests and never part of the GitLab wire format.
+    var gitHub: GitHubPullRequestInfo?
 
     var route: GitLabMergeRequestRoute {
         GitLabMergeRequestRoute(
@@ -290,6 +294,12 @@ nonisolated struct GitLabMergeRequest:
 
     var isDraft: Bool {
         draft ?? legacyWorkInProgress ?? false
+    }
+
+    /// GitHub list payloads carry no comment counters; a count of
+    /// zero there would be a made-up number, so it is not shown.
+    var showsNotesCount: Bool {
+        gitHub == nil || gitHub?.commentCount != nil
     }
 
     var stateKind: GitLabMergeRequestStateKind {
