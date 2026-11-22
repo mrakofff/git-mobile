@@ -125,3 +125,8 @@
 - Файл без `patch` (бинарный, слишком большой) должен давать заглушку, а не пустой diff. Резолв тредов и `reviewDecision` есть только в GraphQL: в REST-режиме `resolvable = false`.
 - Включение `.mergeRequests` включает Home, запись, approvals и GitLab-readiness. Перед включением выноси их в отдельные горизонты (`.mergeRequestWrite`, `.mergeRequestApprovals`, `.homeMergeRequests`).
 - Тест с ожиданиями по числам фикстуры сначала сверяй скриптом по самой фикстуре (число тредов считали на глаз и ошиблись).
+
+## Диплинк на джобу и системный share
+- `GitLabPipelineRoute` — навигационная идентичность: любое чтение без фокуса должно сравниваться через `withoutFocus`, иначе новый `focusJobID` ломает дедуп и Activity-ключ.
+- Тап по джобе из detail-списка и sheet после диплинка используют один `GitLabJobTraceContext`; сделав его `Identifiable`, не забудь, что прежние `NavigationLink.value`-пути могут подхватить новый conform.
+- Фокус-джоба (deep link `/-/jobs/<id>`) разрешается через `loadJob(projectID:jobID:)` без pipelineID: `GitLabJobRoute` требует pipelineID, которого в ссылке нет. Держи оба: per-route загрузка для UI, широкая для диплинк-резолвера.
