@@ -262,11 +262,16 @@ struct GitLabResourceDetailToolbarActions:
 {
     @Environment(\.openURL)
     private var openURL
+    @Environment(\.providerManifest)
+    private var providerManifest
 
     let destination: URL?
     let openInGitLabAccessibilityIdentifier:
         String
     let isReady: Bool
+    /// `false` hides the edit menu and the comment button for
+    /// providers that do not serve writes for this resource.
+    var showsWriteActions = true
     let canEdit: Bool
     let canComment: Bool
     let edit: () -> Void
@@ -287,99 +292,101 @@ struct GitLabResourceDetailToolbarActions:
                 }
                 openURL(destination)
             } label: {
-                GitLabLogoMark()
+                ProviderLogoMark(manifest: providerManifest)
             }
             .disabled(destination == nil)
             .accessibilityLabel(
-                "Open in GitLab"
+                "Open in \(providerManifest.displayName)"
             )
             .accessibilityIdentifier(
                 openInGitLabAccessibilityIdentifier
             )
 
-            Menu {
-                Button {
-                    edit()
-                } label: {
-                    Label(
-                        "Title & description",
-                        systemImage:
-                            "doc.text"
-                    )
-                }
-
-                Button {
-                    editMetadata()
-                } label: {
-                    Label(
-                        "Labels & people",
-                        systemImage:
-                            "person.2"
-                    )
-                }
-
-                if let stateEvent {
-                    Divider()
-
-                    Button(
-                        role:
-                            stateEvent == .close
-                            ? .destructive
-                            : nil
-                    ) {
-                        changeState(
-                            stateEvent
-                        )
+            if showsWriteActions {
+                Menu {
+                    Button {
+                        edit()
                     } label: {
                         Label(
-                            stateEvent == .close
-                                ? "Close"
-                                : "Reopen",
+                            "Title & description",
                             systemImage:
-                                stateEvent == .close
-                                ? "xmark.circle"
-                                : "arrow.uturn.backward.circle"
+                                "doc.text"
                         )
                     }
-                }
-            } label: {
-                Label(
-                    "Edit",
-                    systemImage: "pencil"
-                )
-            }
-            .disabled(!canEdit)
-            .accessibilityIdentifier(
-                "resource.edit"
-            )
-            .accessibilityHint(
-                !isReady
-                    ? "Available when the details finish loading."
-                    : canEdit
-                    ? "Shows compact editing actions."
-                    : "Wait for the current task update to finish."
-            )
 
-            Button {
-                addComment()
-            } label: {
-                Label(
-                    "Add comment",
-                    systemImage:
-                        "square.and.pencil"
+                    Button {
+                        editMetadata()
+                    } label: {
+                        Label(
+                            "Labels & people",
+                            systemImage:
+                                "person.2"
+                        )
+                    }
+
+                    if let stateEvent {
+                        Divider()
+
+                        Button(
+                            role:
+                                stateEvent == .close
+                                ? .destructive
+                                : nil
+                        ) {
+                            changeState(
+                                stateEvent
+                            )
+                        } label: {
+                            Label(
+                                stateEvent == .close
+                                    ? "Close"
+                                    : "Reopen",
+                                systemImage:
+                                    stateEvent == .close
+                                    ? "xmark.circle"
+                                    : "arrow.uturn.backward.circle"
+                            )
+                        }
+                    }
+                } label: {
+                    Label(
+                        "Edit",
+                        systemImage: "pencil"
+                    )
+                }
+                .disabled(!canEdit)
+                .accessibilityIdentifier(
+                    "resource.edit"
+                )
+                .accessibilityHint(
+                    !isReady
+                        ? "Available when the details finish loading."
+                        : canEdit
+                        ? "Shows compact editing actions."
+                        : "Wait for the current task update to finish."
+                )
+
+                Button {
+                    addComment()
+                } label: {
+                    Label(
+                        "Add comment",
+                        systemImage:
+                            "square.and.pencil"
+                    )
+                }
+                .accessibilityIdentifier(
+                    "discussion.addComment"
+                )
+                .disabled(!isReady)
+                .accessibilityHint(
+                    !isReady
+                        ? "Available when the details finish loading."
+                        : canComment
+                        ? "Opens a Markdown comment editor."
+                        : "Explains why commenting is unavailable."
                 )
             }
-            .accessibilityIdentifier(
-                "discussion.addComment"
-            )
-            .disabled(!isReady)
-            .accessibilityHint(
-                !isReady
-                    ? "Available when the details finish loading."
-                    : canComment
-                    ? "Opens a Markdown comment editor."
-                    : "Explains why commenting is unavailable."
-            )
         }
     }
 }

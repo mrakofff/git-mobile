@@ -282,7 +282,7 @@ struct HomeView: View {
                 ) {
                     editHomeToolbarButton
                     searchToolbarButton
-                    if providerManifest.supports(.issues) {
+                    if providerManifest.supports(.issueWrite) {
                         newIssueToolbarButton
                     }
                 }

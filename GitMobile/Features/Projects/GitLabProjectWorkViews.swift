@@ -122,7 +122,11 @@ struct GitLabProjectWorkSection: View {
                     NavigationLink {
                         GitLabProjectIssuesView(
                             project: project,
-                            apiAccess: apiAccess,
+                            apiAccess:
+                                providerManifest
+                                .issueAPIAccess(
+                                    apiAccess
+                                ),
                             loader: issueLoader,
                             discussionLoader:
                                 discussionLoader,
@@ -246,7 +250,14 @@ struct GitLabProjectWorkSection: View {
     }
 
     private var openIssuesText: String {
-        project.openIssuesCount
+        if
+            case let .loaded(count) =
+                overviewModel?.openIssueCount,
+            let count
+        {
+            return count.formatted()
+        }
+        return project.openIssuesCount
             .map { $0.formatted() } ?? "–"
     }
 

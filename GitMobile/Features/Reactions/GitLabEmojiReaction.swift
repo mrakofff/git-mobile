@@ -114,6 +114,17 @@ nonisolated struct GitLabEmojiPickerItem:
             return item.display
         }
 
+        // Reactions other providers (GitHub) report that the
+        // picker does not offer.
+        switch name {
+        case "smile":
+            return "😄"
+        case "confused":
+            return "😕"
+        default:
+            break
+        }
+
         let separators =
             CharacterSet
             .whitespacesAndNewlines

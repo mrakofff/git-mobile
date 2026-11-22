@@ -49,8 +49,8 @@ nonisolated enum GitLabMarkdownImageError:
 nonisolated struct GitLabMarkdownImageRequestPolicy:
     Sendable
 {
-    private let host: GitLabHost
-    private let authorization: GitLabAuthorization
+    private let host: GitLabHost?
+    private let authorization: GitLabAuthorization?
 
     init(
         host: GitLabHost,
@@ -58,6 +58,14 @@ nonisolated struct GitLabMarkdownImageRequestPolicy:
     ) {
         self.host = host
         self.authorization = authorization
+    }
+
+    /// Public images only: no credential is attached to any request
+    /// or redirect hop (GitHub images live on third-party hosts and
+    /// the API token must never reach them).
+    init() {
+        host = nil
+        authorization = nil
     }
 
     func request(
@@ -86,7 +94,7 @@ nonisolated struct GitLabMarkdownImageRequestPolicy:
             accept,
             forHTTPHeaderField: "Accept"
         )
-        if matchesGitLabOrigin(url) {
+        if let authorization, matchesGitLabOrigin(url) {
             authorization.apply(to: &request)
         }
         return request
@@ -102,6 +110,7 @@ nonisolated struct GitLabMarkdownImageRequestPolicy:
         _ url: URL
     ) -> Bool {
         guard
+            let host,
             let candidate = URLComponents(
                 url: url,
                 resolvingAgainstBaseURL: false

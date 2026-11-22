@@ -12,36 +12,6 @@ nonisolated struct GitHubUnavailableService {
     }
 }
 
-nonisolated struct GitHubUnavailableIssueLoader:
-    GitLabIssueLoading,
-    Sendable
-{
-    func loadIssuesPage(
-        for mode: GitLabIssueListMode,
-        after nextPageURL: URL?
-    ) async throws(ProviderError)
-        -> GitLabIssuePage
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadProjectIssuesPage(
-        projectID: Int,
-        state: GitLabProjectIssueState,
-        after nextPageURL: URL?
-    ) async throws(ProviderError)
-        -> ResourcePage<GitLabIssue>
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadIssue(
-        at route: GitLabIssueRoute
-    ) async throws(ProviderError) -> GitLabIssue {
-        throw GitHubUnavailableService.notFound()
-    }
-}
-
 nonisolated struct GitHubUnavailableMergeRequestLoader:
     GitLabMergeRequestLoading,
     GitLabMergeRequestApprovalLoading,
@@ -330,40 +300,6 @@ nonisolated struct GitHubUnavailableDiscussionService:
         throw .request(
             GitHubUnavailableService.notFound()
         )
-    }
-}
-
-nonisolated struct GitHubUnavailableReactionService:
-    GitLabEmojiReactionLoading,
-    GitLabEmojiReactionMutating,
-    Sendable
-{
-    func loadReactionsPage(
-        for awardable: GitLabEmojiAwardable,
-        after nextPageURL: URL?
-    ) async throws(ProviderError)
-        -> ResourcePage<
-            GitLabEmojiAward
-        >
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func addReaction(
-        named name: String,
-        to awardable: GitLabEmojiAwardable
-    ) async throws(ProviderError)
-        -> GitLabEmojiAward
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func removeReaction(
-        awardID: Int,
-        from awardable:
-            GitLabEmojiAwardable
-    ) async throws(ProviderError) {
-        throw GitHubUnavailableService.notFound()
     }
 }
 
@@ -776,8 +712,8 @@ nonisolated struct GitHubUnavailableAvatarImageLoader:
 }
 
 /// GitHub implementation of `GitProvider`. The spike serves the
-/// read-only horizon — projects, repositories, files, commits and
-/// Actions runs/jobs/logs — through the adapters; the remaining capabilities are stubs that
+/// read-only horizon — projects, repositories, files, commits,
+/// issues with comments and Actions runs/jobs/logs — through the adapters; the remaining capabilities are stubs that
 /// surface a "not available" error, keeping the seam intact without
 /// pretending the features work.
 nonisolated struct GitHubProvider: GitProvider {
@@ -788,6 +724,7 @@ nonisolated struct GitHubProvider: GitProvider {
         horizons: [
             .repository,
             .commits,
+            .issues,
             .pipelines,
             .pipelineActions,
             .pipelineTracking,
@@ -831,8 +768,65 @@ nonisolated struct GitHubProvider: GitProvider {
             jobTraceLoader = UnavailableGitLabJobTraceLoader()
         }
 
+        let reactionRollups = GitHubReactionRollupStore()
+
+        // Images and avatars live on public third-party hosts
+        // (githubusercontent, S3): requests carry no credential.
+        let imageRequestPolicy = GitLabMarkdownImageRequestPolicy()
+        let markdownImageLoader: any GitLabMarkdownImageLoading
+        let markdownMediaLoader: any GitLabMarkdownMediaLoading
+        let avatarImageLoader: any GitLabAvatarImageLoading
+        if
+            let gitLabHost = try? GitLabHost(
+                session.host.siteURL.absoluteString
+            )
+        {
+            let accountID = GitLabAccountID(
+                host: gitLabHost,
+                userID: session.user.id
+            )
+            markdownImageLoader = GitLabMarkdownImageLoader(
+                accountID: accountID,
+                requestPolicy: imageRequestPolicy,
+                transport: URLSessionGitLabMarkdownImageTransport(
+                    requestPolicy: imageRequestPolicy
+                )
+            )
+            markdownMediaLoader = GitLabMarkdownMediaLoader(
+                accountID: accountID,
+                requestPolicy: imageRequestPolicy
+            )
+            avatarImageLoader = GitLabAvatarImageLoader(
+                accountID: accountID,
+                imageLoader: GitLabMarkdownImageLoader(
+                    accountID: accountID,
+                    requestPolicy: imageRequestPolicy,
+                    transport:
+                        URLSessionGitLabMarkdownImageTransport(
+                            requestPolicy: imageRequestPolicy
+                        ),
+                    persistentResponseCache:
+                        appSession.avatarResponseCache,
+                    persistentCachePolicy: .profile,
+                    persistentCacheVariant: "avatar",
+                    maximumImageCount: 64
+                )
+            )
+        } else {
+            markdownImageLoader =
+                GitHubUnavailableMarkdownImageLoader()
+            markdownMediaLoader =
+                GitHubUnavailableMarkdownMediaLoader()
+            avatarImageLoader =
+                GitHubUnavailableAvatarImageLoader()
+        }
+
         self.providers = SessionProviders(
-            issueLoader: GitHubUnavailableIssueLoader(),
+            issueLoader: GitHubIssueLoaderAdapter(
+                client: client,
+                resolver: resolver,
+                reactions: reactionRollups
+            ),
             mergeRequestLoader:
                 GitHubUnavailableMergeRequestLoader(),
             mergeRequestApprovalService:
@@ -850,12 +844,16 @@ nonisolated struct GitHubProvider: GitProvider {
                 resolver: resolver
             ),
             jobTraceLoader: jobTraceLoader,
-            discussionLoader:
-                GitHubUnavailableDiscussionService(),
+            discussionLoader: GitHubDiscussionLoaderAdapter(
+                client: client,
+                resolver: resolver,
+                reactions: reactionRollups
+            ),
             discussionMutator:
                 GitHubUnavailableDiscussionService(),
-            reactionService:
-                GitHubUnavailableReactionService(),
+            reactionService: GitHubReactionLoaderAdapter(
+                store: reactionRollups
+            ),
             resourceEditService:
                 GitHubUnavailableResourceEditService(),
             issueStatusService:
@@ -901,12 +899,9 @@ nonisolated struct GitHubProvider: GitProvider {
             markdownRenderer: GitLabMarkdownRenderer(
                 rendererVersion: 3
             ),
-            markdownImageLoader:
-                GitHubUnavailableMarkdownImageLoader(),
-            markdownMediaLoader:
-                GitHubUnavailableMarkdownMediaLoader(),
-            avatarImageLoader:
-                GitHubUnavailableAvatarImageLoader(),
+            markdownImageLoader: markdownImageLoader,
+            markdownMediaLoader: markdownMediaLoader,
+            avatarImageLoader: avatarImageLoader,
             diffRenderer: GitLabDiffRenderer()
         )
     }

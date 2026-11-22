@@ -49,9 +49,14 @@ nonisolated extension Project {
                 kind: "User",
                 fullPath: repository.owner.login
             ),
-            issuesAccessLevel: nil,
+            // Issues switched off on the repository -> "Off" tile.
+            issuesAccessLevel: repository.hasIssues == false
+                ? .disabled
+                : nil,
             mergeRequestsAccessLevel: nil,
             projectDescription: repository.projectDescription,
+            // `open_issues_count` includes pull requests: the
+            // overview counts real issues through search instead.
             openIssuesCount: nil,
             forksCount: nil
         )

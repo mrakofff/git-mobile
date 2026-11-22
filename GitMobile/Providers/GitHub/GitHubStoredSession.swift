@@ -6,6 +6,13 @@ nonisolated struct GitHubUserSummary: Codable, Equatable, Sendable {
     let name: String?
     let avatarURL: URL?
 
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case login
+        case name
+        case avatarURL = "avatar_url"
+    }
+
     var displayName: String {
         if
             let name,
