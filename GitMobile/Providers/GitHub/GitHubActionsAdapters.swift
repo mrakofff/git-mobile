@@ -771,11 +771,18 @@ nonisolated struct GitHubJobTraceLoader<
 
 /// GitHub prefixes every log line with an ISO-8601 timestamp (and the
 /// file starts with a BOM). The web UI hides them; on a phone they eat
-/// a third of the width and break the trace viewer's "first error"
-/// heuristics, so the file is rewritten without them before indexing.
+/// a third of the width, so the file is rewritten without them (and
+/// with `##[error]` annotations as `Error:` lines) before indexing.
 nonisolated enum GitHubJobLogNormalizer {
     private static let chunkByteCount = 1_024 * 1_024
     private static let newline = UInt8(ascii: "\n")
+
+    /// Workflow annotations become plain "Error: …" lines, which the
+    /// trace viewer's failure heuristics (`error:`) recognize.
+    private static let annotationRewrites: [(Data, Data)] = [
+        (Data("##[error]".utf8), Data("Error: ".utf8)),
+        (Data("##[warning]".utf8), Data("Warning: ".utf8)),
+    ]
 
     struct Output: Sendable {
         let fileURL: URL
@@ -818,8 +825,15 @@ nonisolated enum GitHubJobLogNormalizer {
         var isFirstChunk = true
 
         func emit(_ line: Data.SubSequence, terminated: Bool) throws {
-            let stripped = line.dropFirst(prefixLength(of: line))
-            var output = Data(stripped)
+            var output = Data(line.dropFirst(prefixLength(of: line)))
+            for (marker, replacement) in annotationRewrites
+            where output.starts(with: marker) {
+                output.replaceSubrange(
+                    0..<marker.count,
+                    with: replacement
+                )
+                break
+            }
             if terminated {
                 output.append(newline)
             }

@@ -742,10 +742,13 @@ struct GitHubJobLogTests {
         )
         #expect(lines.first == "Current runner version: '2.338.2'")
         #expect(lines[1] == "##[group]Runner Image Provisioner")
-        #expect(lines.contains("##[error]prek exited with code 1"))
+        #expect(lines.contains("Error: prek exited with code 1"))
+        // GitHub's own prefixes are gone; timestamps emitted by the
+        // tool inside the log line are content and stay.
+        #expect(lines.allSatisfy { !$0.hasPrefix("2026-11-21T19:18") })
         #expect(
-            lines.allSatisfy {
-                !$0.hasPrefix("2026-")
+            lines.contains {
+                $0.hasPrefix("2026-11-21T19:19:58.074820Z TRACE")
             }
         )
         // ANSI escapes survive for the terminal sanitizer.
@@ -836,7 +839,7 @@ struct GitHubJobLogTests {
         #expect(descriptor.lineCount > 5)
         #expect(
             descriptor.firstLikelyFailure != nil,
-            "the ##[error] line should be found"
+            "the error annotation should be found"
         )
         #expect(await loader.cachedDescriptor(for: key) == descriptor)
         #expect(
