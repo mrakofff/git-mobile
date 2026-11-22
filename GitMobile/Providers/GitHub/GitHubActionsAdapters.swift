@@ -678,9 +678,14 @@ nonisolated struct GitHubJobTraceLoader<
                 temporaryDirectory: workspace.directoryURL
             )
             try Task.checkCancellation()
+            let normalized = try GitHubJobLogNormalizer.normalize(
+                fileAt: downloaded.fileURL,
+                into: workspace.directoryURL
+            )
+            try Task.checkCancellation()
             let prepared = try await indexer.prepare(
-                traceFileURL: downloaded.fileURL,
-                byteCount: downloaded.byteCount,
+                traceFileURL: normalized.fileURL,
+                byteCount: normalized.byteCount,
                 in: workspace
             )
             try Task.checkCancellation()
@@ -759,5 +764,161 @@ nonisolated struct GitHubJobTraceLoader<
         case .storageFailure:
             .storage
         }
+    }
+}
+
+// MARK: - Log normalization
+
+/// GitHub prefixes every log line with an ISO-8601 timestamp (and the
+/// file starts with a BOM). The web UI hides them; on a phone they eat
+/// a third of the width and break the trace viewer's "first error"
+/// heuristics, so the file is rewritten without them before indexing.
+nonisolated enum GitHubJobLogNormalizer {
+    private static let chunkByteCount = 1_024 * 1_024
+    private static let newline = UInt8(ascii: "\n")
+
+    struct Output: Sendable {
+        let fileURL: URL
+        let byteCount: Int
+    }
+
+    /// Streams `source` into a new file in `directory` and deletes
+    /// `source`.
+    static func normalize(
+        fileAt source: URL,
+        into directory: URL
+    ) throws -> Output {
+        let target = directory.appending(
+            path: ".gitmobile-normalized-" + UUID().uuidString,
+            directoryHint: .notDirectory
+        )
+        guard
+            FileManager.default.createFile(
+                atPath: target.path,
+                contents: nil,
+                attributes: [
+                    .protectionKey:
+                        FileProtectionType
+                        .completeUntilFirstUserAuthentication
+                ]
+            )
+        else {
+            throw GitLabHTTPFileDownloadError.storageFailure
+        }
+
+        let reader = try FileHandle(forReadingFrom: source)
+        let writer = try FileHandle(forWritingTo: target)
+        defer {
+            try? reader.close()
+            try? writer.close()
+        }
+
+        var byteCount = 0
+        var carry = Data()
+        var isFirstChunk = true
+
+        func emit(_ line: Data.SubSequence, terminated: Bool) throws {
+            let stripped = line.dropFirst(prefixLength(of: line))
+            var output = Data(stripped)
+            if terminated {
+                output.append(newline)
+            }
+            try writer.write(contentsOf: output)
+            byteCount += output.count
+        }
+
+        do {
+            while
+                let chunk = try reader.read(upToCount: chunkByteCount),
+                !chunk.isEmpty
+            {
+                var buffer = carry + chunk
+                carry = Data()
+                if isFirstChunk {
+                    isFirstChunk = false
+                    if buffer.starts(with: [0xEF, 0xBB, 0xBF]) {
+                        buffer = buffer.dropFirst(3)
+                    }
+                }
+
+                var lineStart = buffer.startIndex
+                while
+                    let end = buffer[lineStart...]
+                        .firstIndex(of: newline)
+                {
+                    try emit(
+                        buffer[lineStart..<end],
+                        terminated: true
+                    )
+                    lineStart = buffer.index(after: end)
+                }
+                carry = Data(buffer[lineStart...])
+            }
+            if !carry.isEmpty {
+                try emit(carry[...], terminated: false)
+            }
+        } catch {
+            try? FileManager.default.removeItem(at: target)
+            throw GitLabHTTPFileDownloadError.storageFailure
+        }
+
+        try? FileManager.default.removeItem(at: source)
+        return Output(fileURL: target, byteCount: byteCount)
+    }
+
+    /// Byte length of a leading `YYYY-MM-DDTHH:MM:SS[.fraction]Z ` (the
+    /// separating space included), or 0 when the line has none.
+    static func prefixLength(
+        of line: Data.SubSequence
+    ) -> Int {
+        // Fixed part: 2026-11-21T19:18:41
+        let template = Array("0000-00-00T00:00:00".utf8)
+        let bytes = line.prefix(48)
+        var index = bytes.startIndex
+        for expected in template {
+            guard index < bytes.endIndex else {
+                return 0
+            }
+            let byte = bytes[index]
+            let matches =
+                expected == UInt8(ascii: "0")
+                ? (UInt8(ascii: "0")...UInt8(ascii: "9"))
+                    .contains(byte)
+                : byte == expected
+            guard matches else {
+                return 0
+            }
+            index = bytes.index(after: index)
+        }
+
+        if
+            index < bytes.endIndex,
+            bytes[index] == UInt8(ascii: ".")
+        {
+            index = bytes.index(after: index)
+            while
+                index < bytes.endIndex,
+                (UInt8(ascii: "0")...UInt8(ascii: "9"))
+                    .contains(bytes[index])
+            {
+                index = bytes.index(after: index)
+            }
+        }
+
+        guard
+            index < bytes.endIndex,
+            bytes[index] == UInt8(ascii: "Z")
+        else {
+            return 0
+        }
+        index = bytes.index(after: index)
+
+        if
+            index < bytes.endIndex,
+            bytes[index] == UInt8(ascii: " ")
+        {
+            index = bytes.index(after: index)
+        }
+        return bytes.distance(from: bytes.startIndex, to: index)
     }
 }
