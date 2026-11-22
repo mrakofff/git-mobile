@@ -166,6 +166,10 @@ final class HomePipelinesModel {
             return
         }
 
+        // A load cancelled mid-flight (the Home screen left the
+        // screen, e.g. a widget link opened a pipeline) must not leave
+        // `.loading` behind: `loadIfNeeded` only runs from `.idle`.
+        let previousStatus = status == .loading ? .idle : status
         status = .loading
         loadError = nil
 
@@ -190,6 +194,7 @@ final class HomePipelinesModel {
             )
 
             guard accountScope.check() else {
+                status = previousStatus
                 return
             }
 
@@ -212,6 +217,7 @@ final class HomePipelinesModel {
                 accountScope.check(),
                 !Task.isCancelled
             else {
+                status = previousStatus
                 return
             }
             loadError =

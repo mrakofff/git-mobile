@@ -95,3 +95,4 @@
 ## Группы и breadcrumbs
 - Новый case в `GitLabNativeRoute` ломает все exhaustive `switch` (Home, Search, `TodoCatchUpFixtureView`): ищи их по ошибке «switch must be exhaustive», а не по grep.
 - `owner` у проекта приходит только для personal namespace (`namespace.kind == "user"`) и только в полном (не `simple=true`) ответе: id пользователя для ссылки на профиль берём оттуда, id неймспейса — не id пользователя.
+- Модель с `status = .loading` и guard `loadIfNeeded` только из `.idle` обязана вернуть статус при отмене: `.task` корня NavigationStack отменяется при push (ссылка из виджета открывает pipeline сразу), и «loading» зависает навсегда. На ранних `return` в catch/guard восстанавливай предыдущий статус.
