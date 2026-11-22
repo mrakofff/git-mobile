@@ -82,3 +82,11 @@
 - «The test runner hung before establishing connection» — сбой окружения, не тестов (в логе нет `✘`): `simctl shutdown` + `boot` и повторный запуск тех же тестов.
 - Фильтр `-only-testing` с неверным именем не падает, а запускает 0 тестов и даёт «passed»: проверяй, что в xcresult есть ожидаемые тест-кейсы.
 - Список джоб с `include_retried=true` содержит и заменённые попытки: не предлагай Retry джобе, для которой есть более новая с тем же именем и стадией (`id` больше), иначе GitLab ответит 403, а общий маппинг покажет «нет прав».
+
+## GitHub Actions (G1)
+- `GitHubRESTRequest.path` с `?query` (ссылки Link) шёл через path-кодирование: `?` превращался в `%3F`, и вторые страницы давали 404. Теперь клиент отделяет встроенный query; новый путь пагинации всегда проверяй тестом на итоговый URL.
+- Memberwise-инициализаторов у GitLab-моделей нет (только `init(from:)`): адаптеры GitHub строят их через `init` в extension того же модуля, без JSON-пересборки.
+- Горизонт `.pipelines` включает раздел, но не Retry/Cancel/Track и не Home-модули: для них отдельные горизонты (`pipelineActions`, `pipelineTracking`, `homePipelines`). Новый провайдер с чтением Actions не должен получать запись и Live Activities по умолчанию.
+- Логи Actions: редирект на другой хост, BOM, timestamp на каждой строке, `##[error]`/`##[group]`. Скачивать общим `URLSessionGitLabHTTPFileDownloader` (он снимает креды при смене origin и режет размер), затем нормализовать файл; `##[error]` переписан в `Error:`, иначе индексатор не найдёт «первую ошибку».
+- `#require(... #require(...) ...)` внутри другого `#require` даёт «recursive expansion of macro»: выноси вложенное в отдельную строку.
+- Реальные ответы `gh api` на публичных репозиториях (cli/cli, home-assistant/core): имена джоб бывают с нераскрытым `${{ matrix.* }}`, у skipped-джоб `started_at` может быть раньше `created_at` соседей, а у run с `conclusion: action_required` нет джоб. Не полагайся на порядок и непустоту.
