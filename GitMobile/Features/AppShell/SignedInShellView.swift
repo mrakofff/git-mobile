@@ -693,6 +693,10 @@ struct SignedInShellView: View {
             pipelineActionService
         )
         .environment(
+            \.providerManifest,
+            providerManifest
+        )
+        .environment(
             \.gitLabMentionService,
             mentionService
         )

@@ -265,11 +265,22 @@ where Transport: GitLabHTTPTransport {
             resolvingAgainstBaseURL: false
         )!
 
+        // Pagination hands back `path?query` relative links; the query
+        // must not pass through path encoding (`?` would become %3F).
+        let pathAndQuery = request.path.split(
+            separator: "?",
+            maxSplits: 1,
+            omittingEmptySubsequences: false
+        )
+        let requestPath = pathAndQuery.first.map(String.init) ?? ""
+        let embeddedQuery =
+            pathAndQuery.count > 1 ? String(pathAndQuery[1]) : nil
+
         var pathComponents = components.path.split(
             separator: "/"
         )
         pathComponents.append(
-            contentsOf: request.path.split(
+            contentsOf: requestPath.split(
                 separator: "/"
             )
         )
@@ -280,7 +291,9 @@ where Transport: GitLabHTTPTransport {
                 withAllowedCharacters: .urlPathAllowed
             ) ?? path)
 
-        if !request.query.isEmpty {
+        if let embeddedQuery, !embeddedQuery.isEmpty {
+            components.percentEncodedQuery = embeddedQuery
+        } else if !request.query.isEmpty {
             components.queryItems = request.query.map {
                 URLQueryItem(
                     name: $0.key,

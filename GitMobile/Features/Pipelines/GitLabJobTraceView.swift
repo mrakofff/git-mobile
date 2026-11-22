@@ -140,6 +140,8 @@ struct GitLabJobTraceView: View {
         false
     @State private var jump:
         GitLabJobTraceJump?
+    @Environment(\.providerManifest)
+    private var providerManifest
     @FocusState private var
         isSearchFieldFocused: Bool
 
@@ -187,10 +189,12 @@ struct GitLabJobTraceView: View {
                             destination:
                                 destination
                         ) {
-                            GitLabLogoMark()
+                            ProviderLogoMark(
+                                manifest: providerManifest
+                            )
                         }
                         .accessibilityLabel(
-                            "Open job in GitLab"
+                            "Open job in \(providerManifest.displayName)"
                         )
                         .accessibilityIdentifier(
                             "jobTrace.openInGitLab"
@@ -254,7 +258,7 @@ struct GitLabJobTraceView: View {
                 systemImage:
                     "doc.text.magnifyingglass",
                 description:
-                    "GitLab did not return a log for this job."
+                    "No log is available for this job."
             )
         case .tooLarge:
             unavailableContent(
