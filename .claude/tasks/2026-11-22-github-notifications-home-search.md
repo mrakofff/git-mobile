@@ -1,6 +1,6 @@
 # Задача: GitHub уведомления, Home и Search (G5 из плана паритета)
 
-**Статус:** done (2026-11-22, ветка worktree-agent-a7410089cedf40e11:
+**Статус:** done (2026-11-22, влито в main 1483f48; ветка worktree-agent-a7410089cedf40e11:
 ab748af, 229161f, c214c09, d936d99, b969ee8)
 **Создана:** 2026-11-22
 **План:** .claude/plans/2026-11-21-github-parity.md
