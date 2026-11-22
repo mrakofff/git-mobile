@@ -256,26 +256,19 @@ struct HomeView: View {
                 await loadDashboard()
             }
             .toolbar {
+                // Hidden shared glass background: without it the
+                // avatar button renders as an oval, not a circle.
                 ToolbarItem(placement: .topBarLeading) {
-                    Button {
+                    HomeAccountToolbarButton(
+                        user: displayedUser
+                    ) {
                         sheetPresentation
                             .prepare(
                                 .account
                             )
-                    } label: {
-                        GitLabUserAvatar(
-                            user: displayedUser,
-                            size: 44
-                        )
                     }
-                    .buttonStyle(.plain)
-                    .contentShape(.circle)
-                    .accessibilityLabel(
-                        "Account for \(displayedUser.displayName)"
-                    )
-                    .accessibilityHint("Opens account settings.")
-                    .accessibilityIdentifier("home.accountButton")
                 }
+                .sharedBackgroundVisibility(.hidden)
 
                 ToolbarItemGroup(
                     placement: .topBarTrailing
@@ -1604,5 +1597,29 @@ struct HomeView: View {
             error,
             for: accountID
         )
+    }
+}
+
+/// Home toolbar account button. Extracted so the compiler can
+/// type-check the large `HomeView` body. The shared liquid glass
+/// background renders the circular avatar as an oval, so it is hidden.
+private struct HomeAccountToolbarButton: View {
+    let user: GitLabUserSummary
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            GitLabUserAvatar(
+                user: user,
+                size: 44
+            )
+        }
+        .buttonStyle(.plain)
+        .contentShape(.circle)
+        .accessibilityLabel(
+            "Account for \(user.displayName)"
+        )
+        .accessibilityHint("Opens account settings.")
+        .accessibilityIdentifier("home.accountButton")
     }
 }
