@@ -15,6 +15,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
     let projectStarringService:
         any ProjectStarringServing
     let userService: any GitLabUserServing
+    let groupLoader: any GitLabGroupLoading
     let issueLoader: any GitLabIssueLoading
     let mergeRequestLoader:
         any GitLabMergeRequestLoading
@@ -67,6 +68,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
         projectStarringService:
             any ProjectStarringServing,
         userService: any GitLabUserServing,
+        groupLoader: any GitLabGroupLoading,
         issueLoader: any GitLabIssueLoading,
         mergeRequestLoader:
             any GitLabMergeRequestLoading
@@ -107,6 +109,7 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
         self.projectStarringService =
             projectStarringService
         self.userService = userService
+        self.groupLoader = groupLoader
         self.issueLoader = issueLoader
         self.mergeRequestLoader = mergeRequestLoader
         self.mergeRequestApprovalService =
@@ -726,6 +729,13 @@ struct GitLabSearchTabView: View {    let session: GitLabStoredSession
                 route: userRoute,
                 service: userService,
                 session: session,
+                accountID: accountID,
+                appSession: appSession
+            )
+        case let .group(groupRoute):
+            GitLabGroupView(
+                route: groupRoute,
+                loader: groupLoader,
                 accountID: accountID,
                 appSession: appSession
             )

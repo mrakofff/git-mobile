@@ -264,7 +264,7 @@ struct ProjectsView: View {
     }
 }
 
-private struct GitLabProjectRow: View {
+struct GitLabProjectRow: View {
     let project: Project
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize

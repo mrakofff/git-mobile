@@ -677,6 +677,68 @@ nonisolated struct GitHubUnavailableUserService:
     }
 }
 
+nonisolated struct GitHubUnavailableGroupLoader:
+    GitLabGroupLoading,
+    Sendable
+{
+    func loadGroup(
+        path: String
+    ) async throws(ProviderError) -> GitLabGroup {
+        throw GitHubUnavailableService.notFound()
+    }
+
+    func loadGroup(
+        path: String,
+        refreshBehavior: CacheRefreshBehavior,
+        onResponse:
+            @escaping @Sendable (
+                APIResponseEvent<GitLabGroup>
+            ) async -> Void
+    ) async throws(ProviderError) {
+        throw GitHubUnavailableService.notFound()
+    }
+
+    func loadSubgroupsPage(
+        path: String,
+        after nextPageURL: URL?
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabGroup>
+    {
+        throw GitHubUnavailableService.notFound()
+    }
+
+    func loadSubgroupsFirstPage(
+        path: String,
+        refreshBehavior: CacheRefreshBehavior,
+        onPage:
+            @escaping @Sendable (
+                ResourcePageEvent<GitLabGroup>
+            ) async -> Void
+    ) async throws(ProviderError) {
+        throw GitHubUnavailableService.notFound()
+    }
+
+    func loadProjectsPage(
+        path: String,
+        after nextPageURL: URL?
+    ) async throws(ProviderError)
+        -> ResourcePage<Project>
+    {
+        throw GitHubUnavailableService.notFound()
+    }
+
+    func loadProjectsFirstPage(
+        path: String,
+        refreshBehavior: CacheRefreshBehavior,
+        onPage:
+            @escaping @Sendable (
+                ResourcePageEvent<Project>
+            ) async -> Void
+    ) async throws(ProviderError) {
+        throw GitHubUnavailableService.notFound()
+    }
+}
+
 nonisolated struct GitHubUnavailableTodoLoader:
     GitLabTodoLoading,
     GitLabTodoMutating,
@@ -884,6 +946,7 @@ nonisolated struct GitHubProvider: GitProvider {
             projectStarringService:
                 GitHubUnavailableProjectStarringService(),
             userService: GitHubUnavailableUserService(),
+            groupLoader: GitHubUnavailableGroupLoader(),
             commitLoader: GitHubCommitLoaderAdapter(
                 client: client,
                 resolver: resolver

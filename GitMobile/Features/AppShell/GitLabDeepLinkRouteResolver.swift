@@ -17,6 +17,7 @@ nonisolated enum GitLabNativeRoute:
         RepositoryFileRoute
     )
     case user(GitLabUserRoute)
+    case group(GitLabGroupRoute)
 }
 
 typealias GitLabNativeNavigationAction =

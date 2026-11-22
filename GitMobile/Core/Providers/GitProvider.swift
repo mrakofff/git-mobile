@@ -189,6 +189,7 @@ nonisolated struct SessionProviders: Sendable {
     let projectLoader: any ProjectLoading & ProjectResolving
     let projectStarringService: any ProjectStarringServing
     let userService: any GitLabUserServing
+    let groupLoader: any GitLabGroupLoading
     let commitLoader: any CommitLoading
     let projectOverviewLoader: any GitLabProjectOverviewLoading
     let repositoryLoader: any RepositoryLoading
@@ -234,6 +235,7 @@ nonisolated struct SessionProviders: Sendable {
         projectStarringService: any
             ProjectStarringServing,
         userService: any GitLabUserServing,
+        groupLoader: any GitLabGroupLoading,
         commitLoader: any CommitLoading,
         projectOverviewLoader: any
             GitLabProjectOverviewLoading,
@@ -277,6 +279,7 @@ nonisolated struct SessionProviders: Sendable {
         self.projectStarringService =
             projectStarringService
         self.userService = userService
+        self.groupLoader = groupLoader
         self.commitLoader = commitLoader
         self.projectOverviewLoader =
             projectOverviewLoader

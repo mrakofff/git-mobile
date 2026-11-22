@@ -300,7 +300,10 @@ struct GitLabProjectDetailView: View {
                 spacing: 20
             ) {
                 GitLabProjectSummaryCard(
-                    project: project
+                    project: project,
+                    showsBreadcrumb:
+                        providerManifest.id
+                        == GitLabProvider.manifest.id
                 )
 
                 if

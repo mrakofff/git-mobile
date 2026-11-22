@@ -91,3 +91,7 @@
 - Логи Actions: редирект на другой хост, BOM, timestamp на каждой строке, `##[error]`/`##[group]`. Скачивать общим `URLSessionGitLabHTTPFileDownloader` (он снимает креды при смене origin и режет размер), затем нормализовать файл; `##[error]` переписан в `Error:`, иначе индексатор не найдёт «первую ошибку».
 - `#require(... #require(...) ...)` внутри другого `#require` даёт «recursive expansion of macro»: выноси вложенное в отдельную строку.
 - Реальные ответы `gh api` на публичных репозиториях (cli/cli, home-assistant/core): имена джоб бывают с нераскрытым `${{ matrix.* }}`, у skipped-джоб `started_at` может быть раньше `created_at` соседей, а у run с `conclusion: action_required` нет джоб. Не полагайся на порядок и непустоту.
+
+## Группы и breadcrumbs
+- Новый case в `GitLabNativeRoute` ломает все exhaustive `switch` (Home, Search, `TodoCatchUpFixtureView`): ищи их по ошибке «switch must be exhaustive», а не по grep.
+- `owner` у проекта приходит только для personal namespace (`namespace.kind == "user"`) и только в полном (не `simple=true`) ответе: id пользователя для ссылки на профиль берём оттуда, id неймспейса — не id пользователя.
