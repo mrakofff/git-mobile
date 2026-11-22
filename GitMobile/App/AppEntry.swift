@@ -209,6 +209,9 @@ struct GitMobileApp: App {
     private var prunesPipelineSubscriptions: Bool {
         #if DEBUG
             return !usesPipelineActivityFixture
+                && !ProcessInfo.processInfo.arguments.contains(
+                    "branch_follow_preset"
+                )
         #else
             return true
         #endif

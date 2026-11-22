@@ -32,6 +32,11 @@ nonisolated struct PipelineSubscription:
     }
 }
 
+/// The one symbol for "follow this pipeline live" across the app.
+enum PipelineTrackingSymbol {
+    static let name = "dot.radiowaves.left.and.right"
+}
+
 /// Where subscriptions live between launches.
 @MainActor
 protocol PipelineSubscriptionStoring {

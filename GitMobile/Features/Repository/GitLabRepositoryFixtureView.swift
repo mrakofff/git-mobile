@@ -28,8 +28,23 @@
                 FileGitLabIssueCreationDraftStore()
         )
 
+        @Environment(PipelineActivityTracker.self)
+        private var tracker: PipelineActivityTracker?
+
         var body: some View {
             NavigationStack {
+                if ProcessInfo.processInfo.arguments.contains(
+                    "branch_follow_fixture"
+                ) {
+                    GitLabProjectBranchListView(
+                        project: GitLabRepositoryFixtureLoader
+                            .project,
+                        loader: loader,
+                        accountID: accountID,
+                        appSession: appSession,
+                        canFollowPipelines: true
+                    )
+                } else {
                 GitLabRepositoryView(
                     project:
                         GitLabRepositoryFixtureLoader
@@ -42,11 +57,30 @@
                     accountID: accountID,
                     appSession: appSession
                 )
+                }
             }
             .environment(
                 \.gitLabMarkdownImageLoader,
                 imageLoader
             )
+            .task {
+                guard
+                    ProcessInfo.processInfo.arguments.contains(
+                        "branch_follow_preset"
+                    )
+                else {
+                    return
+                }
+                _ = await tracker?.subscribe(
+                    PipelineSubscription(
+                        accountID: accountID,
+                        projectID: 42,
+                        projectPath: "example/demo-project",
+                        ref: "develop"
+                    ),
+                    isProActive: true
+                )
+            }
         }
     }
 

@@ -316,7 +316,7 @@ struct AccountView: View {
                     HStack {
                         Label(
                             "Tracked pipelines",
-                            systemImage: "pin.fill"
+                            systemImage: PipelineTrackingSymbol.name
                         )
                         Spacer()
                         Text(tracker.subscriptions.count, format: .number)

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Toolbar menu on the pipeline detail: pin this pipeline to the Lock
+/// Toolbar menu on the pipeline detail: follow this pipeline on the Lock
 /// Screen, or follow every pipeline of its branch or project (Pro).
 /// Everything runs while the app is open; there is no push.
 struct GitLabPipelineTrackingMenu: View {
@@ -50,7 +50,9 @@ struct GitLabPipelineTrackingMenu: View {
                 } label: {
                     Label(
                         "This pipeline",
-                        systemImage: isTracking ? "checkmark" : "pin"
+                        systemImage: isTracking
+                            ? "checkmark"
+                            : PipelineTrackingSymbol.name
                     )
                 }
                 .disabled(
@@ -69,11 +71,12 @@ struct GitLabPipelineTrackingMenu: View {
                     subscription: subscription(ref: nil)
                 )
             } label: {
-                Image(
-                    systemName: isTracking || isFollowed
-                        ? "pin.fill"
-                        : "pin"
-                )
+                Image(systemName: PipelineTrackingSymbol.name)
+                    .foregroundStyle(
+                        isTracking || isFollowed
+                            ? Color.accentColor
+                            : Color.primary
+                    )
             }
             .accessibilityLabel("Track on Lock Screen")
             .accessibilityHint(

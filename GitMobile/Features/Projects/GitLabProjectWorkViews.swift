@@ -188,7 +188,13 @@ struct GitLabProjectWorkSection: View {
                         project: project,
                         loader: repositoryLoader,
                         accountID: accountID,
-                        appSession: appSession
+                        appSession: appSession,
+                        canFollowPipelines:
+                            providerManifest.id
+                                == GitLabProvider.manifest.id
+                            && providerManifest.supports(
+                                .pipelines
+                            )
                     )
                 } label: {
                     GitLabProjectWorkRow(
@@ -484,20 +490,30 @@ struct GitLabProjectBranchListView: View {
     let loader: any RepositoryBrowsing
     let accountID: GitLabAccountID
     let appSession: AppSession
+    let canFollowPipelines: Bool
 
     @State private var model:
         RepositoryBranchesModel
+    @State private var showsPaywall = false
+    @State private var followFailure: String?
+
+    @Environment(PipelineActivityTracker.self)
+    private var tracker: PipelineActivityTracker?
+    @Environment(ProEntitlementStore.self)
+    private var proStore: ProEntitlementStore?
 
     init(
         project: Project,
         loader: any RepositoryBrowsing,
         accountID: GitLabAccountID,
-        appSession: AppSession
+        appSession: AppSession,
+        canFollowPipelines: Bool = false
     ) {
         self.project = project
         self.loader = loader
         self.accountID = accountID
         self.appSession = appSession
+        self.canFollowPipelines = canFollowPipelines
         _model = State(
             initialValue:
                 RepositoryBranchesModel(
@@ -524,6 +540,66 @@ struct GitLabProjectBranchListView: View {
             .accessibilityIdentifier(
                 "project.branches"
             )
+            .alert(
+                "Couldn’t follow branch",
+                isPresented: Binding(
+                    get: { followFailure != nil },
+                    set: { if !$0 { followFailure = nil } }
+                )
+            ) {
+                Button("OK") {
+                    followFailure = nil
+                }
+            } message: {
+                Text(followFailure ?? "")
+            }
+            .sheet(isPresented: $showsPaywall) {
+                NavigationStack {
+                    ProPaywallView(isSheet: true)
+                }
+                .presentationDragIndicator(.visible)
+            }
+    }
+
+    private func subscription(
+        for branch: RepositoryBranch
+    ) -> PipelineSubscription {
+        PipelineSubscription(
+            accountID: accountID,
+            projectID: project.id,
+            projectPath: project.pathWithNamespace,
+            ref: branch.name
+        )
+    }
+
+    private func toggleFollow(_ branch: RepositoryBranch) {
+        guard let tracker else {
+            return
+        }
+        let subscription = subscription(for: branch)
+        Task {
+            if tracker.isSubscribed(subscription) {
+                await tracker.unsubscribe(subscription)
+                return
+            }
+            if let proStore, !proStore.hasLoadedEntitlements {
+                await proStore.refreshEntitlements()
+            }
+            switch await tracker.subscribe(
+                subscription,
+                isProActive: proStore?.isProActive ?? false
+            ) {
+            case .started:
+                break
+            case .requiresPro:
+                showsPaywall = true
+            case .disabled:
+                followFailure =
+                    "Live Activities are turned off. Enable them for Git Mobile in Settings."
+            case let .failed(message):
+                followFailure = message
+            }
+        }
     }
 
     @ViewBuilder
@@ -572,7 +648,13 @@ struct GitLabProjectBranchListView: View {
                 model
                     .sortedRepositoryBranches
             ) { branch in
-                GitLabProjectBranchRow(branch: branch)
+                GitLabProjectBranchRow(
+                    branch: branch,
+                    isFollowed: followState(branch),
+                    onToggleFollow: canFollowPipelines && tracker != nil
+                        ? { toggleFollow(branch) }
+                        : nil
+                )
                     .task {
                         await model
                             .loadNextPageIfNeeded(
@@ -614,6 +696,10 @@ struct GitLabProjectBranchListView: View {
         }
     }
 
+    private func followState(_ branch: RepositoryBranch) -> Bool {
+        tracker?.isSubscribed(subscription(for: branch)) ?? false
+    }
+
     private func refresh() async {
         await model.refresh()
         await handleAuthenticationFailure()
@@ -638,8 +724,39 @@ struct GitLabProjectBranchListView: View {
 
 private struct GitLabProjectBranchRow: View {
     let branch: RepositoryBranch
+    let isFollowed: Bool
+    let onToggleFollow: (() -> Void)?
 
     var body: some View {
+        row
+            .swipeActions(edge: .trailing) {
+                if let onToggleFollow {
+                    Button(action: onToggleFollow) {
+                        Label(
+                            isFollowed ? "Unfollow" : "Follow",
+                            systemImage: PipelineTrackingSymbol.name
+                        )
+                    }
+                    .tint(isFollowed ? .gray : .accentColor)
+                }
+            }
+            .contextMenu {
+                if let onToggleFollow {
+                    Button(action: onToggleFollow) {
+                        Label(
+                            isFollowed
+                                ? "Stop following pipelines"
+                                : "Follow pipelines on \(branch.name)",
+                            systemImage: isFollowed
+                                ? "checkmark"
+                                : PipelineTrackingSymbol.name
+                        )
+                    }
+                }
+            }
+    }
+
+    private var row: some View {
         HStack(spacing: 10) {
             Image(systemName: "arrow.triangle.branch")
                 .foregroundStyle(Color.accentColor)
@@ -663,6 +780,12 @@ private struct GitLabProjectBranchRow: View {
             }
 
             Spacer(minLength: 8)
+
+            if isFollowed {
+                Image(systemName: PipelineTrackingSymbol.name)
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityLabel("Following pipelines")
+            }
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
