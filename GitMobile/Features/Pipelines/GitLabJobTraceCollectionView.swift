@@ -10,6 +10,7 @@ struct GitLabJobTraceCollectionView:
     let jump: GitLabJobTraceJump?
     let rowHeight: CGFloat
     let glyphWidth: CGFloat
+    let wrapsLines: Bool
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
@@ -28,14 +29,9 @@ struct GitLabJobTraceCollectionView:
             itemCount:
                 document.lineCount,
             rowHeight: rowHeight,
-            contentWidth:
-                GitLabJobTraceLayoutMetrics
-                .contentWidth(
-                    renderedByteCount: 0,
-                    glyphWidth: glyphWidth,
-                    lineCount:
-                        document.lineCount
-                )
+            contentWidth: 1,
+            wrapsLines: wrapsLines,
+            availableTextWidth: 1
         )
 
         let collectionView =
@@ -45,6 +41,8 @@ struct GitLabJobTraceCollectionView:
             )
         collectionView.backgroundColor =
             .appSurface
+        collectionView.isDirectionalLockEnabled =
+            true
         collectionView.alwaysBounceVertical =
             true
         collectionView.alwaysBounceHorizontal =
@@ -91,6 +89,9 @@ struct GitLabJobTraceCollectionView:
             rowHeight: rowHeight,
             glyphWidth: glyphWidth
         )
+        context.coordinator.setWrapsLines(
+            wrapsLines
+        )
         context.coordinator.apply(jump)
     }
 
@@ -123,6 +124,7 @@ struct GitLabJobTraceCollectionView:
             Int?
         private var rowHeight: CGFloat = 22
         private var glyphWidth: CGFloat = 7.6
+        private var wrapsLines = true
         private var lastJumpID: UUID?
         private var loadTask:
             Task<Void, Never>?
@@ -185,7 +187,8 @@ struct GitLabJobTraceCollectionView:
                     selectedLineIndex
                     == indexPath.item,
                 gutterWidth:
-                    gutterWidth
+                    gutterWidth,
+                wrapsLines: wrapsLines
             )
             if line == nil {
                 requestLoad(
@@ -311,6 +314,23 @@ struct GitLabJobTraceCollectionView:
                     .compactMap { $0 }
                 )
             }
+        }
+
+        fileprivate func setWrapsLines(
+            _ wraps: Bool
+        ) {
+            guard wrapsLines != wraps else {
+                return
+            }
+            wrapsLines = wraps
+            collectionView?.reloadData()
+            updateLayout()
+        }
+
+        func loadedText(
+            forLine index: Int
+        ) -> String? {
+            viewport.line(at: index)?.text
         }
 
         fileprivate func apply(
@@ -453,12 +473,18 @@ struct GitLabJobTraceCollectionView:
             else {
                 return
             }
+            let textColumnWidth =
+                collectionView
+                .flatMap(\.bounds)?.width
+                ?? 0
             _ = layout.configure(
                 itemCount:
                     viewport.lineCount,
                 rowHeight: rowHeight,
                 contentWidth:
-                    GitLabJobTraceLayoutMetrics
+                    wrapsLines
+                    ? .zero
+                    : GitLabJobTraceLayoutMetrics
                     .contentWidth(
                         renderedByteCount:
                             viewport
@@ -468,6 +494,13 @@ struct GitLabJobTraceCollectionView:
                         lineCount:
                             viewport
                             .lineCount
+                    ),
+                wrapsLines: wrapsLines,
+                availableTextWidth:
+                    max(
+                        1,
+                        textColumnWidth
+                        - gutterWidth - 16
                     )
             )
         }
@@ -657,15 +690,23 @@ GitLabJobTraceCollectionViewLayout:
 {
     private(set) var rowHeight:
         CGFloat = 22
+    private(set) var wrapsLines = false
     private var itemCount = 0
     private var requestedContentWidth:
         CGFloat = 320
+    private var availableTextWidth:
+        CGFloat = 320
+    private var wrappedLineHeights:
+        [Int: CGFloat] = [:]
+    private var prefixHeights: [CGFloat] = []
 
     @discardableResult
     func configure(
         itemCount: Int,
         rowHeight: CGFloat,
-        contentWidth: CGFloat
+        contentWidth: CGFloat,
+        wrapsLines: Bool,
+        availableTextWidth: CGFloat
     ) -> Bool {
         let itemCount = max(
             0,
@@ -685,6 +726,11 @@ GitLabJobTraceCollectionViewLayout:
                     != rowHeight
                 || requestedContentWidth
                     != contentWidth
+                || self.wrapsLines
+                    != wrapsLines
+                || self
+                    .availableTextWidth
+                    != availableTextWidth
         else {
             return false
         }
@@ -692,6 +738,17 @@ GitLabJobTraceCollectionViewLayout:
         self.rowHeight = rowHeight
         requestedContentWidth =
             contentWidth
+        self.wrapsLines = wrapsLines
+        self.availableTextWidth =
+            max(1, availableTextWidth)
+        prefixHeights.removeAll()
+        if self.itemCount != itemCount
+            || self.wrapsLines
+                != wrapsLines
+        {
+            wrappedLineHeights
+                .removeAll()
+        }
         invalidateLayout()
         return true
     }
@@ -702,10 +759,13 @@ GitLabJobTraceCollectionViewLayout:
         let bounds =
             collectionView?.bounds
             ?? .zero
+        let contentWidth = wrapsLines
+            ? bounds.width
+            : requestedContentWidth
         return CGSize(
             width: max(
                 bounds.width,
-                requestedContentWidth
+                contentWidth
             ),
             height: max(
                 bounds.height,
@@ -726,32 +786,74 @@ GitLabJobTraceCollectionViewLayout:
         else {
             return []
         }
-        let first = max(
-            0,
-            Int(
-                floor(
-                    rect.minY
-                        / rowHeight
+        if !wrapsLines {
+            let first = max(
+                0,
+                Int(
+                    floor(
+                        rect.minY
+                            / rowHeight
+                    )
                 )
             )
-        )
-        let last = min(
-            itemCount - 1,
-            Int(
-                floor(
-                    max(
-                        rect.minY,
-                        rect.maxY - 1
-                    ) / rowHeight
+            let last = min(
+                itemCount - 1,
+                Int(
+                    floor(
+                        max(
+                            rect.minY,
+                            rect.maxY - 1
+                        ) / rowHeight
+                    )
                 )
             )
-        )
-        guard first <= last else {
-            return []
+            guard first <= last else {
+                return []
+            }
+            return (first...last).map {
+                attributes(
+                    forItem: $0,
+                    height: rowHeight
+                )
+            }
         }
-        return (first...last).map {
-            attributes(forItem: $0)
+
+        var attributesItems:
+            [UICollectionViewLayoutAttributes] =
+                []
+        var item = 0
+        while item < itemCount {
+            let y = yOffset(forItem: item)
+            if y > rect.maxY {
+                break
+            }
+            let height =
+                rowHeight(forItem: item)
+            if y + height > rect.minY {
+                attributesItems.append(
+                    attributes(
+                        forItem: item,
+                        height: height
+                    )
+                )
+            }
+            item += 1
         }
+        if attributesItems.isEmpty,
+            itemCount > 0,
+            rect.maxY >= collectionViewContentSize.height
+        {
+            let last = itemCount - 1
+            attributesItems.append(
+                attributes(
+                    forItem: last,
+                    height: rowHeight(
+                        forItem: last
+                    )
+                )
+            )
+        }
+        return attributesItems
     }
 
     override func layoutAttributesForItem(
@@ -765,7 +867,10 @@ GitLabJobTraceCollectionViewLayout:
             return nil
         }
         return attributes(
-            forItem: indexPath.item
+            forItem: indexPath.item,
+            height: rowHeight(
+                forItem: indexPath.item
+            )
         )
     }
 
@@ -779,8 +884,79 @@ GitLabJobTraceCollectionViewLayout:
             != collectionView.bounds.size
     }
 
-    private func attributes(
+    func rowHeight(forItem item: Int) -> CGFloat {
+        guard wrapsLines else {
+            return rowHeight
+        }
+        if let height =
+            wrappedLineHeights[item]
+        {
+            return height
+        }
+        let text = coordinatorText(forItem: item)
+        let textWidth = max(
+            1,
+            availableTextWidth
+        )
+        let rows: Int
+        if let text {
+            // Real measurement against the actual font.
+            let font = UIFont.monospacedSystemFont(
+                ofSize: 12,
+                weight: .regular
+            )
+            let width = (text as NSString)
+                .size(
+                    withAttributes: [
+                        .font: font
+                    ]
+                )
+                .width
+            rows = max(
+                1,
+                Int(ceil(width / textWidth))
+            )
+        } else {
+            rows = 1
+        }
+        let height = CGFloat(rows)
+            * rowHeight
+        wrappedLineHeights[item] = height
+        if !prefixHeights.isEmpty,
+            prefixHeights.count == item
+        {
+            prefixHeights.append(
+                prefixHeights[item - 1]
+                    + height
+            )
+        } else if item == 0 {
+            prefixHeights = [0]
+        } else if prefixHeights.count > item {
+            // Stale: measured later rows early.
+            prefixHeights.removeSubrange(item...)
+        }
+        return height
+    }
+
+    private func coordinatorText(
         forItem item: Int
+    ) -> String? {
+        guard
+            let layoutDelegate =
+                collectionView?.delegate
+                    as?
+                    GitLabJobTraceCollectionView
+                    .Coordinator
+        else {
+            return nil
+        }
+        return layoutDelegate
+            .loadedText(forLine: item)
+    }
+
+    private func attributes(
+        forItem item: Int,
+        height: CGFloat
     ) -> UICollectionViewLayoutAttributes {
         let attributes =
             UICollectionViewLayoutAttributes(
@@ -792,18 +968,42 @@ GitLabJobTraceCollectionViewLayout:
             )
         attributes.frame = CGRect(
             x: 0,
-            y:
-                CGFloat(item)
-                * rowHeight,
+            y: yOffset(forItem: item),
             width:
                 collectionViewContentSize
                 .width,
-            height: rowHeight
+            height: height
         )
         return attributes
     }
-}
 
+    /// `y` of an item: prefix sum of row heights.
+    /// Lazy prefix array; memoized across layout passes.
+    private func yOffset(
+        forItem item: Int
+    ) -> CGFloat {
+        if !wrapsLines {
+            return CGFloat(item)
+                * rowHeight
+        }
+        if prefixHeights.isEmpty {
+            prefixHeights = [0]
+        }
+        while prefixHeights.count
+            <= item
+        {
+            let index =
+                prefixHeights.count - 1
+            prefixHeights.append(
+                prefixHeights[index]
+                    + rowHeight(
+                        forItem: index
+                    )
+            )
+        }
+        return prefixHeights[item]
+    }
+}
 @MainActor
 private final class
 GitLabJobTraceCollectionViewCell:
@@ -833,7 +1033,7 @@ GitLabJobTraceCollectionViewCell:
         textLabel.textColor = .label
         textLabel.numberOfLines = 1
         textLabel.lineBreakMode =
-            .byClipping
+            .byTruncatingTail
         textLabel
             .adjustsFontForContentSizeCategory =
             true
@@ -892,7 +1092,8 @@ GitLabJobTraceCollectionViewCell:
         index: Int,
         line: GitLabJobTraceLine?,
         isSelected: Bool,
-        gutterWidth: CGFloat
+        gutterWidth: CGFloat,
+        wrapsLines: Bool
     ) {
         let font =
             UIFontMetrics(
@@ -915,6 +1116,12 @@ GitLabJobTraceCollectionViewCell:
         lineNumberLabel.text =
             String(index + 1)
         textLabel.text = line?.text
+        textLabel.numberOfLines =
+            wrapsLines ? 0 : 1
+        textLabel.lineBreakMode =
+            wrapsLines
+                ? .byWordWrapping
+                : .byClipping
         contentView.backgroundColor =
             isSelected
             ? UIColor.systemOrange

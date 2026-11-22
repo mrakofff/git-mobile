@@ -346,85 +346,113 @@ private struct GitLabProjectTool: Identifiable {
     let systemImage: String
     let tint: Color
     let id: String
+    /// Horizon solving the tool, or `nil` when it works for
+    /// every provider. Tools without a served horizon do not
+    /// appear in the grid.
+    let horizon: ProviderHorizon?
 
+    /// The tools each covered tool really serves. `nil` means the
+    /// tool works for every provider.
     static let all: [GitLabProjectTool] = [
         .init(
             title: "Boards",
             systemImage: "rectangle.split.3x1",
             tint: .purple,
-            id: "boards"
+            id: "boards",
+            horizon: nil
         ),
         .init(
             title: "Labels",
             systemImage: "tag.circle.fill",
             tint: .indigo,
-            id: "labels"
+            id: "labels",
+            horizon: .issues
         ),
         .init(
             title: "Milestones",
             systemImage: "flag.fill",
             tint: .indigo,
-            id: "milestones"
+            id: "milestones",
+            horizon: nil
         ),
         .init(
             title: "Tags",
             systemImage: "ticket",
             tint: .pink,
-            id: "tags"
+            id: "tags",
+            horizon: .repository
         ),
         .init(
             title: "Wiki",
             systemImage: "book.fill",
             tint: .blue,
-            id: "wiki"
+            id: "wiki",
+            horizon: nil
         ),
         .init(
             title: "Activity",
             systemImage: "bolt.fill",
             tint: .blue,
-            id: "activity"
+            id: "activity",
+            horizon: nil
         ),
         .init(
             title: "Members",
             systemImage: "person.2.fill",
             tint: .gray,
-            id: "members"
+            id: "members",
+            horizon: nil
         ),
         .init(
             title: "Registry",
             systemImage: "shippingbox.fill",
             tint: .orange,
-            id: "registry"
+            id: "registry",
+            horizon: nil
         ),
         .init(
             title: "DevOps",
             systemImage: "wrench.and.screwdriver.fill",
             tint: .orange,
-            id: "devops"
+            id: "devops",
+            horizon: nil
         ),
         .init(
             title: "Branch Graph",
             systemImage: "point.topleft.down.curvedto.point.bottomright.up",
             tint: .teal,
-            id: "branch-graph"
+            id: "branch-graph",
+            horizon: nil
         ),
         .init(
             title: "Compare",
             systemImage: "arrow.left.arrow.right",
             tint: .teal,
-            id: "compare"
+            id: "compare",
+            horizon: nil
         ),
         .init(
             title: "Snippets",
             systemImage: "scissors",
             tint: .blue,
-            id: "snippets"
+            id: "snippets",
+            horizon: nil
         ),
     ]
 }
 
 struct GitLabProjectToolsSection: View {
+    @Environment(\.providerManifest)
+    private var providerManifest
+
     var body: some View {
+        let servedTools =
+            GitLabProjectTool.all.filter {
+                maybe in
+                maybe.horizon.map {
+                    providerManifest.supports($0)
+                } ?? true
+            }
         DetailSection(title: "Tools") {
             LazyVGrid(
                 columns: Array(
@@ -434,7 +462,7 @@ struct GitLabProjectToolsSection: View {
                 spacing: 16
             ) {
                 ForEach(
-                    GitLabProjectTool.all
+                    servedTools
                 ) { tool in
                     NavigationLink {
                         GitLabProjectComingSoonView(

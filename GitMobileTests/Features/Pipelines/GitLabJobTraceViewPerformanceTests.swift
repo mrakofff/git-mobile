@@ -299,7 +299,8 @@ private final class JobTraceRendererHost {
                         document: document,
                         selectedLineIndex:
                             nil,
-                        jump: nil
+                        jump: nil,
+                        wrapsLines: false
                     )
             )
         guard

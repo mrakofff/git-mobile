@@ -140,6 +140,10 @@ struct GitLabJobTraceView: View {
         false
     @State private var jump:
         GitLabJobTraceJump?
+    /// Wrapping keeps long CI lines readable on a phone; the
+    /// horizontal-only mode is the escape hatch for wide diffs.
+    @AppStorage("jobTrace.wrapsLines") private var
+        wrapsLines = true
     @Environment(\.providerManifest)
     private var providerManifest
     @FocusState private var
@@ -177,6 +181,28 @@ struct GitLabJobTraceView: View {
                 .inline
             )
             .toolbar {
+                ToolbarItem(
+                    placement:
+                        .topBarTrailing
+                ) {
+                    Button {
+                        wrapsLines.toggle()
+                    } label: {
+                        Image(systemName:
+                            wrapsLines
+                            ? "arrow.up.and.line.horizontal.and.arrow.down"
+                            : "arrow.left.and.line.vertical.and.arrow.right"
+                        )
+                    }
+                    .accessibilityLabel(
+                        wrapsLines
+                            ? "Switch to horizontal scrolling"
+                            : "Wrap long lines"
+                    )
+                    .accessibilityIdentifier(
+                        "jobTrace.toggleWrap"
+                    )
+                }
                 if
                     let destination =
                         model.context.webURL
@@ -328,7 +354,8 @@ struct GitLabJobTraceView: View {
                         document: document,
                         selectedLineIndex:
                             selectedLineIndex,
-                        jump: jump
+                        jump: jump,
+                        wrapsLines: wrapsLines
                     )
                     .id(
                         descriptor
@@ -824,6 +851,7 @@ struct GitLabJobTraceLineSurface: View {
         GitLabJobTraceDocument
     let selectedLineIndex: Int?
     let jump: GitLabJobTraceJump?
+    let wrapsLines: Bool
 
     @ScaledMetric(relativeTo: .caption)
     private var rowHeight: CGFloat = 22
@@ -834,12 +862,14 @@ struct GitLabJobTraceLineSurface: View {
         document:
             GitLabJobTraceDocument,
         selectedLineIndex: Int?,
-        jump: GitLabJobTraceJump?
+        jump: GitLabJobTraceJump?,
+        wrapsLines: Bool
     ) {
         self.document = document
         self.selectedLineIndex =
             selectedLineIndex
         self.jump = jump
+        self.wrapsLines = wrapsLines
     }
 
     var body: some View {
@@ -849,7 +879,8 @@ struct GitLabJobTraceLineSurface: View {
                 selectedLineIndex,
             jump: jump,
             rowHeight: rowHeight,
-            glyphWidth: glyphWidth
+            glyphWidth: glyphWidth,
+            wrapsLines: wrapsLines
         )
         .accessibilityIdentifier(
             "jobTrace.lines"
