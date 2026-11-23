@@ -9,6 +9,8 @@ import Foundation
 enum GitHubDeviceFlowRuntimeConfiguration {
     static let environmentKey = "GITHUB_COM_OAUTH_CLIENT_ID"
     static let informationPropertyListKey = "GitHubComOAuthClientID"
+    static let secretEnvironmentKey = "GITHUB_COM_OAUTH_CLIENT_SECRET"
+    static let secretInformationPropertyListKey = "GitHubComOAuthClientSecret"
 
     static func githubComClientID(
         environment: [String: String] = ProcessInfo.processInfo.environment,
@@ -17,6 +19,20 @@ enum GitHubDeviceFlowRuntimeConfiguration {
         normalizedClientID(environment[environmentKey])
             ?? normalizedClientID(
                 informationPropertyList?[informationPropertyListKey] as? String
+            )
+    }
+
+    /// Empty in builds without a local Secrets.xcconfig: the web flow
+    /// needs it for the token exchange and the sign-in falls back to
+    /// the Device Flow, which does not.
+    static func githubComClientSecret(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        informationPropertyList: [String: Any]? = Bundle.main.infoDictionary
+    ) -> String? {
+        normalizedClientID(environment[secretEnvironmentKey])
+            ?? normalizedClientID(
+                informationPropertyList?[secretInformationPropertyListKey]
+                    as? String
             )
     }
 

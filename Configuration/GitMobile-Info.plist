@@ -41,6 +41,8 @@
 	<string>$(GITLAB_COM_OAUTH_APPLICATION_ID)</string>
 	<key>GitHubComOAuthClientID</key>
 	<string>$(GITHUB_COM_OAUTH_CLIENT_ID)</string>
+	<key>GitHubComOAuthClientSecret</key>
+	<string>$(GITHUB_COM_OAUTH_CLIENT_SECRET)</string>
 	<key>SubscriptionProductID</key>
 	<string>$(SUBSCRIPTION_PRODUCT_ID)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

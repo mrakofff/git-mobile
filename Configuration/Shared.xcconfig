@@ -1,0 +1,19 @@
+// Shared build settings for GitMobile.
+//
+// Non-secret provider/application identifiers live here so a fresh
+// clone builds without extra setup. Values are resolved into
+// Configuration/GitMobile-Info.plist via $(VAR) placeholders.
+//
+// Local, git-ignored secrets (client secret, future tokens) live in
+// Secrets.xcconfig; the `?` keeps the build green when it is absent.
+#include? "Secrets.xcconfig"
+
+// GitLab.com OAuth application ID (public client identifier).
+GITLAB_COM_OAUTH_APPLICATION_ID = aff606417add3e0e206064db3ee8900515d875adf927d73dc05077177ab2da1a
+
+// GitHub App Client ID (public client identifier).
+GITHUB_COM_OAUTH_CLIENT_ID = Iv23liF6fky30CfrUJyX
+
+// StoreKit 2 subscription product identifier; empty in personal
+// builds, tested against the local GitMobile.storekit.
+SUBSCRIPTION_PRODUCT_ID =
