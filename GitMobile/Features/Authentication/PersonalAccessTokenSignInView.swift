@@ -3,16 +3,19 @@ import SwiftUI
 struct PersonalAccessTokenSignInScene: View {
     @State private var model: PersonalAccessTokenSignInModel
     private let showsCancelButton: Bool
+    private let showsReconnectBanner: Bool
 
     init(
         appSession: AppSession,
         provider: PatSignInProvider = .gitlab,
-        showsCancelButton: Bool = false
+        showsCancelButton: Bool = false,
+        showsReconnectBanner: Bool = false
     ) {
         let authenticator = GitLabPersonalAccessTokenAuthenticator(
             transport: URLSessionGitLabHTTPTransport()
         )
         self.showsCancelButton = showsCancelButton
+        self.showsReconnectBanner = showsReconnectBanner
         _model = State(
             initialValue: PersonalAccessTokenSignInModel(
                 authenticator: authenticator,
@@ -25,7 +28,8 @@ struct PersonalAccessTokenSignInScene: View {
     var body: some View {
         PersonalAccessTokenSignInView(
             model: model,
-            showsCancelButton: showsCancelButton
+            showsCancelButton: showsCancelButton,
+            showsReconnectBanner: showsReconnectBanner
         )
     }
 }
@@ -38,6 +42,7 @@ struct PersonalAccessTokenSignInView: View {
 
     @Bindable var model: PersonalAccessTokenSignInModel
     let showsCancelButton: Bool
+    let showsReconnectBanner: Bool
 
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focusedField: Field?
@@ -47,6 +52,10 @@ struct PersonalAccessTokenSignInView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    if showsReconnectBanner {
+                        reconnectBanner
+                    }
+
                     introduction
                     if model.provider == .gitlab {
                         instanceCard
@@ -82,6 +91,27 @@ struct PersonalAccessTokenSignInView: View {
         .onDisappear {
             cancelSignIn()
         }
+    }
+
+    private var reconnectBanner: some View {
+        Label {
+            Text("Reconnect to refresh your session.")
+                .font(.appCallout)
+                .fixedSize(
+                    horizontal: false,
+                    vertical: true
+                )
+        } icon: {
+            Image(systemName: "arrow.clockwise.circle.fill")
+        }
+        .foregroundStyle(.orange)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            Color.orange.opacity(0.12),
+            in: .rect(cornerRadius: 16)
+        )
+        .accessibilityIdentifier("signIn.reconnectBanner")
     }
 
     private var introduction: some View {

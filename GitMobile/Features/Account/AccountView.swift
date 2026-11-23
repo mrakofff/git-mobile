@@ -22,6 +22,8 @@ struct AccountView: View {
     private var proStore
     @State private var showsAddAccount = false
     @State private var showsAddAccountPaywall = false
+    @State private var reconnectingAccount:
+        GitLabAccountSummary?
     @State private var pendingRemoval:
         GitLabAccountSummary?
     @State private var isPerformingAccountAction = false
@@ -105,6 +107,19 @@ struct AccountView: View {
                 NavigationStack {
                     ProPaywallView(isSheet: true)
                 }
+                .presentationDragIndicator(.visible)
+            }
+            .sheet(
+                item: $reconnectingAccount,
+                onDismiss: {
+                    reconnectingAccount = nil
+                }
+            ) { account in
+                GitLabReconnectSignInScene(
+                    appSession: appSession,
+                    credentialKind: account
+                        .credentialKind
+                )
                 .presentationDragIndicator(.visible)
             }
             .task {
@@ -200,7 +215,7 @@ struct AccountView: View {
         Section("Accounts") {
             ForEach(appSession.accounts) { account in
                 Button {
-                    switchAccount(account)
+                    selectAccount(account)
                 } label: {
                     accountRow(account)
                 }
@@ -251,13 +266,29 @@ struct AccountView: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 
-                Text(
-                    "@\(account.user.username) · "
-                        + instanceName(for: account.host)
-                )
-                .font(.appFootnote)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+                if appSession.isInactive(
+                    accountID: account.id
+                ) {
+                    Label(
+                        "Session expired",
+                        systemImage:
+                            "exclamationmark.triangle.fill"
+                    )
+                    .font(.appFootnote.weight(.semibold))
+                    .foregroundStyle(.orange)
+                    .lineLimit(1)
+                    .accessibilityIdentifier(
+                        "account.sessionExpiredBadge"
+                    )
+                } else {
+                    Text(
+                        "@\(account.user.username) · "
+                            + instanceName(for: account.host)
+                    )
+                    .font(.appFootnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                }
             }
 
             Spacer(minLength: 8)
@@ -266,6 +297,12 @@ struct AccountView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(Color.accentColor)
                     .accessibilityLabel("Current account")
+            } else if appSession.isInactive(
+                accountID: account.id
+            ) {
+                Image(systemName: "arrow.clockwise.circle.fill")
+                    .foregroundStyle(.orange)
+                    .accessibilityLabel("Sign in again")
             } else {
                 Image(systemName: "chevron.right")
                     .font(.appFootnote.weight(.semibold))
@@ -704,6 +741,24 @@ struct AccountView: View {
             ?? host.siteURL.absoluteString
     }
 
+    private func selectAccount(
+        _ account: GitLabAccountSummary
+    ) {
+        guard !isPerformingAccountAction else {
+            return
+        }
+
+        // A stale session cannot be switched to; send the
+        // user through sign-in instead, otherwise
+        // switchAccount throws and the account looks stuck.
+        if appSession.isInactive(accountID: account.id) {
+            reconnectingAccount = account
+            return
+        }
+
+        switchAccount(account)
+    }
+
     private func switchAccount(
         _ account: GitLabAccountSummary
     ) {
@@ -796,6 +851,26 @@ struct AccountView: View {
             return
         }
         openURL(url)
+    }
+}
+
+struct GitLabReconnectSignInScene: View {
+    let appSession: AppSession
+    let credentialKind: GitLabCredentialKind
+
+    var body: some View {
+        switch credentialKind {
+        case .oauth:
+            SignInLandingScene(
+                appSession: appSession,
+                showsReconnectBanner: true
+            )
+        case .personalAccessToken:
+            PersonalAccessTokenSignInScene(
+                appSession: appSession,
+                showsReconnectBanner: true
+            )
+        }
     }
 }
 

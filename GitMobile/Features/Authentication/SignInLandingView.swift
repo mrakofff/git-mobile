@@ -4,10 +4,12 @@ struct SignInLandingScene: View {
     @State private var model: GitLabOAuthSignInModel
     private let appSession: AppSession
     private let authenticationMessage: String?
+    private let showsReconnectBanner: Bool
 
     init(
         appSession: AppSession,
-        authenticationMessage: String? = nil
+        authenticationMessage: String? = nil,
+        showsReconnectBanner: Bool = false
     ) {
         let transport = URLSessionGitLabHTTPTransport()
         let tokenClient = GitLabOAuthTokenClient(transport: transport)
@@ -23,6 +25,7 @@ struct SignInLandingScene: View {
 
         self.appSession = appSession
         self.authenticationMessage = authenticationMessage
+        self.showsReconnectBanner = showsReconnectBanner
         _model = State(
             initialValue: GitLabOAuthSignInModel(
                 authenticator: authenticator,
@@ -40,7 +43,8 @@ struct SignInLandingScene: View {
         SignInLandingView(
             model: model,
             appSession: appSession,
-            authenticationMessage: authenticationMessage
+            authenticationMessage: authenticationMessage,
+            showsReconnectBanner: showsReconnectBanner
         )
     }
 }
@@ -49,6 +53,7 @@ struct SignInLandingView: View {
     @Bindable var model: GitLabOAuthSignInModel
     let appSession: AppSession
     let authenticationMessage: String?
+    var showsReconnectBanner = false
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -69,6 +74,10 @@ struct SignInLandingView: View {
                             brand
 
                             VStack(spacing: 18) {
+                                if showsReconnectBanner {
+                                    reconnectBanner
+                                }
+
                                 if let authenticationMessage {
                                     authenticationNotice(
                                         authenticationMessage
@@ -411,6 +420,27 @@ struct SignInLandingView: View {
         }
 
         return "GitLab.com web sign-in is not configured in this build."
+    }
+
+    private var reconnectBanner: some View {
+        Label {
+            Text("Reconnect to refresh your session.")
+                .font(.appCallout)
+                .fixedSize(
+                    horizontal: false,
+                    vertical: true
+                )
+        } icon: {
+            Image(systemName: "arrow.clockwise.circle.fill")
+        }
+        .foregroundStyle(.orange)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            Color.orange.opacity(0.12),
+            in: .rect(cornerRadius: 16)
+        )
+        .accessibilityIdentifier("oauth.reconnectBanner")
     }
 
     private func authenticationNotice(

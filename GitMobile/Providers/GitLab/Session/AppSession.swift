@@ -56,6 +56,8 @@ final class AppSession {
         [GitLabAccountSummary] = []
     private(set) var committedAccountIDs:
         [GitLabAccountID] = []
+    private(set) var inactiveAccountIDs:
+        [GitLabAccountID] = []
     private(set) var activeAccountID:
         GitLabAccountID?
 
@@ -86,6 +88,20 @@ final class AppSession {
         }
 
         return session
+    }
+
+    var inactiveAccounts:
+        [GitLabAccountSummary]
+    {
+        accounts.filter {
+            inactiveAccountIDs.contains($0.id)
+        }
+    }
+
+    func isInactive(
+        accountID: GitLabAccountID
+    ) -> Bool {
+        inactiveAccountIDs.contains(accountID)
     }
 
     init(
@@ -139,6 +155,7 @@ final class AppSession {
         let transition = beginTransition()
         state = .restoring
         authenticationNotice = nil
+        inactiveAccountIDs = []
 
         await jobTraceStore.prepare()
         guard isCurrent(transition) else {
@@ -146,14 +163,38 @@ final class AppSession {
         }
 
         do {
-            var index = try accountIndexStore.load()
+            let persistedIndex = try accountIndexStore.load()
             guard isCurrent(transition) else {
                 return
             }
 
+            var index = persistedIndex
             publish(index)
 
-            while let accountID = index.activeAccountID {
+            var sawInactiveSession = false
+
+            // Inspect the persisted active account first and
+            // fall back to the remaining accounts in stored
+            // order. Loads stay lazy so a credential store is
+            // only read for accounts that activation needs.
+            let activeAccountID = persistedIndex.activeAccountID
+            var candidateAccountIDs:
+                [GitLabAccountID] = []
+            if
+                let activeAccountID,
+                index.accounts.contains(
+                    where: { $0.id == activeAccountID }
+                )
+            {
+                candidateAccountIDs.append(activeAccountID)
+            }
+            candidateAccountIDs.append(
+                contentsOf: index.accounts.map(\.id).filter {
+                    $0 != activeAccountID
+                }
+            )
+
+            for accountID in candidateAccountIDs {
                 let session = try await credentialStore.load(
                     for: accountID
                 )
@@ -162,53 +203,43 @@ final class AppSession {
                 }
 
                 if let session, canRestore(session) {
+                    if index.activeAccountID != accountID {
+                        index = try activating(
+                            accountID,
+                            in: index
+                        )
+                        try accountIndexStore.save(index)
+                    }
+                    publish(index)
                     state = .signedIn(session)
                     return
                 }
 
                 if session != nil {
-                    authenticationNotice =
-                        .expiredOrRevoked
-                    let deletionError:
-                        GitLabCredentialStoreError?
-
-                    do {
-                        try await credentialStore.delete(
-                            accountID
-                        )
-                        deletionError = nil
-                    } catch {
-                        deletionError = error
-                    }
-
-                    await purgeCaches(
-                        for: accountID
-                    )
-                    guard isCurrent(transition) else {
-                        return
-                    }
-
-                    if let deletionError {
-                        state = .failed(deletionError)
-                        return
-                    }
+                    // Expired or revoked: keep the account
+                    // and its data, only flag it as inactive
+                    // for this launch.
+                    sawInactiveSession = true
+                    markInactive(accountID)
                 } else {
-                    await purgeCaches(
-                        for: accountID
+                    // Drop the index entry whose credential
+                    // is gone and purge its stale data.
+                    index = try removing(
+                        accountID,
+                        from: index
                     )
+                    await purgeCaches(for: accountID)
                     guard isCurrent(transition) else {
                         return
                     }
+                    try accountIndexStore.save(index)
+                    publish(index)
                 }
-
-                index = try removing(
-                    accountID,
-                    from: index
-                )
-                try accountIndexStore.save(index)
-                publish(index)
             }
 
+            if sawInactiveSession {
+                authenticationNotice = .expiredOrRevoked
+            }
             state = .signedOut
         } catch {
             guard isCurrent(transition) else {
@@ -263,6 +294,7 @@ final class AppSession {
         }
         publish(updatedIndex)
         authenticationNotice = nil
+        clearInactive(accountID)
         state = .signedIn(session)
     }
 
@@ -274,6 +306,9 @@ final class AppSession {
         else {
             throw .corruptData
         }
+        guard !inactiveAccountIDs.contains(accountID) else {
+            throw .expiredSession
+        }
 
         let transition = beginTransition()
         guard
@@ -282,7 +317,7 @@ final class AppSession {
             ),
             canRestore(session)
         else {
-            throw .corruptData
+            throw .expiredSession
         }
         guard isCurrent(transition) else {
             return
@@ -383,6 +418,7 @@ final class AppSession {
         }
 
         commitRemoval(of: accountID)
+        clearInactive(accountID)
 
         if !accounts.contains(where: { $0.id == accountID }) {
             AccountAccentThemeStore.remove(for: accountID)
@@ -466,15 +502,63 @@ final class AppSession {
         }
 
         authenticationNotice = notice
+        markInactive(accountID)
 
         do {
-            try await removeAccount(
-                accountID,
-                removesDrafts: false
+            try await activateFallbackAccount(
+                afterDeactivating: accountID
             )
         } catch {
             state = .failed(error)
         }
+    }
+
+    /// Deactivates `accountID` without deleting anything and
+    /// falls back to the first restorable remaining account.
+    /// Throws only if credential-store reads fail.
+    private func activateFallbackAccount(
+        afterDeactivating accountID: GitLabAccountID
+    ) async throws(GitLabCredentialStoreError) {
+        guard
+            let fallbackAccountID =
+                accounts.first(where: {
+                    $0.id != accountID
+                        && !inactiveAccountIDs.contains($0.id)
+                })?.id
+        else {
+            state = .signedOut
+            return
+        }
+
+        let transition = beginTransition()
+        guard
+            let session = try await credentialStore.load(
+                for: fallbackAccountID
+            ),
+            canRestore(session)
+        else {
+            // The list already excludes inactive and
+            // missing accounts, so treat this as a
+            // corruption signal.
+            throw .corruptData
+        }
+        guard isCurrent(transition) else {
+            return
+        }
+
+        let updatedIndex: GitLabAccountIndex
+
+        do {
+            updatedIndex = try makeIndex().activating(
+                fallbackAccountID
+            )
+            try accountIndexStore.save(updatedIndex)
+        } catch {
+            throw .corruptData
+        }
+
+        publish(updatedIndex)
+        state = .signedIn(session)
     }
 
     func handleAuthenticationFailure(
@@ -557,6 +641,24 @@ final class AppSession {
         return session.canRefreshOAuth
     }
 
+    private func markInactive(
+        _ accountID: GitLabAccountID
+    ) {
+        guard !inactiveAccountIDs.contains(accountID) else {
+            return
+        }
+
+        inactiveAccountIDs.append(accountID)
+    }
+
+    private func clearInactive(
+        _ accountID: GitLabAccountID
+    ) {
+        inactiveAccountIDs.removeAll {
+            $0 == accountID
+        }
+    }
+
     private func makeIndex()
         throws(GitLabCredentialStoreError)
         -> GitLabAccountIndex
@@ -579,6 +681,19 @@ final class AppSession {
     {
         do {
             return try index.removing(accountID)
+        } catch {
+            throw .corruptData
+        }
+    }
+
+    private func activating(
+        _ accountID: GitLabAccountID,
+        in index: GitLabAccountIndex
+    ) throws(GitLabCredentialStoreError)
+        -> GitLabAccountIndex
+    {
+        do {
+            return try index.activating(accountID)
         } catch {
             throw .corruptData
         }
