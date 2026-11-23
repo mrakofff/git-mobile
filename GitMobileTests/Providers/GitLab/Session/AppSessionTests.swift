@@ -65,8 +65,8 @@ struct AppSessionTests {
         #expect(appSession.authenticationNotice == nil)
     }
 
-    @Test("Removes an expired OAuth session that cannot refresh")
-    func removesInvalidOAuthSession() async throws {
+    @Test("An expired OAuth session that cannot refresh stays listed as inactive")
+    func keepsInvalidOAuthSession() async throws {
         let now = Date(timeIntervalSince1970: 1_700_000_000)
         let storedSession = try makeOAuthSession(
             refreshToken: nil,
@@ -86,14 +86,55 @@ struct AppSessionTests {
             for: GitLabAccountID(session: storedSession)
         )
 
-        #expect(persisted == nil)
+        #expect(persisted == storedSession)
         #expect(appSession.state == .signedOut)
         #expect(appSession.storedSession == nil)
         #expect(appSession.authenticationNotice == .expiredOrRevoked)
+        #expect(appSession.isInactive(accountID: GitLabAccountID(session: storedSession)))
+        #expect(
+            appSession.inactiveAccounts.map(\.id)
+                == [GitLabAccountID(session: storedSession)]
+        )
     }
 
-    @Test("Purges an invalid OAuth cache when credential deletion fails")
-    func purgesInvalidOAuthCacheAfterDeletionFailure() async throws {
+    @Test("Establishing a non-refreshable OAuth session again reactivates it")
+    func establishReactivatesInactiveSession() async throws {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let storedSession = try makeOAuthSession(
+            refreshToken: nil,
+            expiresAt: now.addingTimeInterval(-60)
+        )
+        let store = InMemoryGitLabCredentialStore(session: storedSession)
+        let appSession = AppSession(
+            credentialStore: store,
+            accountIndexStore: try makeIndexStore(
+                for: storedSession
+            ),
+            currentDate: { now }
+        )
+        await appSession.restore()
+
+        let refreshedSession = try makeOAuthSession(
+            refreshToken: nil,
+            expiresAt: now.addingTimeInterval(3_600)
+        )
+        try await appSession.establish(refreshedSession)
+        let persisted = try await store.load(
+            for: GitLabAccountID(session: storedSession)
+        )
+
+        #expect(persisted == refreshedSession)
+        #expect(appSession.state == .signedIn(refreshedSession))
+        #expect(
+            !appSession.isInactive(
+                accountID: GitLabAccountID(session: refreshedSession)
+            )
+        )
+        #expect(appSession.inactiveAccounts.isEmpty)
+    }
+
+    @Test("Restoring an expired session keeps its cached data without deleting")
+    func restoreKeepsExpiredSessionCacheWithoutDeletion() async throws {
         let now = Date(timeIntervalSince1970: 1_700_000_000)
         let error = GitLabCredentialStoreError.keychain(
             status: -1
@@ -101,6 +142,9 @@ struct AppSessionTests {
         let storedSession = try makeOAuthSession(
             refreshToken: nil,
             expiresAt: now.addingTimeInterval(-60)
+        )
+        let accountID = GitLabAccountID(
+            session: storedSession
         )
         let cache = InMemoryGitLabResponseCache()
         let cacheKey = try makeCacheKey(for: storedSession)
@@ -142,25 +186,64 @@ struct AppSessionTests {
 
         await appSession.restore()
 
-        #expect(appSession.state == .failed(error))
+        #expect(appSession.state == .signedOut)
         #expect(
             appSession.authenticationNotice
                 == .expiredOrRevoked
         )
-        #expect(await cache.response(for: cacheKey) == nil)
+        #expect(
+            appSession.accounts.map(\.id) == [accountID]
+        )
+        #expect(appSession.isInactive(accountID: accountID))
+        #expect(
+            await cache.response(for: cacheKey)
+                != nil
+        )
         #expect(
             await avatarCache.response(
                 for: avatarKey
-            ) == nil
+            ) != nil
         )
         #expect(
             await traceStore.removedAccountIDs
-                == [
-                    GitLabAccountID(
-                        session: storedSession
-                    ),
-                ]
+                == []
         )
+    }
+
+    @Test("Purges data for an account whose credential disappeared")
+    func purgesCacheForMissingAccount() async throws {
+        let storedSession = try makeSession(
+            token: "vanished-secret"
+        )
+        let accountID = GitLabAccountID(
+            session: storedSession
+        )
+        // The credential is gone but the index still
+        // references the account.
+        let store = InMemoryGitLabCredentialStore()
+        let cache = InMemoryGitLabResponseCache()
+        let cacheKey = try makeCacheKey(for: storedSession)
+        try await cache.store(
+            makeCachedResponse(),
+            for: cacheKey
+        )
+        let traceStore =
+            RecordingGitLabJobTraceStore()
+        let appSession = AppSession(
+            credentialStore: store,
+            accountIndexStore: try makeIndexStore(
+                for: storedSession
+            ),
+            responseCache: cache,
+            jobTraceStore: traceStore
+        )
+
+        await appSession.restore()
+
+        #expect(appSession.state == .signedOut)
+        #expect(appSession.accounts.isEmpty)
+        #expect(await cache.response(for: cacheKey) == nil)
+        #expect(await traceStore.removedAccountIDs == [accountID])
     }
 
     @Test("Persists a newly established session before signing in")
@@ -277,7 +360,7 @@ struct AppSessionTests {
         )
     }
 
-    @Test("A rejected API session clears stored and in-memory user data")
+    @Test("A rejected API session deactivates the account without deleting it")
     func handlesRejectedAPIAuthentication() async throws {
         let storedSession = try makeSession(token: "revoked-secret")
         let store = InMemoryGitLabCredentialStore(session: storedSession)
@@ -349,19 +432,19 @@ struct AppSessionTests {
         let persisted = try await store.load(
             for: GitLabAccountID(session: storedSession)
         )
+        let accountID = GitLabAccountID(
+            session: storedSession
+        )
 
-        #expect(persisted == nil)
+        #expect(persisted == storedSession)
         #expect(appSession.state == .signedOut)
         #expect(appSession.storedSession == nil)
         #expect(appSession.authenticationNotice == .expiredOrRevoked)
-        #expect(await cache.response(for: cacheKey) == nil)
+        #expect(await cache.response(for: cacheKey) != nil)
+        #expect(await traceStore.removedAccountIDs == [])
+        #expect(appSession.isInactive(accountID: accountID))
         #expect(
-            await traceStore.removedAccountIDs
-                == [
-                    GitLabAccountID(
-                        session: storedSession
-                    ),
-                ]
+            appSession.accounts.map(\.id) == [accountID]
         )
         #expect(
             await draftStore.draft(

@@ -136,6 +136,7 @@ nonisolated enum CredentialStoreError:
 {
     case encoding
     case corruptData
+    case expiredSession
     case keychain(status: Int32)
 
     var description: String {
@@ -144,6 +145,8 @@ nonisolated enum CredentialStoreError:
             "\(AppBranding.appName) could not securely encode the GitLab session."
         case .corruptData:
             "The stored GitLab session is invalid. Sign in again."
+        case .expiredSession:
+            "This GitLab session expired. Sign in again."
         case let .keychain(status):
             "The iOS Keychain operation failed (status \(status))."
         }

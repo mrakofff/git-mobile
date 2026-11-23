@@ -660,8 +660,8 @@ struct AppSessionMultipleAccountTests {
         #expect(appSession.state == .failed(failure))
     }
 
-    @Test("A stale deletion failure cannot override a newer sign-in")
-    func staleDeletionFailureCannotOverrideNewerSignIn() async throws {
+    @Test("A rejected session stays stored until a newer sign-in replaces it")
+    func rejectedSessionStaysStoredUntilNewerSignIn() async throws {
         let rejected = try makeSession(
             host: "gitlab.example.com",
             userID: 1,
@@ -675,10 +675,8 @@ struct AppSessionMultipleAccountTests {
             token: "replacement-secret"
         )
         let accountID = GitLabAccountID(session: rejected)
-        let credentialStore = GatedDeletionCredentialStore(
-            sessions: [rejected],
-            gatedAccountID: accountID,
-            deletionError: .keychain(status: -50)
+        let credentialStore = InMemoryGitLabCredentialStore(
+            sessions: [rejected]
         )
         let appSession = AppSession(
             credentialStore: credentialStore,
@@ -689,19 +687,29 @@ struct AppSessionMultipleAccountTests {
         )
         await appSession.restore()
 
-        let invalidation = Task {
-            await appSession.handleAuthenticationFailure(
-                .api(.unauthenticated),
+        await appSession.handleAuthenticationFailure(
+            .api(.unauthenticated),
+            for: accountID
+        )
+
+        #expect(appSession.state == .signedOut)
+        #expect(
+            try await credentialStore.load(
                 for: accountID
-            )
-        }
-        await credentialStore.waitUntilDeleteRequested()
+            ) == rejected
+        )
+        #expect(appSession.isInactive(accountID: accountID))
 
         try await appSession.establish(replacement)
-        await credentialStore.finishDeletion()
-        await invalidation.value
 
         #expect(appSession.state == .signedIn(replacement))
+        #expect(
+            try await credentialStore.load(
+                for: accountID
+            ) == replacement
+        )
+        #expect(!appSession.isInactive(accountID: accountID))
+        #expect(appSession.accounts.map(\.id) == [accountID])
     }
 
     @Test("Stale authentication callbacks cannot affect the active account")
@@ -752,8 +760,8 @@ struct AppSessionMultipleAccountTests {
         )
     }
 
-    @Test("Terminal authentication failure removes only its owning account")
-    func removesRejectedActiveAccountOnly() async throws {
+    @Test("Terminal authentication failure deactivates only its owning account")
+    func deactivatesRejectedActiveAccountOnly() async throws {
         let first = try makeSession(
             host: "gitlab.example.com",
             userID: 1,
@@ -790,11 +798,21 @@ struct AppSessionMultipleAccountTests {
         #expect(
             try await credentialStore.load(
                 for: GitLabAccountID(session: second)
-            ) == nil
+            ) == second
         )
         #expect(
             appSession.authenticationNotice
                 == .expiredOrRevoked
+        )
+        #expect(
+            appSession.isInactive(
+                accountID: GitLabAccountID(session: second)
+            )
+        )
+        #expect(
+            !appSession.isInactive(
+                accountID: GitLabAccountID(session: first)
+            )
         )
 
         appSession.dismissAuthenticationNotice()
