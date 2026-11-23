@@ -7,12 +7,14 @@ import Foundation
 /// is also the path GitHub Enterprise users take.
 @MainActor
 enum GitHubDeviceFlowRuntimeConfiguration {
-    static let environmentKey = "GITHUB_COM_OAUTH_CLIENT_ID"
-    static let informationPropertyListKey = "GitHubComOAuthClientID"
-    static let secretEnvironmentKey = "GITHUB_COM_OAUTH_CLIENT_SECRET"
-    static let secretInformationPropertyListKey = "GitHubComOAuthClientSecret"
+    nonisolated static let environmentKey = "GITHUB_COM_OAUTH_CLIENT_ID"
+    nonisolated static let informationPropertyListKey = "GitHubComOAuthClientID"
+    nonisolated static let secretEnvironmentKey =
+        "GITHUB_COM_OAUTH_CLIENT_SECRET"
+    nonisolated static let secretInformationPropertyListKey =
+        "GitHubComOAuthClientSecret"
 
-    static func githubComClientID(
+    nonisolated static func githubComClientID(
         environment: [String: String] = ProcessInfo.processInfo.environment,
         informationPropertyList: [String: Any]? = Bundle.main.infoDictionary
     ) -> String? {
@@ -25,7 +27,7 @@ enum GitHubDeviceFlowRuntimeConfiguration {
     /// Empty in builds without a local Secrets.xcconfig: the web flow
     /// needs it for the token exchange and the sign-in falls back to
     /// the Device Flow, which does not.
-    static func githubComClientSecret(
+    nonisolated static func githubComClientSecret(
         environment: [String: String] = ProcessInfo.processInfo.environment,
         informationPropertyList: [String: Any]? = Bundle.main.infoDictionary
     ) -> String? {
@@ -36,7 +38,33 @@ enum GitHubDeviceFlowRuntimeConfiguration {
             )
     }
 
-    private static func normalizedClientID(_ value: String?) -> String? {
+    /// The complete web-flow configuration, present only when both the
+    /// Client ID and the client secret are baked into the build — the
+    /// sign-in gate between the web flow and the Device Flow.
+    static func githubComWebFlowConfiguration(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        informationPropertyList: [String: Any]? = Bundle.main.infoDictionary
+    ) -> GitHubOAuthConfiguration? {
+        guard
+            let clientID = githubComClientID(
+                environment: environment,
+                informationPropertyList: informationPropertyList
+            ),
+            let clientSecret = githubComClientSecret(
+                environment: environment,
+                informationPropertyList: informationPropertyList
+            )
+        else {
+            return nil
+        }
+
+        return try? GitHubOAuthConfiguration(
+            clientID: clientID,
+            clientSecret: clientSecret
+        )
+    }
+
+    nonisolated private static func normalizedClientID(_ value: String?) -> String? {
         let normalizedValue = value?.trimmingCharacters(
             in: .whitespacesAndNewlines
         )

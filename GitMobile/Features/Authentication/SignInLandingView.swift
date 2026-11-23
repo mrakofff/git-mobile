@@ -59,6 +59,7 @@ struct SignInLandingView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var tokenSignInSheet: TokenSignInSheet?
     @State private var showsGitHubDeviceFlow = false
+    @State private var showsGitHubWebFlow = false
     @State private var showsGitLabWebSignIn = false
     @State private var showsPrivacyAndAccess = false
     @State private var showsSelfManagedSignIn = false
@@ -133,6 +134,13 @@ struct SignInLandingView: View {
             }
             .sheet(isPresented: $showsGitHubDeviceFlow) {
                 GitHubDeviceFlowSignInScene(
+                    appSession: appSession,
+                    showsCancelButton: true
+                )
+                .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showsGitHubWebFlow) {
+                GitHubWebSignInScene(
                     appSession: appSession,
                     showsCancelButton: true
                 )
@@ -304,19 +312,26 @@ struct SignInLandingView: View {
         .accessibilityIdentifier("oauth.bitbucket")
     }
 
-    /// GitHub sign-in: the Device Flow sheet (mrakofff/gitlab-mobile#14),
-    /// with the PAT path as its in-sheet fallback.
+    /// GitHub sign-in: the web flow when both the Client ID and the
+    /// client secret are baked into the build, otherwise the Device
+    /// Flow sheet — with the PAT path as its in-sheet fallback.
     private var githubButton: some View {
         Button {
-            showsGitHubDeviceFlow = true
+            if GitHubOAuthSignInModel.isWebFlowConfigured {
+                showsGitHubWebFlow = true
+            } else {
+                showsGitHubDeviceFlow = true
+            }
         } label: {
             SignInProviderRow(
                 image: Image("GitHubMark"),
                 title: "GitHub",
-                caption: GitHubDeviceFlowRuntimeConfiguration
-                    .githubComClientID() == nil
+                caption: GitHubOAuthSignInModel.isWebFlowConfigured
+                    ? "Web sign-in"
+                    : GitHubDeviceFlowRuntimeConfiguration
+                        .githubComClientID() == nil
                     ? "Needs a GitHub App"
-                    : "Web sign-in"
+                    : "Code-based sign-in"
             )
         }
         .buttonStyle(.plain)

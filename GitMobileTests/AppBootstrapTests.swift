@@ -77,10 +77,20 @@ struct AppBootstrapTests {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
                 .isEmpty
         )
+        // The GitHub App client secret is the one secret the build
+        // intentionally bundles (docs/OAUTH_SETUP.md); the guard
+        // catches anything else that looks like an OAuth secret.
         #expect(
-            !info.keys.contains {
-                $0.localizedCaseInsensitiveContains("oauth")
-                    && $0.localizedCaseInsensitiveContains("secret")
+            !info.keys.contains { key in
+                guard
+                    key.localizedCaseInsensitiveContains("oauth"),
+                    key.localizedCaseInsensitiveContains("secret")
+                else {
+                    return false
+                }
+                return key
+                    != GitHubDeviceFlowRuntimeConfiguration
+                        .secretInformationPropertyListKey
             }
         )
 

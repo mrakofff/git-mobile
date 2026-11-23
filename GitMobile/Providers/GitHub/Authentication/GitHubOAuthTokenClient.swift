@@ -1,20 +1,28 @@
 import Foundation
 
-/// Refreshes a GitHub App user access token through the OAuth token
-/// endpoint (`POST {site}/login/oauth/access_token`,
-/// `grant_type=refresh_token`). Speaks the shared token-exchanging
-/// contract so the GitLab refresh coordinator is reused untouched —
-/// GitHub rides the GitLab credential/session envelope in the SPIKE.
-/// The authorization-code flow does not exist for GitHub (Device Flow
-/// signs in), so that method is an unreachable error.
+/// Exchanges and refreshes GitHub App user access tokens through the
+/// OAuth token endpoint (`POST {site}/login/oauth/access_token`).
+/// Speaks the shared token-exchanging contract so the GitLab refresh
+/// coordinator is reused untouched — GitHub rides the GitLab
+/// credential/session envelope in the SPIKE. The authorization-code
+/// grant (the web sign-in) additionally needs the GitHub App's client
+/// secret, which the refresh grant never requires.
 nonisolated struct GitHubOAuthTokenClient<Transport>:
     GitLabOAuthTokenExchanging,
     Sendable
 where Transport: GitLabHTTPTransport {
     private let transport: Transport
+    private let clientSecret: String?
 
-    init(transport: Transport) {
+    /// The client secret is read from the build's runtime
+    /// configuration at the sign-in composition site; the refresh
+    /// coordinator constructs the client without one.
+    init(
+        transport: Transport,
+        clientSecret: String? = nil
+    ) {
         self.transport = transport
+        self.clientSecret = clientSecret
     }
 
     @concurrent
@@ -23,7 +31,104 @@ where Transport: GitLabHTTPTransport {
         code: String,
         codeVerifier: String
     ) async throws(GitLabOAuthTokenError) -> GitLabCredential {
-        throw .invalidRequest
+        // The web flow needs the secret; without it the sign-in is
+        // set up wrong (the composition falls back to Device Flow).
+        guard let clientSecret, !clientSecret.isEmpty else {
+            throw .invalidRequest
+        }
+
+        let gitHubConfiguration: GitHubOAuthConfiguration
+        do {
+            gitHubConfiguration = try GitHubOAuthConfiguration(
+                clientID: configuration.applicationID,
+                clientSecret: clientSecret
+            )
+        } catch {
+            throw .configuration(.missingApplicationID)
+        }
+
+        let request: URLRequest
+        do {
+            request = try gitHubConfiguration.authorizationCodeTokenRequest(
+                code: code,
+                codeVerifier: codeVerifier
+            )
+        } catch {
+            throw .configuration(.invalidURL)
+        }
+
+        return try await exchangedCredential(for: request)
+    }
+
+    /// Runs one token-endpoint request and reads the expiring-token
+    /// contract from the body — the strict variant used by the web
+    /// sign-in, where a session without rotating refresh tokens is
+    /// not accepted.
+    private func exchangedCredential(
+        for request: URLRequest
+    ) async throws(GitLabOAuthTokenError) -> GitLabCredential {
+        guard !Task.isCancelled else {
+            throw .cancelled
+        }
+
+        let data: Data
+        let response: URLResponse
+
+        do {
+            (data, response) = try await transport.data(for: request)
+        } catch is CancellationError {
+            throw .cancelled
+        } catch let error as URLError {
+            if error.code == .cancelled {
+                throw .cancelled
+            }
+            throw .connectivity(error.code)
+        } catch {
+            throw .transport
+        }
+
+        guard !Task.isCancelled else {
+            throw .cancelled
+        }
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw .unsupportedResponse
+        }
+        guard (200..<300).contains(httpResponse.statusCode) else {
+            throw Self.endpointError(
+                statusCode: httpResponse.statusCode,
+                data: data
+            )
+        }
+
+        let responseBody: GitHubOAuthRefreshResponse
+
+        do {
+            responseBody = try JSONDecoder().decode(
+                GitHubOAuthRefreshResponse.self,
+                from: data
+            )
+        } catch {
+            throw .unsupportedResponse
+        }
+
+        guard
+            let expiresAt = responseBody.expiresAt(),
+            !responseBody.refreshToken
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .isEmpty
+        else {
+            throw .unsupportedResponse
+        }
+
+        do {
+            return try GitLabCredential.oauth(
+                accessToken: responseBody.accessToken,
+                refreshToken: responseBody.refreshToken,
+                expiresAt: expiresAt
+            )
+        } catch {
+            throw .unsupportedResponse
+        }
     }
 
     @concurrent
@@ -133,7 +238,7 @@ where Transport: GitLabHTTPTransport {
             )
         {
             switch oauthError.error {
-            case "invalid_grant", "bad_refresh_token":
+            case "invalid_grant", "bad_refresh_token", "access_denied":
                 return .invalidGrant
             case "incorrect_client_credentials", "device_flow_expired":
                 return .invalidApplication
