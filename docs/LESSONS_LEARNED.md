@@ -137,3 +137,7 @@
 
 ## Liquid glass в тулбарах
 - Кастомная круглая кнопка (аватар) в ToolbarItem на iOS 26 рисуется внутри общей стеклянной капсулы тулбара и выглядит овальной. Фикс: `.sharedBackgroundVisibility(.hidden)` на ToolbarItem (это ToolbarContent-модификатор, не View — на кнопку не вешается). Если body после этого перестаёт type-check, вынеси кнопку в отдельную struct.
+
+## Reactive OAuth refresh (GitHub client)
+- Клиент-структура с фиксированным авторизационным полем после первой ротации токена навсегда шлёт старый: каждый запрос платит 401→refresh→retry, refresh-токен ротируется зря. Держи последний authorization в боксе (lock-класс, не actor — есть sync-вызовы).
+- `nonisolated` нельзя на actor-декларацию целиком, а дефолтная MainActor-изоляция проекта (SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor) делает класс без `nonisolated` main-actor-изолированным — у shared-утилит помни про `nonisolated final class`.

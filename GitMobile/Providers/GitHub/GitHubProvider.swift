@@ -683,11 +683,73 @@ nonisolated struct GitHubProvider: GitProvider {
         appSession: AppSession
     ) {
         let transport = URLSessionGitLabHTTPTransport()
+
+        // SPIKE: GitHub rides the GitLab session envelope, so the
+        // GitLab refresh coordinator is reused untouched — its
+        // ConfiguredTokenExchanger talks GitHub's refresh grant and
+        // the session's stored Client ID. Expiring user tokens are
+        // opt-in on the GitHub App: without a refresh token session
+        // refresh surfaces `.unavailable` and the client ignores it.
+        let refreshCoordinator = GitLabOAuthRefreshCoordinator(
+            tokenExchanger: GitHubOAuthTokenClient(
+                transport: transport
+            ),
+            credentialStore: appSession.credentialStore
+        )
+        // The GitHub session was validated as a GitLabHost-compatible
+        // site URL at sign-in, so this cannot fail in practice.
+        let accountID = try! GitLabAccountID(
+            host: GitLabHost(session.host.siteURL.absoluteString),
+            userID: session.user.id
+        )
+        let refreshAuthorization: @Sendable () async ->
+            GitHubAuthorization? = {
+                // The store is the source of truth: concurrent
+                // requests and stale clients all refresh against the
+                // session it holds (the coordinator deduplicates).
+                let loadedSession: GitLabStoredSession?
+                do {
+                    loadedSession = try await appSession
+                        .credentialStore
+                        .load(for: accountID)
+                } catch {
+                    return nil
+                }
+                guard
+                    let storedSession = loadedSession,
+                    storedSession.providerID
+                        == GitHubProvider.manifest.id,
+                    storedSession.credentialKind == .oauth,
+                    storedSession.canRefreshOAuth
+                else {
+                    return nil
+                }
+
+                do {
+                    let refreshed = try await refreshCoordinator
+                        .refresh(storedSession)
+                    await appSession.synchronizeRefreshedSession(
+                        refreshed,
+                        for: accountID
+                    )
+                    guard
+                        let refreshedGitHub = try? GitHubStoredSession
+                            .spikeInit(from: refreshed)
+                    else {
+                        return nil
+                    }
+                    return refreshedGitHub.credential.authorization
+                } catch {
+                    return nil
+                }
+            }
+
         let client = GitHubRESTClient(
             host: session.host,
             authorization:
                 session.credential.authorization,
-            transport: transport
+            transport: transport,
+            refreshAuthorization: refreshAuthorization
         )
         let resolver = GitHubRepositoryPathResolver(
             client: client

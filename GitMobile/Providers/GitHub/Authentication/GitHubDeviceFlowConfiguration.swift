@@ -82,6 +82,25 @@ nonisolated struct GitHubDeviceFlowConfiguration: Equatable, Sendable {
         )
     }
 
+    /// `POST {site}/login/oauth/access_token` — rotates an expiring
+    /// user access token with its refresh token (GitHub App
+    /// "Expiring user tokens"). Rotates the refresh token too.
+    func refreshTokenRequest(
+        refreshToken: String
+    ) throws(GitHubDeviceFlowConfigurationError) -> URLRequest {
+        try postForm(
+            path: ["login", "oauth", "access_token"],
+            fields: [
+                URLQueryItem(name: "client_id", value: clientID),
+                URLQueryItem(
+                    name: "grant_type",
+                    value: "refresh_token"
+                ),
+                URLQueryItem(name: "refresh_token", value: refreshToken),
+            ]
+        )
+    }
+
     private func postForm(
         path: [String],
         fields: [URLQueryItem]

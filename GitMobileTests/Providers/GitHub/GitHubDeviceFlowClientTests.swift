@@ -180,6 +180,78 @@ struct GitHubDeviceFlowClientTests {
         )
     }
 
+    @Test("Poll stores a rotating refresh token when GitHub sends one")
+    func pollStoresRefreshToken() async throws {
+        let client = makePollClient(
+            response: """
+                {"access_token":"ghu_token","token_type":"bearer",\
+                "expires_in":28800,"refresh_token":"ghr_secret",\
+                "refresh_token_expires_in":15724800}
+                """
+        )
+
+        let outcome = try await client.poll(
+            host: .cloud,
+            clientID: "cid",
+            deviceCode: "DEV"
+        )
+
+        guard case let .token(credential) = outcome else {
+            Issue.record("Expected .token, got \(outcome)")
+            return
+        }
+        #expect(credential.oauthRefreshToken == "ghr_secret")
+        #expect(credential.canRefreshOAuth)
+        let expiresAt = try #require(credential.oauthExpiresAt)
+        // The 8-hour user access token lifetime, +/- test jitter.
+        #expect(
+            abs(expiresAt.timeIntervalSinceNow - 28_800) < 5
+        )
+    }
+
+    @Test("Poll keeps an eternal credential without refresh fields")
+    func pollKeepsEternalCredential() async throws {
+        let client = makePollClient(
+            response: #"{"access_token":"gho_token","token_type":"bearer"}"#
+        )
+
+        let outcome = try await client.poll(
+            host: .cloud,
+            clientID: "cid",
+            deviceCode: "DEV"
+        )
+
+        guard case let .token(credential) = outcome else {
+            Issue.record("Expected .token, got \(outcome)")
+            return
+        }
+        #expect(credential.oauthRefreshToken == nil)
+        #expect(credential.oauthExpiresAt == nil)
+        #expect(!credential.canRefreshOAuth)
+    }
+
+    @Test("Poll ignores a blank refresh token")
+    func pollIgnoresBlankRefreshToken() async throws {
+        let client = makePollClient(
+            response: """
+                {"access_token":"ghu_token","refresh_token":"   ",\
+                "expires_in":28800}
+                """
+        )
+
+        let outcome = try await client.poll(
+            host: .cloud,
+            clientID: "cid",
+            deviceCode: "DEV"
+        )
+
+        guard case let .token(credential) = outcome else {
+            Issue.record("Expected .token, got \(outcome)")
+            return
+        }
+        #expect(credential.oauthRefreshToken == nil)
+    }
+
     @Test("Poll rejects an unknown error as unreadable")
     func pollRejectsUnknownError() async {
         let client = makePollClient(response: #"{"error":"wat"}"#)

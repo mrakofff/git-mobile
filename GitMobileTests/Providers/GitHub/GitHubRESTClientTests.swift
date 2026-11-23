@@ -75,6 +75,107 @@ struct GitHubRESTClientTests {
         }
     }
 
+    @Test("Retries a 401 GET once with the refreshed authorization")
+    func retries401WithRefreshedAuthorization() async throws {
+        let transport = GitHubStubTransport(
+            responses: [
+                .unauthorized,
+                .user,
+            ]
+        )
+        let client = GitHubRESTClient(
+            host: GitHubHost.cloud,
+            authorization: .oauth("ghu_expired"),
+            transport: transport,
+            refreshAuthorization: { .oauth("ghu_rotated") }
+        )
+
+        let user = try await client.send(
+            GitHubRESTRequest<TestUser>.json(path: "user")
+        )
+
+        #expect(user == TestUser(login: "octocat", id: 1))
+
+        let requests = await transport.requests
+        #expect(requests.count == 2)
+        #expect(
+            requests.first?.value(forHTTPHeaderField: "Authorization")
+                == "Bearer ghu_expired"
+        )
+        #expect(
+            requests.last?.value(forHTTPHeaderField: "Authorization")
+                == "Bearer ghu_rotated"
+        )
+    }
+
+    @Test("A 401 write is not replayed after a refresh")
+    func doesNotReplay401Write() async throws {
+        let transport = GitHubStubTransport(responses: [.unauthorized])
+        let refreshCounter = RequestCounter()
+        let client = GitHubRESTClient(
+            host: GitHubHost.cloud,
+            authorization: .oauth("ghu_expired"),
+            transport: transport,
+            refreshAuthorization: {
+                await refreshCounter.increment()
+                return .oauth("ghu_rotated")
+            }
+        )
+
+        await #expect(throws: GitHubRESTClientError.unauthenticated) {
+            try await client.send(
+                GitHubRESTRequest<Void>.action(
+                    path: "repos/octo/hello/actions/runs/1/rerun"
+                )
+            )
+        }
+        #expect(await transport.requestCount == 1)
+        #expect(await refreshCounter.count == 0)
+    }
+
+    @Test("A 401 on an unrefreshable session surfaces unchanged")
+    func surfaces401WithoutRefresh() async throws {
+        let transport = GitHubStubTransport(responses: [.unauthorized])
+        let client = GitHubRESTClient(
+            host: GitHubHost.cloud,
+            authorization: .oauth("ghu_expired"),
+            transport: transport,
+            refreshAuthorization: { nil }
+        )
+
+        await #expect(throws: GitHubRESTClientError.unauthenticated) {
+            try await client.send(
+                GitHubRESTRequest<TestUser>.json(path: "user")
+            )
+        }
+        #expect(await transport.requestCount == 1)
+    }
+
+    @Test("Refresh is attempted at most once per request")
+    func refreshesOnlyOncePerRequest() async throws {
+        let transport = GitHubStubTransport(
+            responses: [.unauthorized, .unauthorized]
+        )
+        let client = GitHubRESTClient(
+            host: GitHubHost.cloud,
+            authorization: .oauth("ghu_expired"),
+            transport: transport,
+            refreshAuthorization: { .oauth("ghu_rotated") }
+        )
+
+        await #expect(throws: GitHubRESTClientError.unauthenticated) {
+            try await client.send(
+                GitHubRESTRequest<TestUser>.json(path: "user")
+            )
+        }
+        let requests = await transport.requests
+        #expect(requests.count == 2)
+        #expect(
+            requests.last?.value(forHTTPHeaderField: "Authorization")
+                == "Bearer ghu_rotated"
+        )
+    }
+
     @Test("Maps plain 403 to forbidden")
     func maps403Forbidden() async throws {
         let client = makeClient(
@@ -267,6 +368,14 @@ struct GitHubRESTClientTests {
     }
 }
 
+actor RequestCounter {
+    private(set) var count = 0
+
+    func increment() {
+        count += 1
+    }
+}
+
 nonisolated final class GitHubStubTransport: GitLabHTTPTransport, @unchecked Sendable {
     enum Outcome: Sendable {
         case response(Data, URLResponse)
@@ -274,18 +383,57 @@ nonisolated final class GitHubStubTransport: GitLabHTTPTransport, @unchecked Sen
         case cancellation
     }
 
-    let outcome: Outcome
-    private(set) var lastRequest: URLRequest?
+    /// Pre-scripted responses, consumed in order; the last one
+    /// repeats once the list runs out.
+    enum CannedResponse: Sendable {
+        case unauthorized
+        case user
+    }
+
+    private let outcome: Outcome?
+    private var cannedResponses: [CannedResponse]
+    private(set) var requests: [URLRequest] = []
+
+    var requestCount: Int {
+        requests.count
+    }
+
+    var lastRequest: URLRequest? {
+        requests.last
+    }
 
     init(outcome: Outcome) {
         self.outcome = outcome
-        self.lastRequest = nil
+        self.cannedResponses = []
+        self.requests = []
+    }
+
+    init(responses: [CannedResponse]) {
+        self.outcome = nil
+        self.cannedResponses = responses
+        self.requests = []
     }
 
     func data(
         for request: URLRequest
     ) async throws -> (Data, URLResponse) {
-        lastRequest = request
+        requests.append(request)
+
+        if !cannedResponses.isEmpty {
+            switch cannedResponses.removeFirst() {
+            case .unauthorized:
+                return (
+                    Data(#"{"message":"Bad credentials"}"#.utf8),
+                    try makeStubResponse(statusCode: 401)
+                )
+            case .user:
+                return (
+                    Data(#"{"login":"octocat","id":1}"#.utf8),
+                    try makeStubResponse(statusCode: 200)
+                )
+            }
+        }
+
         switch outcome {
         case let .response(data, response):
             return (data, response)
@@ -293,6 +441,22 @@ nonisolated final class GitHubStubTransport: GitLabHTTPTransport, @unchecked Sen
             throw error
         case .cancellation:
             throw CancellationError()
+        case nil:
+            throw URLError(.unknown)
         }
     }
+
+    private func makeStubResponse(
+        statusCode: Int
+    ) throws -> HTTPURLResponse {
+        try #require(
+            HTTPURLResponse(
+                url: URL(string: "https://api.github.com/user")!,
+                statusCode: statusCode,
+                httpVersion: "HTTP/2",
+                headerFields: nil
+            )
+        )
+    }
 }
+

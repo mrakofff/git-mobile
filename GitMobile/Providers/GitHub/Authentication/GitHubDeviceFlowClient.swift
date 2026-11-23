@@ -195,11 +195,29 @@ where Transport: GitLabHTTPTransport {
 
         guard
             let accessToken = response.accessToken,
-            !accessToken.isEmpty,
+            !accessToken.isEmpty
+        else {
+            throw .unsupportedResponse
+        }
+
+        // Without the GitHub App's expiring-token setting only the
+        // access token arrives — the session stays eternal, as before.
+        let refreshToken = response.refreshToken.flatMap {
+            token -> String? in
+            let trimmed = token.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        let expiresAt = response.expiresIn.map {
+            Date().addingTimeInterval(TimeInterval($0))
+        }
+
+        guard
             let credential = try? GitLabCredential.oauth(
                 accessToken: accessToken,
-                refreshToken: nil,
-                expiresAt: nil
+                refreshToken: refreshToken,
+                expiresAt: expiresAt
             )
         else {
             throw .unsupportedResponse
@@ -294,13 +312,19 @@ private nonisolated struct GitHubDeviceCodeResponse: Decodable, Sendable {
 /// Token-poll response: the success fields carry the token; errors are
 /// RFC 8628 `error` strings (`authorization_pending`, `slow_down`, …).
 /// `slow_down` includes the (already increased) `interval` on GitHub.
+/// The refresh fields arrive only when the GitHub App has expiring
+/// user tokens enabled; both stay optional for forward compatibility.
 private nonisolated struct GitHubDeviceFlowTokenResponse: Decodable, Sendable {
     let accessToken: String?
+    let refreshToken: String?
+    let expiresIn: Int?
     let error: String?
     let interval: Int?
 
     private enum CodingKeys: String, CodingKey {
         case accessToken = "access_token"
+        case refreshToken = "refresh_token"
+        case expiresIn = "expires_in"
         case error
         case interval
     }

@@ -161,13 +161,44 @@ nonisolated struct GitHubRawRESTResponse: Equatable, Sendable {
     }
 }
 
+/// Keeps the freshest authorization between requests: after a
+/// reactive refresh the rotated token must not fall back to the
+/// stale one, or every later request would pay the 401→refresh→retry
+/// toll again and rotate the refresh token needlessly.
+nonisolated final class GitHubAuthorizationBox: Sendable {
+    private let lock = NSLock()
+    // Written under the lock only; reads race nothing else of note.
+    private nonisolated(unsafe) var authorization: GitHubAuthorization
+
+    init(authorization: GitHubAuthorization) {
+        self.authorization = authorization
+    }
+
+    func get() -> GitHubAuthorization {
+        lock.lock()
+        defer { lock.unlock() }
+        return authorization
+    }
+
+    func set(_ authorization: GitHubAuthorization) {
+        lock.lock()
+        defer { lock.unlock() }
+        self.authorization = authorization
+    }
+}
+
 nonisolated struct GitHubRESTClient<Transport>: Sendable
 where Transport: GitLabHTTPTransport {
     private let host: GitHubHost
-    private let authorization: GitHubAuthorization
+    private let authorizationBox: GitHubAuthorizationBox
     private let transport: Transport
     private let sleep:
         @Sendable (Duration) async throws -> Void
+    /// SPIKE reactive OAuth refresh: called when a signed request
+    /// answers 401. Returns the rotated authorization, or nil when
+    /// the session cannot refresh — the 401 then surfaces unchanged.
+    private let refreshAuthorization:
+        @Sendable () async -> GitHubAuthorization?
 
     var apiBaseURL: URL {
         host.apiBaseURL
@@ -181,12 +212,17 @@ where Transport: GitLabHTTPTransport {
             @escaping @Sendable (Duration) async throws -> Void = {
                 duration in
                 try await Task.sleep(for: duration)
-            }
+            },
+        refreshAuthorization:
+            @escaping @Sendable () async -> GitHubAuthorization? = { nil }
     ) {
         self.host = host
-        self.authorization = authorization
+        self.authorizationBox = GitHubAuthorizationBox(
+            authorization: authorization
+        )
         self.transport = transport
         self.sleep = sleep
+        self.refreshAuthorization = refreshAuthorization
     }
 
     @concurrent
@@ -207,11 +243,22 @@ where Transport: GitLabHTTPTransport {
     func sendRaw<Response>(
         _ request: GitHubRESTRequest<Response>
     ) async throws(GitHubRESTClientError) -> GitHubRawRESTResponse {
+        try await sendRaw(request, authorization: authorizationBox.get())
+    }
+
+    private func sendRaw<Response>(
+        _ request: GitHubRESTRequest<Response>,
+        authorization: GitHubAuthorization,
+        mayRefresh: Bool = true
+    ) async throws(GitHubRESTClientError) -> GitHubRawRESTResponse {
         guard !Task.isCancelled else {
             throw .cancelled
         }
 
-        let urlRequest = try urlRequest(for: request)
+        let urlRequest = try urlRequest(
+            for: request,
+            authorization: authorization
+        )
 
         let data: Data
         let response: URLResponse
@@ -240,6 +287,23 @@ where Transport: GitLabHTTPTransport {
         guard
             (200..<300).contains(httpResponse.statusCode)
         else {
+            // An expired user access token answers 401 on reads: one
+            // reactive refresh, then a single retry with the rotated
+            // token (writes are not replayed).
+            if
+                mayRefresh,
+                httpResponse.statusCode == 401,
+                request.method == .get,
+                let refreshed = await refreshAuthorization()
+            {
+                await authorizationBox.set(refreshed)
+                return try await sendRaw(
+                    request,
+                    authorization: refreshed,
+                    mayRefresh: false
+                )
+            }
+
             throw Self.error(
                 for: httpResponse
             )
@@ -259,6 +323,13 @@ where Transport: GitLabHTTPTransport {
 
     func urlRequest<Response>(
         for request: GitHubRESTRequest<Response>
+    ) throws(GitHubRESTClientError) -> URLRequest {
+        try urlRequest(for: request, authorization: authorizationBox.get())
+    }
+
+    private func urlRequest<Response>(
+        for request: GitHubRESTRequest<Response>,
+        authorization: GitHubAuthorization
     ) throws(GitHubRESTClientError) -> URLRequest {
         var components = URLComponents(
             url: host.apiBaseURL,
