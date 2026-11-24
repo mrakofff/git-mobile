@@ -289,6 +289,9 @@ nonisolated struct GitHubResolvedRepository: Decodable, Sendable {
 
 nonisolated struct GitHubRepositoryPathState: Sendable {
     var pathsByRepositoryID: [Int: String] = [:]
+    /// Reverse direction for the search payloads, which answer no
+    /// repository id (Owner/name only).
+    var repositoryIDsByPath: [String: Int] = [:]
 }
 
 nonisolated final class GitHubRepositoryPathResolver<
@@ -311,12 +314,21 @@ nonisolated final class GitHubRepositoryPathResolver<
         fullPath: String
     ) {
         state.withLock { repositoryPaths in
-            if repositoryPaths
-                .pathsByRepositoryID[repositoryID] == nil
-            {
-                repositoryPaths.pathsByRepositoryID[repositoryID] =
-                    fullPath
-            }
+            repositoryPaths.pathsByRepositoryID[repositoryID] =
+                fullPath
+            repositoryPaths.repositoryIDsByPath[fullPath] =
+                repositoryID
+        }
+    }
+
+    /// Reverse of `resolve`: the search API identifies repositories
+    /// by `owner/name` and no id; returns nil until some response
+    /// (project load, repository list) carried both for the path.
+    func repositoryID(
+        fullPath: String
+    ) -> Int? {
+        state.withLock { repositoryPaths in
+            repositoryPaths.repositoryIDsByPath[fullPath]
         }
     }
 

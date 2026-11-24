@@ -1,0 +1,40 @@
+#if DEBUG
+    import Foundation
+
+    /// SYNTHETIC GitHub notifications fixtures: `GET /notifications`
+    /// requires an authenticated token, which this project must not
+    /// read in this environment, so the payloads are hand-written
+    /// against the documented notification thread schema. Fields not
+    /// declared on the wire type (thread `url`,
+    /// `subscription_url`) are kept real-shaped; ids, titles and
+    /// repositories reference the G3/G4 captured fixtures
+    /// (cli/cli №15126, cli/cli №15150, profclems/glab №983).
+    /// Shared by the adapter tests and the DEBUG UI fixture.
+    nonisolated enum GitHubNotificationsFixtures {
+        static let repositoryID = 212_613_049
+        static let repositoryPath = "cli/cli"
+        static let glabRepositoryID = 282_311_579
+        static let glabRepositoryPath = "profclems/glab"
+
+        static let assignedIssueThreadID = 171_100_001
+        static let reviewRequestedThreadID = 171_100_002
+        static let mentionedThreadID = 171_100_003
+        static let readThreadID = 171_100_004
+        /// Release subject: no native screen, web link fallback.
+        static let releaseThreadID = 171_100_005
+
+        /// Three unread (issue assigned, PR review requested,
+        /// issue mention) and one read comment thread, plus a
+        /// release notification for the web-link fallback.
+        static let pendingJSON = ##"""
+        [{"id": 171100001, "unread": true, "reason": "assign", "updated_at": "2026-11-22T07:12:00Z", "last_read_at": "2026-11-21T09:00:00Z", "subject": {"id": 6530787385, "number": 15126, "title": "brew install gh", "url": "https://api.github.com/repos/cli/cli/issues/15126", "latest_comment_url": "https://api.github.com/repos/cli/cli/issues/comments/7033915110", "type": "Issue"}, "repository": {"id": 212613049, "name": "cli", "full_name": "cli/cli", "owner": {"login": "cli", "id": 59704711, "avatar_url": "https://avatars.githubusercontent.com/u/59704711?v=4"}, "private": false, "html_url": "https://github.com/cli/cli", "url": "https://api.github.com/repos/cli/cli"}, "url": "https://api.github.com/notifications/threads/171100001", "subscription_url": "https://api.github.com/notifications/threads/171100001/subscription"}, {"id": 171100002, "unread": true, "reason": "review_requested", "updated_at": "2026-11-22T08:40:00Z", "last_read_at": "2026-11-21T09:00:00Z", "subject": {"id": 6539002560, "number": 15150, "title": "Add smoke test for extension manager", "url": "https://api.github.com/repos/cli/cli/pulls/15150", "latest_comment_url": "https://api.github.com/repos/cli/cli/pulls/comments/1", "type": "PullRequest"}, "repository": {"id": 212613049, "name": "cli", "full_name": "cli/cli", "owner": {"login": "cli", "id": 59704711, "avatar_url": "https://avatars.githubusercontent.com/u/59704711?v=4"}, "private": false, "html_url": "https://github.com/cli/cli", "url": "https://api.github.com/repos/cli/cli"}, "url": "https://api.github.com/notifications/threads/171100002", "subscription_url": "https://api.github.com/notifications/threads/171100002/subscription"}, {"id": 171100003, "unread": true, "reason": "mention", "updated_at": "2026-11-22T06:05:00Z", "last_read_at": "2026-11-21T09:00:00Z", "subject": {"id": 6400000310, "number": 983, "title": "Move to gitlab-org/cli?", "url": "https://api.github.com/repos/profclems/glab/issues/983", "latest_comment_url": null, "type": "Issue"}, "repository": {"id": 282311579, "name": "glab", "full_name": "profclems/glab", "owner": {"login": "profclems", "id": 41906128, "avatar_url": "https://avatars.githubusercontent.com/u/41906128?v=4"}, "private": false, "html_url": "https://github.com/profclems/glab", "url": "https://api.github.com/repos/profclems/glab"}, "url": "https://api.github.com/notifications/threads/171100003", "subscription_url": "https://api.github.com/notifications/threads/171100003/subscription"}, {"id": 171100005, "unread": true, "reason": "subscribed", "updated_at": "2026-11-22T09:30:00Z", "last_read_at": "2026-11-21T09:00:00Z", "subject": {"id": 999900001, "title": "v2.105.0", "url": "https://api.github.com/repos/cli/cli/releases/999900001", "latest_comment_url": null, "type": "Release"}, "repository": {"id": 212613049, "name": "cli", "full_name": "cli/cli", "owner": {"login": "cli", "id": 59704711, "avatar_url": "https://avatars.githubusercontent.com/u/59704711?v=4"}, "private": false, "html_url": "https://github.com/cli/cli", "url": "https://api.github.com/repos/cli/cli"}, "url": "https://api.github.com/notifications/threads/171100005", "subscription_url": "https://api.github.com/notifications/threads/171100005/subscription"}]
+        """##
+
+        /// All four threads with `unread=false` (what the "done"
+        /// list and a `GET /notifications/threads/{id}` read-back
+        /// after `markDone` return).
+        static let doneJSON = ##"""
+        [{"id": 171100001, "unread": false, "reason": "assign", "updated_at": "2026-11-22T07:12:00Z", "last_read_at": "2026-11-22T09:00:00Z", "subject": {"id": 6530787385, "number": 15126, "title": "brew install gh", "url": "https://api.github.com/repos/cli/cli/issues/15126", "latest_comment_url": "https://api.github.com/repos/cli/cli/issues/comments/7033915110", "type": "Issue"}, "repository": {"id": 212613049, "name": "cli", "full_name": "cli/cli", "owner": {"login": "cli", "id": 59704711, "avatar_url": "https://avatars.githubusercontent.com/u/59704711?v=4"}, "private": false, "html_url": "https://github.com/cli/cli", "url": "https://api.github.com/repos/cli/cli"}, "url": "https://api.github.com/notifications/threads/171100001", "subscription_url": "https://api.github.com/notifications/threads/171100001/subscription"}, {"id": 171100002, "unread": false, "reason": "review_requested", "updated_at": "2026-11-22T08:40:00Z", "last_read_at": "2026-11-22T09:00:00Z", "subject": {"id": 6539002560, "number": 15150, "title": "Add smoke test for extension manager", "url": "https://api.github.com/repos/cli/cli/pulls/15150", "latest_comment_url": "https://api.github.com/repos/cli/cli/pulls/comments/1", "type": "PullRequest"}, "repository": {"id": 212613049, "name": "cli", "full_name": "cli/cli", "owner": {"login": "cli", "id": 59704711, "avatar_url": "https://avatars.githubusercontent.com/u/59704711?v=4"}, "private": false, "html_url": "https://github.com/cli/cli", "url": "https://api.github.com/repos/cli/cli"}, "url": "https://api.github.com/notifications/threads/171100002", "subscription_url": "https://api.github.com/notifications/threads/171100002/subscription"}, {"id": 171100003, "unread": false, "reason": "mention", "updated_at": "2026-11-22T06:05:00Z", "last_read_at": "2026-11-22T09:00:00Z", "subject": {"id": 6400000310, "number": 983, "title": "Move to gitlab-org/cli?", "url": "https://api.github.com/repos/profclems/glab/issues/983", "latest_comment_url": null, "type": "Issue"}, "repository": {"id": 282311579, "name": "glab", "full_name": "profclems/glab", "owner": {"login": "profclems", "id": 41906128, "avatar_url": "https://avatars.githubusercontent.com/u/41906128?v=4"}, "private": false, "html_url": "https://github.com/profclems/glab", "url": "https://api.github.com/repos/profclems/glab"}, "url": "https://api.github.com/notifications/threads/171100003", "subscription_url": "https://api.github.com/notifications/threads/171100003/subscription"}, {"id": 171100005, "unread": false, "reason": "subscribed", "updated_at": "2026-11-22T09:30:00Z", "last_read_at": "2026-11-22T09:00:00Z", "subject": {"id": 999900001, "title": "v2.105.0", "url": "https://api.github.com/repos/cli/cli/releases/999900001", "latest_comment_url": null, "type": "Release"}, "repository": {"id": 212613049, "name": "cli", "full_name": "cli/cli", "owner": {"login": "cli", "id": 59704711, "avatar_url": "https://avatars.githubusercontent.com/u/59704711?v=4"}, "private": false, "html_url": "https://github.com/cli/cli", "url": "https://api.github.com/repos/cli/cli"}, "url": "https://api.github.com/notifications/threads/171100005", "subscription_url": "https://api.github.com/notifications/threads/171100005/subscription"}]
+        """##
+    }
+#endif

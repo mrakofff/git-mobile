@@ -669,6 +669,10 @@ nonisolated struct GitHubProvider: GitProvider {
             .pipelineActions,
             .pipelineTracking,
             .homePipelines,
+            .todos,
+            .homeIssues,
+            .homeMergeRequests,
+            .search,
         ]
     )
 
@@ -866,7 +870,10 @@ nonisolated struct GitHubProvider: GitProvider {
                 GitHubUnavailableIssueCreationService(),
             mentionService:
                 GitHubUnavailableMentionService(),
-            searchLoader: GitHubUnavailableSearchLoader(),
+            searchLoader: GitHubSearchLoader(
+                client: client,
+                resolver: resolver
+            ),
             // Real adapters: the spike's read-only horizon.
             projectLoader: GitHubProjectLoaderAdapter(
                 client: client,
@@ -890,10 +897,15 @@ nonisolated struct GitHubProvider: GitProvider {
                 client: client,
                 resolver: resolver
             ),
-            todoLoader: GitHubUnavailableTodoLoader(),
+            todoLoader: GitHubNotificationTodoAdapter(
+                client: client
+            ),
             inboxLoader: GitHubUnavailableInboxLoader(),
             homeDashboardLoader:
-                GitHubUnavailableHomeDashboardLoader(),
+                GitHubHomeDashboardLoader(
+                    client: client,
+                    resolver: resolver
+                ),
             homePipelinesLoader: GitHubHomePipelinesLoader(
                 client: client,
                 resolver: resolver

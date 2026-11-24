@@ -274,6 +274,10 @@ struct GitMobileApp: App {
             {
                 GitHubPullRequestsFixtureView()
             } else if
+                usesGitHubInboxHomeSearchFixture
+            {
+                GitHubInboxHomeSearchFixtureView()
+            } else if
                 usesP312MergeFixture
             {
                 GitLabMergeRequestMergeFixtureView()
@@ -314,6 +318,18 @@ struct GitMobileApp: App {
             ProcessInfo.processInfo.arguments.contains(
                 "g4_github_pulls_fixture"
             )
+        }
+
+        private var usesGitHubInboxHomeSearchFixture: Bool {
+            ProcessInfo.processInfo.arguments.contains(
+                "g5_github_inbox_fixture"
+            )
+                || ProcessInfo.processInfo.arguments.contains(
+                    "g5_github_home_fixture"
+                )
+                || ProcessInfo.processInfo.arguments.contains(
+                    "g5_github_search_fixture"
+                )
         }
 
         private var usesPipelineActivityFixture: Bool {
