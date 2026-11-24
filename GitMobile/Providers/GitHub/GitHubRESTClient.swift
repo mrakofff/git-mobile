@@ -391,6 +391,13 @@ where Transport: GitLabHTTPTransport {
             "2022-11-28",
             forHTTPHeaderField: "X-GitHub-Api-Version"
         )
+        if let body = request.body {
+            urlRequest.httpBody = body
+            urlRequest.setValue(
+                "application/vnd.github+json",
+                forHTTPHeaderField: "Content-Type"
+            )
+        }
         return urlRequest
     }
 
@@ -529,6 +536,8 @@ nonisolated struct GitHubRESTRequest<Response>: Sendable {
         /// Notifications: mark a thread or everything read.
         case patch = "PATCH"
         case put = "PUT"
+        /// Removals, e.g. unstarring a repository.
+        case delete = "DELETE"
     }
 
     let method: `Method`
@@ -538,6 +547,8 @@ nonisolated struct GitHubRESTRequest<Response>: Sendable {
     let query: [(key: String, value: String)]
     /// Optional media-type override (e.g. `application/vnd.github.raw`).
     let acceptHeader: String?
+    /// Optional JSON request body; sent with `application/vnd.github+json`.
+    let body: Data?
     let decode: @Sendable (Data) throws -> Response
 
     init(
@@ -545,12 +556,14 @@ nonisolated struct GitHubRESTRequest<Response>: Sendable {
         path: String,
         query: [(key: String, value: String)] = [],
         acceptHeader: String? = nil,
+        body: Data? = nil,
         decode: @escaping @Sendable (Data) throws -> Response
     ) {
         self.method = method
         self.path = path
         self.query = query
         self.acceptHeader = acceptHeader
+        self.body = body
         self.decode = decode
     }
 }
@@ -576,16 +589,18 @@ extension GitHubRESTRequest where Response: Decodable & Sendable {
 }
 
 extension GitHubRESTRequest where Response == Void {
-    /// Action endpoint that answers 201/202 with an empty `{}` body
-    /// the app has no use for: only the status code matters.
+    /// Action endpoint whose response body the app has no use for:
+    /// only the status code matters.
     static func action(
         method: `Method` = .post,
-        path: String
+        path: String,
+        body: Data? = nil
     ) -> Self {
         Self(
             method: method,
             path: path,
-            acceptHeader: "application/vnd.github+json"
+            acceptHeader: "application/vnd.github+json",
+            body: body
         ) { _ in }
     }
 }

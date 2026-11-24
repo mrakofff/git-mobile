@@ -432,26 +432,6 @@ nonisolated struct GitHubUnavailableResourceEditService:
     ) async {}
 }
 
-nonisolated struct GitHubUnavailableProjectStarringService:
-    ProjectStarringServing,
-    Sendable
-{
-    func isStarred(
-        _ project: Project
-    ) async throws(ProviderError) -> Bool {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func setStarred(
-        _ isStarred: Bool,
-        for project: Project
-    ) async throws(ProviderError)
-        -> Project
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-}
-
 nonisolated struct GitHubUnavailableGroupLoader:
     GitLabGroupLoading,
     Sendable
@@ -832,8 +812,9 @@ nonisolated struct GitHubProvider: GitProvider {
                 apiBaseURL: client.apiBaseURL,
                 resolver: resolver
             ),
-            projectStarringService:
-                GitHubUnavailableProjectStarringService(),
+            projectStarringService: GitHubProjectStarringAdapter(
+                client: client
+            ),
             userService: GitHubUserService(
                 client: client,
                 currentUserID: session.user.id

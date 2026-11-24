@@ -156,3 +156,7 @@
 - Маппинг search-элемента в MR: `projectID` — хэш `owner/name`, без `resolver.remember` detail-экран уйдёт в `GET /repositories/{hash}` и упадёт.
 - `#expect(list.allSatisfy(\.prop))` не компилируется («call can throw») — пиши `#expect(list.map(\.prop) == [...])`.
 - Два `xcodebuild` на одном `-derivedDataPath` дают «database is locked»: дождись чужого прогона (он виден в `pgrep -fl xcodebuild`), не убивай его процесс.
+
+## GitHub звёзды и write-запросы (LSDGM-16)
+- `PUT /user/starred/{owner}/{repo}` требует `Content-Length: 0` (документация GitHub): передавай пустой `Data()` как body, а не `nil`.
+- `GET /user/starred/{owner}/{repo}`: 204 — звезда есть, 404 — нет. Ловить 404 только в `isStarred`; остальные ошибки пробрасывать.

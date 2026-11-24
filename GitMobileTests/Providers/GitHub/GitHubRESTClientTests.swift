@@ -320,6 +320,63 @@ struct GitHubRESTClientTests {
         #expect(request.httpMethod == "GET")
     }
 
+    @Test("Sends a JSON body with the GitHub content type on write methods")
+    func sendsJSONBodyOnWrites() async throws {
+        let body = Data(#"{"enabled":true}"#.utf8)
+        for method in [
+            GitHubRESTRequest<Void>.Method.post,
+            .patch,
+            .put,
+        ] {
+            let transport = GitHubStubTransport(
+                outcome: .response(
+                    Data(),
+                    try makeHTTPResponse(statusCode: 204)
+                )
+            )
+            let client = makeClient(transport: transport)
+
+            try await client.send(
+                GitHubRESTRequest<Void>.action(
+                    method: method,
+                    path: "repos/octo/hello/actions/runs/1/rerun",
+                    body: body
+                )
+            )
+
+            let request = await transport.lastRequest
+            #expect(request?.httpMethod == method.rawValue)
+            #expect(request?.httpBody == body)
+            #expect(
+                request?.value(forHTTPHeaderField: "Content-Type")
+                    == "application/vnd.github+json"
+            )
+        }
+    }
+
+    @Test("Sends DELETE without a body")
+    func sendsDelete() async throws {
+        let transport = GitHubStubTransport(
+            outcome: .response(
+                Data(),
+                try makeHTTPResponse(statusCode: 204)
+            )
+        )
+        let client = makeClient(transport: transport)
+
+        try await client.send(
+            GitHubRESTRequest<Void>.action(
+                method: .delete,
+                path: "user/starred/octo/hello"
+            )
+        )
+
+        let request = await transport.lastRequest
+        #expect(request?.httpMethod == "DELETE")
+        #expect(request?.httpBody == nil)
+        #expect(request?.value(forHTTPHeaderField: "Content-Type") == nil)
+    }
+
     private func decodeDate(_ json: String) async throws -> Date {
         let client = makeClient(
             outcome: .response(
