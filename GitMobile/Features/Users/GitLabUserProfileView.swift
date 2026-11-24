@@ -7,6 +7,7 @@ struct GitLabUserProfileView: View {
     @State private var model:
         GitLabUserProfileModel
     @State private var showsGPGKeys = false
+    private let isGitHub: Bool
 
     init(
         route: GitLabUserRoute,
@@ -16,6 +17,8 @@ struct GitLabUserProfileView: View {
         appSession: AppSession
     ) {
         self.appSession = appSession
+        isGitHub = session.providerID
+            == GitHubProvider.manifest.id
         _model = State(
             initialValue:
                 GitLabUserProfileModel(
@@ -149,7 +152,9 @@ struct GitLabUserProfileView: View {
 
                 followerSummary(profile)
 
-                actionControls(profile)
+                if !isGitHub {
+                    actionControls(profile)
+                }
 
                 if let refreshError = model.refreshError {
                     InlineRetryRow(
@@ -395,7 +400,9 @@ struct GitLabUserProfileView: View {
 
                     Link(destination: url) {
                         Label(
-                            "Open in GitLab",
+                            isGitHub
+                                ? "Open on GitHub"
+                                : "Open in GitLab",
                             systemImage: "safari"
                         )
                     }

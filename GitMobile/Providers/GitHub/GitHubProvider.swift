@@ -452,45 +452,6 @@ nonisolated struct GitHubUnavailableProjectStarringService:
     }
 }
 
-nonisolated struct GitHubUnavailableUserService:
-    GitLabUserServing,
-    Sendable
-{
-    func loadProfile(
-        userID: Int,
-        refreshBehavior: CacheRefreshBehavior,
-        onResponse:
-            @escaping @Sendable (
-                APIResponseEvent<GitLabUserProfile>
-            ) async -> Void
-    ) async throws(ProviderError) {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadStatus(
-        userID: Int
-    ) async throws(ProviderError)
-        -> GitLabUserStatus
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func loadGPGKeys(
-        userID: Int
-    ) async throws(ProviderError)
-        -> [GitLabUserGPGKey]
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-
-    func setFollowed(
-        _ isFollowed: Bool,
-        userID: Int
-    ) async throws(ProviderError) {
-        throw GitHubUnavailableService.notFound()
-    }
-}
-
 nonisolated struct GitHubUnavailableGroupLoader:
     GitLabGroupLoading,
     Sendable
@@ -882,7 +843,10 @@ nonisolated struct GitHubProvider: GitProvider {
             ),
             projectStarringService:
                 GitHubUnavailableProjectStarringService(),
-            userService: GitHubUnavailableUserService(),
+            userService: GitHubUserService(
+                client: client,
+                currentUserID: session.user.id
+            ),
             groupLoader: GitHubUnavailableGroupLoader(),
             commitLoader: GitHubCommitLoaderAdapter(
                 client: client,
