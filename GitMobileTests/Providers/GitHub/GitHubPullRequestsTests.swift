@@ -646,17 +646,64 @@ struct GitHubMergeRequestLoaderTests {
         }
     }
 
-    @Test("Cross-repository lists stay unavailable until G5")
-    func listsByModeUnavailable() async throws {
-        let adapters = PullSupport.makeAdapters(
-            GitHubRoutingTransport(routes: [:])
+    @Test("Assigned list: search by assignee, mapped, Link paging")
+    func loadsAssignedSearch() async throws {
+        let query =
+            "/search/issues?q=assignee:@me%20is:open%20type:pr"
+            + "&sort=updated&order=desc&per_page=30"
+        let next =
+            "https://api.github.com\(query)&page=2"
+        let transport = GitHubRoutingTransport(routes: [
+            query: PullSupport.reply(
+                GitHubSearchFixtures.pullRequestsJSON,
+                headers: ["Link": "<\(next)>; rel=\"next\""]
+            ),
+            query + "&page=2": PullSupport.reply(
+                #"{"total_count":0,"items":[]}"#
+            ),
+        ])
+        let adapters = PullSupport.makeAdapters(transport)
+
+        let first = try await adapters.loader
+            .loadMergeRequestsPage(for: .assigned, after: nil)
+
+        let mergeRequest = try #require(first.mergeRequests.first)
+        #expect(mergeRequest.iid == 15128)
+        #expect(mergeRequest.references.full == "cli/cli#15128")
+        #expect(
+            mergeRequest.projectID
+                == gitHubSearchRepositoryID(path: "cli/cli")
         )
-        await #expect(throws: ProviderError.api(.notFound)) {
-            _ = try await adapters.loader.loadMergeRequestsPage(
+        #expect(first.nextPageURL != nil)
+
+        let second = try await adapters.loader
+            .loadMergeRequestsPage(
                 for: .assigned,
-                after: nil
+                after: first.nextPageURL
             )
-        }
+        #expect(second.mergeRequests.isEmpty)
+        #expect(second.nextPageURL == nil)
+        #expect(transport.requests.count == 2)
+    }
+
+    @Test("Created and review-requested lists use their own qualifiers")
+    func modesUseOwnQualifiers() async throws {
+        let empty = PullSupport.reply(#"{"total_count":0,"items":[]}"#)
+        let suffix = "&sort=updated&order=desc&per_page=30"
+        let transport = GitHubRoutingTransport(routes: [
+            "/search/issues?q=author:@me%20is:open%20type:pr\(suffix)":
+                empty,
+            "/search/issues?q=review-requested:@me%20is:open%20type:pr\(suffix)":
+                empty,
+        ])
+        let adapters = PullSupport.makeAdapters(transport)
+
+        _ = try await adapters.loader
+            .loadMergeRequestsPage(for: .created, after: nil)
+        _ = try await adapters.loader
+            .loadMergeRequestsPage(for: .reviewRequested, after: nil)
+
+        #expect(transport.requests.count == 2)
     }
 
     @Test("Detail joins reviews and checks and feeds the diff summary")

@@ -303,3 +303,68 @@ nonisolated struct GitHubNotificationTodoAdapter<
         return components.url
     }
 }
+
+/// The Inbox seam over the notification threads. Each Inbox filter
+/// keeps the threads whose reason maps onto its GitLab todo action.
+/// The Inbox has no paging of its own, so one load reads a few
+/// `Link` pages of pending threads.
+nonisolated struct GitHubInboxLoaderAdapter<
+    Transport: GitLabHTTPTransport
+>:
+    GitLabInboxLoading,
+    Sendable
+{
+    static var pageLimit: Int { 5 }
+
+    private let todos: GitHubNotificationTodoAdapter<Transport>
+
+    init(
+        todos: GitHubNotificationTodoAdapter<Transport>
+    ) {
+        self.todos = todos
+    }
+
+    @concurrent
+    func loadInboxItems(
+        for filter: GitLabInboxFilter
+    ) async throws(GitLabSessionClientError)
+        -> [GitLabInboxItem]
+    {
+        var threads: [GitLabTodo] = []
+        var cursor: URL?
+        for _ in 0..<Self.pageLimit {
+            let page = try await todos.loadTodosPage(
+                state: .pending,
+                targetFilter: .all,
+                after: cursor
+            )
+            threads += page.todos
+            guard let next = page.nextPageURL else {
+                break
+            }
+            cursor = next
+        }
+        let items = threads
+            .filter { Self.matches($0.action, filter) }
+            .compactMap(GitLabInboxItem.init(todo:))
+        return GitLabInboxItem.mergedSortedByUpdatedAt([items])
+    }
+
+    private static func matches(
+        _ action: GitLabTodoAction,
+        _ filter: GitLabInboxFilter
+    ) -> Bool {
+        switch filter {
+        case .all:
+            true
+        case .assigned:
+            action == .assigned
+        case .mentioned:
+            action == .mentioned
+        case .reviewRequested:
+            action == .approvalRequired
+        case .buildFailed:
+            action == .buildFailed
+        }
+    }
+}

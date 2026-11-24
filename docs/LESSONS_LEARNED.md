@@ -28,6 +28,7 @@
 - Dashboard counters should use `reliableItemCount` and show `N+` when only a first page is known; never present a loaded page size as a total.
 - `GET /projects/:id/languages` returns a name→percent object, not an array: decode with dynamic keys, sort by share locally, and hide entries that round to 0.0%.
 - Adding optional fields to `GitLabProject` must use `var` (not `let`) so the memberwise init used by tests and fixtures keeps defaults.
+- GitHub `/search/issues` and `/notifications` report no total count in metadata; the Inbox hides `totalCount` when nil and relies on `nextPageURL` for paging instead.
 - When scripting string replacements with interpolation placeholders, check quotes: a placeholder inside a literal must expand to `\(...)` not the identifier, or users see raw symbol names at runtime.
 - Bundle display names live in both Info.plist and pbxproj INFOPLIST_KEY; Info.plist wins, keep both in sync during rebranding.
 - Xcode projects with fileSystemSynchronizedGroups pick up new files automatically — no pbxproj edits needed for new sources or bundled resources.
@@ -150,3 +151,8 @@
 - Поисковый адаптер, обслуживающий протокол с `after nextPageURL`, обязан пробрасывать Link-header `next` через `sendRaw`: первый работающий вариант «только первая страница» незаметен, пока не подключишь живой пагинатор — тест на вторую страницу обязателен.
 - DEBUG-фикстурный транспорт должен отвечать формой, которую реально декодирует адаптер (для `/user/repos` — массив объектов, не search-envelope): юнит-тесты на своих заглушках зелёные, а фиксшн-экран падает «Could not load». Разные ответы на один путь в фикстуре — сразу проверяй на симуляторе все секции.
 - `Hasher()` без seed рандомит по запуску процесса: стабильный id «путь → число» внутри сессии ок для маршрутов, но не в сравнении между запусками/процессами.
+
+## GitHub assigned PR и Inbox (LSDGM-15)
+- Маппинг search-элемента в MR: `projectID` — хэш `owner/name`, без `resolver.remember` detail-экран уйдёт в `GET /repositories/{hash}` и упадёт.
+- `#expect(list.allSatisfy(\.prop))` не компилируется («call can throw») — пиши `#expect(list.map(\.prop) == [...])`.
+- Два `xcodebuild` на одном `-derivedDataPath` дают «database is locked»: дождись чужого прогона (он виден в `pgrep -fl xcodebuild`), не убивай его процесс.

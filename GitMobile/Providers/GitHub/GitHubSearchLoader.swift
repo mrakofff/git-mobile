@@ -46,6 +46,49 @@ nonisolated extension GitLabProjectSearchResult {
     }
 }
 
+extension GitHubRESTClient {
+    /// One `/search/*` round trip through the raw client, so the
+    /// Link header's `next` page keeps loading beyond the first
+    /// page of results; the body decodes into the typed envelope.
+    @concurrent
+    func sendSearch<Item: Decodable & Sendable>(
+        envelope: GitHubSearchEnvelope<Item>.Type,
+        path: String,
+        query: [(key: String, value: String)]
+    ) async throws(GitLabSessionClientError)
+        -> (
+            page: GitHubSearchEnvelope<Item>,
+            nextPageURL: URL?
+        )
+    {
+        let response: GitHubRawRESTResponse
+        do {
+            response = try await sendRaw(
+                GitHubRESTRequest<GitHubSearchEnvelope<Item>>
+                    .json(
+                        path: path,
+                        query: query
+                    )
+            )
+        } catch {
+            throw .github(error)
+        }
+        do {
+            return try (
+                JSONDecoder
+                    .withGitHubDates()
+                    .decode(
+                        GitHubSearchEnvelope<Item>.self,
+                        from: response.body
+                    ),
+                response.nextPageURL
+            )
+        } catch {
+            throw .api(.decoding)
+        }
+    }
+}
+
 nonisolated struct GitHubSearchLoader<
     Transport: GitLabHTTPTransport
 >:
@@ -100,7 +143,7 @@ nonisolated struct GitHubSearchLoader<
 
         switch scope {
         case .projects:
-            let search = try await sendSearch(
+            let search = try await client.sendSearch(
                 envelope: GitHubSearchEnvelope<GitHubRepository>
                     .self,
                 path: requestPath,
@@ -130,7 +173,7 @@ nonisolated struct GitHubSearchLoader<
                 keep: { $0.isPullRequest }
             )
         case .users:
-            let search = try await sendSearch(
+            let search = try await client.sendSearch(
                 envelope: GitHubSearchEnvelope<GitHubUserSummary>
                     .self,
                 path: requestPath,
@@ -154,49 +197,6 @@ nonisolated struct GitHubSearchLoader<
         }
     }
 
-    // MARK: Request
-
-    /// One `/search/*` round trip through the raw client, so the
-    /// Link header's `next` page keeps loading beyond the first
-    /// page of results; the body decodes into the typed envelope.
-    @concurrent
-    private func sendSearch<Item: Decodable & Sendable>(
-        envelope: GitHubSearchEnvelope<Item>.Type,
-        path: String,
-        query: [(key: String, value: String)]
-    ) async throws(GitLabSessionClientError)
-        -> (
-            page: GitHubSearchEnvelope<Item>,
-            nextPageURL: URL?
-        )
-    {
-        let response: GitHubRawRESTResponse
-        do {
-            response = try await client.sendRaw(
-                GitHubRESTRequest<GitHubSearchEnvelope<Item>>
-                    .json(
-                        path: path,
-                        query: query
-                    )
-            )
-        } catch {
-            throw .github(error)
-        }
-        do {
-            return try (
-                JSONDecoder
-                    .withGitHubDates()
-                    .decode(
-                        GitHubSearchEnvelope<Item>.self,
-                        from: response.body
-                    ),
-                response.nextPageURL
-            )
-        } catch {
-            throw .api(.decoding)
-        }
-    }
-
     // MARK: Search items -> search results
 
     @concurrent
@@ -207,7 +207,7 @@ nonisolated struct GitHubSearchLoader<
     ) async throws(GitLabSessionClientError)
         -> GitLabSearchPage
     {
-        let search = try await sendSearch(
+        let search = try await client.sendSearch(
             envelope: GitHubSearchEnvelope<GitHubIssue>.self,
             path: path,
             query: query

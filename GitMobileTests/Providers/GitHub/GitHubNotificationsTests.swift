@@ -404,3 +404,72 @@ struct GitHubNotificationTodoAdapterTests {
         )
     }
 }
+
+@Suite("GitHub Inbox loader")
+struct GitHubInboxLoaderTests {
+    private static let pendingKey =
+        "/notifications?all=false&per_page=30"
+
+    @Test("Each filter keeps the threads whose reason maps onto it")
+    func filtersByReason() async throws {
+        let transport = GitHubRoutingTransport(routes: [
+            Self.pendingKey: .init(
+                body: Data(
+                    GitHubNotificationsFixtures.pendingJSON.utf8
+                )
+            )
+        ])
+        let loader = GitHubInboxLoaderAdapter(
+            todos: NotificationsSupport.makeAdapter(transport)
+        )
+
+        // The release thread has no Inbox route and drops out.
+        let all = try await loader.loadInboxItems(for: .all)
+        #expect(all.count == 3)
+
+        let assigned = try await loader.loadInboxItems(
+            for: .assigned
+        )
+        #expect(assigned.map(\.isMergeRequest) == [false])
+
+        let review = try await loader.loadInboxItems(
+            for: .reviewRequested
+        )
+        #expect(review.map(\.isMergeRequest) == [true])
+
+        let mentioned = try await loader.loadInboxItems(
+            for: .mentioned
+        )
+        #expect(mentioned.count == 1)
+
+        let failed = try await loader.loadInboxItems(
+            for: .buildFailed
+        )
+        #expect(failed.isEmpty)
+    }
+
+    @Test("One load reads the Link pages of pending threads")
+    func followsLinkPages() async throws {
+        let next =
+            "https://api.github.com/notifications?all=false&per_page=30&page=2"
+        let transport = GitHubRoutingTransport(routes: [
+            Self.pendingKey: .init(
+                body: Data(
+                    GitHubNotificationsFixtures.pendingJSON.utf8
+                ),
+                headers: ["Link": "<\(next)>; rel=\"next\""]
+            ),
+            Self.pendingKey + "&page=2": .init(
+                body: Data("[]".utf8)
+            ),
+        ])
+        let loader = GitHubInboxLoaderAdapter(
+            todos: NotificationsSupport.makeAdapter(transport)
+        )
+
+        let items = try await loader.loadInboxItems(for: .all)
+
+        #expect(items.count == 3)
+        #expect(transport.requests.count == 2)
+    }
+}

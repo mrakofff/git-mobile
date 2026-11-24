@@ -259,6 +259,8 @@ nonisolated struct GitHubIssue:
     let closedAt: Date?
     let htmlURL: URL?
     let isPullRequest: Bool
+    /// Only pull request payloads carry `draft`.
+    let isDraft: Bool
     let reactions: GitHubReactionRollup?
     let authorAssociation: String?
 
@@ -279,6 +281,7 @@ nonisolated struct GitHubIssue:
         case closedAt = "closed_at"
         case htmlURL = "html_url"
         case pullRequest = "pull_request"
+        case draft
         case reactions
         case authorAssociation = "author_association"
     }
@@ -300,6 +303,7 @@ nonisolated struct GitHubIssue:
         closedAt: Date? = nil,
         htmlURL: URL? = nil,
         isPullRequest: Bool = false,
+        isDraft: Bool = false,
         reactions: GitHubReactionRollup? = nil,
         authorAssociation: String? = nil
     ) {
@@ -319,6 +323,7 @@ nonisolated struct GitHubIssue:
         self.closedAt = closedAt
         self.htmlURL = htmlURL
         self.isPullRequest = isPullRequest
+        self.isDraft = isDraft
         self.reactions = reactions
         self.authorAssociation = authorAssociation
     }
@@ -387,6 +392,7 @@ nonisolated struct GitHubIssue:
             forKey: .htmlURL
         )
         isPullRequest = container.contains(.pullRequest)
+        isDraft = container.lossy(Bool.self, forKey: .draft) ?? false
         reactions = container.lossy(
             GitHubReactionRollup.self,
             forKey: .reactions

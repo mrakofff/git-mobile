@@ -541,19 +541,6 @@ nonisolated struct GitHubUnavailableTodoLoader:
     }
 }
 
-nonisolated struct GitHubUnavailableInboxLoader:
-    GitLabInboxLoading,
-    Sendable
-{
-    func loadInboxItems(
-        for filter: GitLabInboxFilter
-    ) async throws(ProviderError)
-        -> [GitLabInboxItem]
-    {
-        throw GitHubUnavailableService.notFound()
-    }
-}
-
 nonisolated struct GitHubUnavailableHomeDashboardLoader:
     HomeDashboardLoading,
     Sendable
@@ -788,6 +775,10 @@ nonisolated struct GitHubProvider: GitProvider {
                 GitHubUnavailableAvatarImageLoader()
         }
 
+        let notificationTodos = GitHubNotificationTodoAdapter(
+            client: client
+        )
+
         self.providers = SessionProviders(
             issueLoader: GitHubIssueLoaderAdapter(
                 client: client,
@@ -861,10 +852,10 @@ nonisolated struct GitHubProvider: GitProvider {
                 client: client,
                 resolver: resolver
             ),
-            todoLoader: GitHubNotificationTodoAdapter(
-                client: client
+            todoLoader: notificationTodos,
+            inboxLoader: GitHubInboxLoaderAdapter(
+                todos: notificationTodos
             ),
-            inboxLoader: GitHubUnavailableInboxLoader(),
             homeDashboardLoader:
                 GitHubHomeDashboardLoader(
                     client: client,

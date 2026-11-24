@@ -590,14 +590,115 @@ nonisolated struct GitHubMergeRequestLoaderAdapter<
     }
 
     /// Assigned / created / review-requested pull requests across
-    /// repositories are the Home and Inbox work (G5).
+    /// repositories are the Home and Inbox work (G5). The search API
+    /// answers them newest first; `Link` carries the next page.
+    @concurrent
     func loadMergeRequestsPage(
         for mode: GitLabMergeRequestListMode,
         after nextPageURL: URL?
     ) async throws(ProviderError)
         -> GitLabMergeRequestPage
     {
-        throw GitHubUnavailableService.notFound()
+        let relativePath =
+            try GitHubPagination.validatedRelativePath(
+                nextPageURL,
+                apiBaseURL: client.apiBaseURL
+            )
+        let (path, query): (
+            String,
+            [(key: String, value: String)]
+        ) =
+            if let relativePath {
+                (relativePath, [])
+            } else {
+                ("search/issues", Self.searchQuery(for: mode))
+            }
+
+        let search = try await client.sendSearch(
+            envelope: GitHubSearchEnvelope<GitHubIssue>.self,
+            path: path,
+            query: query
+        )
+        return GitLabMergeRequestPage(
+            mergeRequests: search.page.items.map {
+                mergeRequest(from: $0)
+            },
+            nextPageURL: search.nextPageURL
+        )
+    }
+
+    private static func searchQuery(
+        for mode: GitLabMergeRequestListMode
+    ) -> [(key: String, value: String)] {
+        let qualifier =
+            switch mode {
+            case .assigned:
+                "assignee:@me"
+            case .created:
+                "author:@me"
+            case .reviewRequested:
+                "review-requested:@me"
+            }
+        return [
+            ("q", "\(qualifier) is:open type:pr"),
+            ("sort", "updated"),
+            ("order", "desc"),
+            ("per_page", String(pageSize)),
+        ]
+    }
+
+    /// Search items carry no branches, diff refs or pipeline; the
+    /// detail screen loads those with the pull request itself. The
+    /// repository path is remembered so that screen can resolve the
+    /// id back to `owner/name`.
+    private func mergeRequest(
+        from issue: GitHubIssue
+    ) -> GitLabMergeRequest {
+        let repositoryPath = issue.repositoryPath ?? ""
+        let projectID = gitHubSearchRepositoryID(
+            path: repositoryPath
+        )
+        resolver.remember(
+            repositoryID: projectID,
+            fullPath: repositoryPath
+        )
+        return GitLabMergeRequest(
+            id: issue.id,
+            iid: issue.number,
+            projectID: projectID,
+            title: issue.title,
+            description: GitHubMarkdownBody.normalized(issue.body),
+            state: issue.state == "open" ? "opened" : issue.state,
+            draft: issue.isDraft,
+            legacyWorkInProgress: nil,
+            labels: issue.labels.map(\.name),
+            author: issue.user.map(GitLabAPIUser.init)
+                ?? .gitHubGhost,
+            assignees: issue.assignees.map(GitLabAPIUser.init),
+            reviewers: [],
+            sourceBranch: "",
+            targetBranch: "",
+            userNotesCount: issue.comments,
+            createdAt: issue.createdAt,
+            updatedAt: issue.updatedAt,
+            closedAt: issue.closedAt,
+            mergedAt: nil,
+            webURL: issue.htmlURL,
+            references: GitLabMergeRequestReferences(
+                short: "#\(issue.number)",
+                relative: "#\(issue.number)",
+                full: "\(repositoryPath)#\(issue.number)"
+            ),
+            sha: nil,
+            diffRefs: nil,
+            changesCount: nil,
+            detailedMergeStatus: nil,
+            hasConflicts: nil,
+            blockingDiscussionsResolved: nil,
+            headPipeline: nil,
+            mergeWhenPipelineSucceeds: nil,
+            userPermissions: nil
+        )
     }
 
     // MARK: List
