@@ -79,10 +79,10 @@ struct ProviderDisclaimerTests {
             GitLabProvider.manifest.issueAPIAccess(.readOnly)
                 == .readOnly
         )
-        // Pull requests are readable; their writes and GitLab-style
-        // approvals are not (G4 / G6).
+        // Pull requests are readable and now writable (LSDGM-18):
+        // approve/unapprove, merge, comments and the diff review bar.
         #expect(GitHubProvider.manifest.supports(.mergeRequests))
-        #expect(!GitHubProvider.manifest.supports(.mergeRequestWrite))
+        #expect(GitHubProvider.manifest.supports(.mergeRequestWrite))
         #expect(GitHubProvider.manifest.supports(.pipelines))
         #expect(GitHubProvider.manifest.supports(.pipelineActions))
         #expect(GitHubProvider.manifest.supports(.pipelineTracking))

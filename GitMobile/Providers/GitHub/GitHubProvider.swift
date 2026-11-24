@@ -4,7 +4,10 @@ import Foundation
 // files, commits) with real adapters; everything outside it gets an
 // unavailable stub that reports `.api(.notFound)` on every call.
 
-/// Stub for every capability outside the spike's read-only horizon.
+/// Stub for every capability outside the spike's horizons. PR write
+/// adapters live in `GitHubPullRequestWriteAdapters.swift`: the diff
+/// review bar is gated on `.mergeRequestWrite`, the readiness card on
+/// `.mergeRequestApprovals` (served from the PR review list).
 nonisolated struct GitHubUnavailableService {
     static func notFound() -> ProviderError {
         // SPIKE: capability not wired for GitHub sessions yet.
@@ -580,7 +583,8 @@ nonisolated struct GitHubUnavailableAvatarImageLoader:
 
 /// GitHub implementation of `GitProvider`. The spike serves the
 /// read-only horizon — projects, repositories, files, commits,
-/// issues with comments and Actions runs/jobs/logs — through the adapters; the remaining capabilities are stubs that
+/// issues with comments and Actions runs/jobs/logs — plus pull
+/// request writes (approve, merge, comments) through the adapters; the remaining capabilities are stubs that
 /// surface a "not available" error, keeping the seam intact without
 /// pretending the features work.
 nonisolated struct GitHubProvider: GitProvider {
@@ -594,6 +598,8 @@ nonisolated struct GitHubProvider: GitProvider {
             .issues,
             .issueWrite,
             .mergeRequests,
+            .mergeRequestWrite,
+            .mergeRequestApprovals,
             .pipelines,
             .pipelineActions,
             .pipelineTracking,
@@ -771,9 +777,17 @@ nonisolated struct GitHubProvider: GitProvider {
                 resolver: resolver
             ),
             mergeRequestApprovalService:
-                GitHubUnavailableMergeRequestApprovalService(),
+                GitHubPullRequestWriteService(
+                    client: client,
+                    resolver: resolver,
+                    currentUserID: session.user.id
+                ),
             mergeRequestMergeService:
-                GitHubUnavailableMergeRequestMergeService(),
+                GitHubPullRequestWriteService(
+                    client: client,
+                    resolver: resolver,
+                    currentUserID: session.user.id
+                ),
             mergeRequestCreationService:
                 GitHubUnavailableMergeRequestCreationService(),
             pipelineLoader: GitHubPipelineLoaderAdapter(

@@ -49,6 +49,32 @@ nonisolated extension GitHubRESTClient {
     }
 
     @concurrent
+    func sendJSONBody(
+        _ method: GitHubRESTRequest<Void>.Method,
+        path: String,
+        body: some Encodable & Sendable
+    ) async throws(ProviderError) {
+        let data: Data
+        do {
+            data = try JSONEncoder().encode(body)
+        } catch {
+            throw .github(.invalidRequest("request body"))
+        }
+        do {
+            try await send(
+                GitHubRESTRequest<Void>(
+                    method: method,
+                    path: path,
+                    acceptHeader: "application/vnd.github+json",
+                    body: data
+                ) { _ in }
+            )
+        } catch {
+            throw .github(error)
+        }
+    }
+
+    @concurrent
     func sendNoContent(
         _ method: GitHubRESTRequest<Void>.Method,
         path: String

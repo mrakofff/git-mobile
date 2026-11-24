@@ -164,3 +164,11 @@
 ## GitHub issue write (LSDGM-17)
 - `static let` внутри generic-типа не компилируется («static stored properties not supported in generic types») — таблицу вынеси в не-generic namespace.
 - `*FixtureView` компилируются в приложение и ссылаются на заглушки провайдера: перед удалением/сменой заглушки или сигнатуры грепай весь `GitMobile`, не только провайдер.
+
+## GitHub PR write (LSDGM-18)
+- `throw .case(...)` внутри обычного `do {}` typed-throws функции не типизируется («any Error has no member»): выноси guard/throw за do либо пиши `do throws(E)`.
+- Write-эндпоинты, чей ответ адаптер не читает (POST reviews, PUT merge/dismissals), гоняй через `sendJSONBody` (Void-декод): `sendJSON` с конкретным Decodable упадёт, если сервер вернёт другую форму.
+- Mock-транспорт маршрутизирует по `path?query`: GET с `per_page=100` требует ключ с query, иначе 404 в тестах.
+- Discussion ID write-ответа обязан совпадать с read-шейпом (`comment-{id}` / `thread-{id}`), иначе `reconcileItem` по `identity: \.id` вставит дубль вместо апдейта.
+- Свежему diff-комментарию нужен note.position (из входного `GitLabDiffLinePosition`), иначе `GitLabDiffDiscussionIndex` его пропустит — не появится на линии до reload.
+- Worktree не наследует git-игнорируемый `Configuration/Secrets.xcconfig` из основного чекаута: сборка зелёная, но `AppBootstrapTests` падает на пустом `GitLabComOAuthApplicationID`. Копируй secrets при первом тестовом прогоне в worktree.
