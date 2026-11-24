@@ -2,6 +2,7 @@
 name: researcher
 description: Read-only обследование кода и ответ на вопрос исследования. Использовать для поисков по репо, чтения кода/доков и ответов на вопросы «где X / как устроено Y» — без правок файлов.
 tools: Read, Grep, Glob, WebFetch, WebSearch, Bash
+model: inherit
 disallowedTools:
   - Edit
   - Write

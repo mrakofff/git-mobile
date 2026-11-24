@@ -2,6 +2,7 @@
 name: analyst
 description: Разбор причин багов, декомпозиция тикетов, сравнение вариантов решения с доводами — материал для решений пользователя и план реализации для разработчиков. Read-only: код не правит.
 tools: Read, Grep, Glob, Bash, Agent, WebFetch, WebSearch
+model: inherit
 disallowedTools:
   - Edit
   - Write
