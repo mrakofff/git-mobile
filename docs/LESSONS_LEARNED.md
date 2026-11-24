@@ -160,3 +160,7 @@
 ## GitHub звёзды и write-запросы (LSDGM-16)
 - `PUT /user/starred/{owner}/{repo}` требует `Content-Length: 0` (документация GitHub): передавай пустой `Data()` как body, а не `nil`.
 - `GET /user/starred/{owner}/{repo}`: 204 — звезда есть, 404 — нет. Ловить 404 только в `isStarred`; остальные ошибки пробрасывать.
+
+## GitHub issue write (LSDGM-17)
+- `static let` внутри generic-типа не компилируется («static stored properties not supported in generic types») — таблицу вынеси в не-generic namespace.
+- `*FixtureView` компилируются в приложение и ссылаются на заглушки провайдера: перед удалением/сменой заглушки или сигнатуры грепай весь `GitMobile`, не только провайдер.

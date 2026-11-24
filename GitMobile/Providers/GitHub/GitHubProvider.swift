@@ -592,6 +592,7 @@ nonisolated struct GitHubProvider: GitProvider {
             .repository,
             .commits,
             .issues,
+            .issueWrite,
             .mergeRequests,
             .pipelines,
             .pipelineActions,
@@ -789,17 +790,27 @@ nonisolated struct GitHubProvider: GitProvider {
                 resolver: resolver,
                 reactions: reactionRollups
             ),
-            discussionMutator:
-                GitHubUnavailableDiscussionService(),
-            reactionService: GitHubReactionLoaderAdapter(
-                store: reactionRollups
+            discussionMutator: GitHubIssueCommentAdapter(
+                client: client,
+                resolver: resolver
             ),
-            resourceEditService:
-                GitHubUnavailableResourceEditService(),
-            issueStatusService:
-                GitHubUnavailableIssueStatusService(),
-            issueCreationService:
-                GitHubUnavailableIssueCreationService(),
+            reactionService: GitHubReactionService(
+                store: reactionRollups,
+                client: client,
+                resolver: resolver
+            ),
+            resourceEditService: GitHubIssueEditAdapter(
+                client: client,
+                resolver: resolver
+            ),
+            issueStatusService: GitHubIssueStatusAdapter(
+                client: client,
+                resolver: resolver
+            ),
+            issueCreationService: GitHubIssueCreationAdapter(
+                client: client,
+                resolver: resolver
+            ),
             mentionService:
                 GitHubUnavailableMentionService(),
             searchLoader: GitHubSearchLoader(

@@ -225,31 +225,38 @@ nonisolated extension GitLabDiscussion {
         self.init(
             id: String(comment.id),
             individualNote: true,
-            notes: [
-                GitLabDiscussionNote(
-                    id: comment.id,
-                    type: nil,
-                    body: GitHubMarkdownBody.normalized(comment.body) ?? "",
-                    author: comment.user.map(GitLabAPIUser.init)
-                        ?? .gitHubGhost,
-                    createdAt: comment.createdAt,
-                    updatedAt: comment.updatedAt,
-                    system: false,
-                    // The comment payload has no numeric noteable
-                    // id; nothing reads it for GitHub.
-                    noteableID: route.issueIID,
-                    noteableType: "Issue",
-                    projectID: route.projectID,
-                    noteableIID: route.issueIID,
-                    confidential: nil,
-                    internalNote: nil,
-                    resolvable: false,
-                    resolved: false,
-                    resolvedBy: nil,
-                    resolvedAt: nil,
-                    position: nil
-                )
-            ]
+            notes: [GitLabDiscussionNote(comment, route: route)]
+        )
+    }
+}
+
+nonisolated extension GitLabDiscussionNote {
+    init(
+        _ comment: GitHubIssueComment,
+        route: GitLabIssueRoute
+    ) {
+        self.init(
+            id: comment.id,
+            type: nil,
+            body: GitHubMarkdownBody.normalized(comment.body) ?? "",
+            author: comment.user.map(GitLabAPIUser.init)
+                ?? .gitHubGhost,
+            createdAt: comment.createdAt,
+            updatedAt: comment.updatedAt,
+            system: false,
+            // The comment payload has no numeric noteable
+            // id; nothing reads it for GitHub.
+            noteableID: route.issueIID,
+            noteableType: "Issue",
+            projectID: route.projectID,
+            noteableIID: route.issueIID,
+            confidential: nil,
+            internalNote: nil,
+            resolvable: false,
+            resolved: false,
+            resolvedBy: nil,
+            resolvedAt: nil,
+            position: nil
         )
     }
 }

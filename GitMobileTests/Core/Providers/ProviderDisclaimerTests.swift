@@ -66,11 +66,10 @@ struct ProviderDisclaimerTests {
             )
         )
         #expect(GitHubProvider.manifest.supports(.issues))
-        // Issue writes are a later GitHub phase (G6).
-        #expect(!GitHubProvider.manifest.supports(.issueWrite))
+        #expect(GitHubProvider.manifest.supports(.issueWrite))
         #expect(
             GitHubProvider.manifest.issueAPIAccess(.readWrite)
-                == .readOnly
+                == .readWrite
         )
         #expect(
             GitLabProvider.manifest.issueAPIAccess(.readWrite)

@@ -133,6 +133,26 @@ nonisolated struct GitHubReactionRollup:
     }
 }
 
+/// The reaction `POST …/reactions` answers with. Repeating a reaction
+/// the user already added answers 200 with the same object.
+nonisolated struct GitHubReaction:
+    Decodable,
+    Equatable,
+    Sendable
+{
+    let id: Int
+    let content: String
+    let user: GitHubIssueUser?
+    let createdAt: Date
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case content
+        case user
+        case createdAt = "created_at"
+    }
+}
+
 // MARK: - Issue
 
 nonisolated struct GitHubIssueLabel:
