@@ -172,3 +172,8 @@
 - Discussion ID write-ответа обязан совпадать с read-шейпом (`comment-{id}` / `thread-{id}`), иначе `reconcileItem` по `identity: \.id` вставит дубль вместо апдейта.
 - Свежему diff-комментарию нужен note.position (из входного `GitLabDiffLinePosition`), иначе `GitLabDiffDiscussionIndex` его пропустит — не появится на линии до reload.
 - Worktree не наследует git-игнорируемый `Configuration/Secrets.xcconfig` из основного чекаута: сборка зелёная, но `AppBootstrapTests` падает на пустом `GitLabComOAuthApplicationID`. Копируй secrets при первом тестовом прогоне в worktree.
+
+## Diff word-подсветка мульти-ханков (LSDGM-19)
+- `test-without-building` после смены исходников гоняет устаревший products-бинарь: xcresult показывает «TEST SUCCEEDED» при «0 тестов», красный тест выглядит зелёным. Всегда `build-for-testing` перед прогоном, затем `test-without-building`.
+- Стек краша сидит в `lastExceptionBacktrace` .ips-репорта (`~/Library/Logs/DiagnosticReports/GitMobile-*.ips`), не в `threads[faultingThread]` — декодируй именно его.
+- `fileprivate` static в main-таргете недоступен тестам.
