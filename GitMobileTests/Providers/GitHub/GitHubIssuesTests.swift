@@ -834,7 +834,7 @@ struct GitHubOpenIssueCounterTests {
                 async throws(ProviderError) -> Int? { nil }
             func loadBranchCount(projectID: Int)
                 async throws(ProviderError) -> Int? { nil }
-            func loadReleaseCount(projectID: Int)
+            func loadTagCount(projectID: Int)
                 async throws(ProviderError) -> Int? { nil }
             func loadLatestPipeline(projectID: Int)
                 async throws(ProviderError) -> GitLabPipeline? { nil }

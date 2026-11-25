@@ -135,13 +135,14 @@ nonisolated extension RepositoryBranch {
 
 nonisolated extension RepositoryTag {
     /// Maps the GitHub wire tag onto the neutral view type. The tag
-    /// list endpoint carries no message (annotated tag messages
-    /// would need a per-tag fetch).
+    /// list endpoint carries no message and no commit date (annotated
+    /// tag messages would need a per-tag fetch).
     init(_ tag: GitHubTag) {
         self.init(
             name: tag.name,
             message: nil,
-            commitID: tag.commitSHA
+            commitID: tag.commitSHA,
+            commitDate: nil
         )
     }
 }

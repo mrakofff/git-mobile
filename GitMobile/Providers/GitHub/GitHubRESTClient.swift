@@ -146,17 +146,23 @@ nonisolated struct GitHubRawRESTResponse: Equatable, Sendable {
     let body: Data
     let statusCode: Int
     let nextPageURL: URL?
+    /// Page number of the last page from the Link header's
+    /// `rel="last"` (×1000 for a 100-per-page response), when the
+    /// response paginates.
+    let lastPageNumber: Int?
     let rateLimitRemaining: Int?
 
     init(
         body: Data,
         statusCode: Int,
         nextPageURL: URL?,
+        lastPageNumber: Int? = nil,
         rateLimitRemaining: Int?
     ) {
         self.body = body
         self.statusCode = statusCode
         self.nextPageURL = nextPageURL
+        self.lastPageNumber = lastPageNumber
         self.rateLimitRemaining = rateLimitRemaining
     }
 }
@@ -313,6 +319,9 @@ where Transport: GitLabHTTPTransport {
             body: data,
             statusCode: httpResponse.statusCode,
             nextPageURL: Self.nextPageURL(
+                from: httpResponse
+            ),
+            lastPageNumber: Self.lastPageNumber(
                 from: httpResponse
             ),
             rateLimitRemaining: Self.rateLimitRemaining(
@@ -517,6 +526,74 @@ where Transport: GitLabHTTPTransport {
         }
 
         return nextURL
+    }
+
+    /// Page number of the Link header's `rel="last"` target, when
+    /// present (`page=N` in its query). GitHub paginates list
+    /// endpoints without a total header, so `last` is the count
+    /// source for per-page-sized listings.
+    static func lastPageNumber(
+        from response: HTTPURLResponse
+    ) -> Int? {
+        guard
+            let link = response
+                .value(forHTTPHeaderField: "Link")
+        else {
+            return nil
+        }
+
+        for segment in link.split(separator: ",") {
+            let fields = segment.split(separator: ";")
+            guard
+                !fields.isEmpty
+            else {
+                continue
+            }
+
+            let target = fields[0]
+                .trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                )
+                .trimmingStandardAngleBrackets()
+
+            let hasRelLast = fields.dropFirst().contains {
+                (field: Substring) in
+                let fieldText = field
+                    .trimmingCharacters(
+                        in: .whitespacesAndNewlines
+                    )
+                guard fieldText.hasPrefix("rel=") else {
+                    return false
+                }
+                let value = fieldText.dropFirst(4)
+                    .trimmingCharacters(in: .whitespaces)
+                    .trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+                return value == "last"
+            }
+
+            guard hasRelLast else {
+                continue
+            }
+
+            guard
+                let url = URL(string: target),
+                let components = URLComponents(
+                    url: url,
+                    resolvingAgainstBaseURL: false
+                ),
+                let pageText = components
+                    .queryItems?
+                    .first(where: { $0.name == "page" })?
+                    .value,
+                let page = Int(pageText),
+                page > 0
+            else {
+                return nil
+            }
+            return page
+        }
+
+        return nil
     }
 }
 

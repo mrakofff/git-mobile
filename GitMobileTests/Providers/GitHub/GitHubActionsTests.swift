@@ -660,6 +660,76 @@ struct GitHubPipelineLoaderTests {
     }
 }
 
+// MARK: - Tag count
+
+@Suite("GitHub project overview tag count")
+struct GitHubTagCountTests {
+    private func tagsReply(
+        count: Int,
+        link: String? = nil
+    ) -> GitHubRoutingTransport.Reply {
+        let items = (0..<count).map { index in
+            #"{"name":"v\#(index)","commit":{"sha":"abc\#(index)"}}"#
+        }
+        return .init(
+            body: Data(("[\(items.joined(separator: ","))]").utf8),
+            headers: link.map { ["Link": $0] } ?? [:]
+        )
+    }
+
+    @Test("Counts a full listing from the Link rel=last page")
+    func fullListing() async throws {
+        let link = #"<https://api.github.com/repos/home-assistant/core/tags?per_page=100&page=2>; rel="next", <https://api.github.com/repos/home-assistant/core/tags?per_page=100&page=9>; rel="last""#
+        let transport = GitHubRoutingTransport(
+            routes: [
+                "/repos/home-assistant/core/tags?per_page=100":
+                    tagsReply(count: 100, link: link)
+            ]
+        )
+        let adapters = Support.makeAdapters(transport)
+
+        let count = try await adapters.overview.loadTagCount(
+            projectID: Support.projectID
+        )
+
+        #expect(count == 8 * 100 + 100)
+    }
+
+    @Test("Counts a short single page by its items alone")
+    func shortPage() async throws {
+        let transport = GitHubRoutingTransport(
+            routes: [
+                "/repos/home-assistant/core/tags?per_page=100":
+                    tagsReply(count: 7)
+            ]
+        )
+        let adapters = Support.makeAdapters(transport)
+
+        let count = try await adapters.overview.loadTagCount(
+            projectID: Support.projectID
+        )
+
+        #expect(count == 7)
+    }
+
+    @Test("Counts an empty listing as zero")
+    func emptyListing() async throws {
+        let transport = GitHubRoutingTransport(
+            routes: [
+                "/repos/home-assistant/core/tags?per_page=100":
+                    tagsReply(count: 0)
+            ]
+        )
+        let adapters = Support.makeAdapters(transport)
+
+        let count = try await adapters.overview.loadTagCount(
+            projectID: Support.projectID
+        )
+
+        #expect(count == 0)
+    }
+}
+
 // MARK: - Client request construction
 
 @Suite("GitHub REST client relative pagination paths")

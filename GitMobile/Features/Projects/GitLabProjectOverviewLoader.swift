@@ -130,7 +130,7 @@ nonisolated enum GitLabProjectOverviewEndpoints {
         )
     }
 
-    fileprivate static func releases(
+    fileprivate static func tags(
         projectID: Int
     ) -> GitLabAPIRequest<
         [GitLabProjectCountedItem]
@@ -140,7 +140,8 @@ nonisolated enum GitLabProjectOverviewEndpoints {
             path: [
                 "projects",
                 String(projectID),
-                "releases",
+                "repository",
+                "tags",
             ],
             query: [
                 .init(
@@ -170,7 +171,7 @@ nonisolated protocol GitLabProjectOverviewLoading:
     ) async throws(ProviderError)
         -> Int?
 
-    func loadReleaseCount(
+    func loadTagCount(
         projectID: Int
     ) async throws(ProviderError)
         -> Int?
@@ -274,7 +275,7 @@ nonisolated struct LiveGitLabProjectOverviewLoader:
     }
 
     @concurrent
-    func loadReleaseCount(
+    func loadTagCount(
         projectID: Int
     ) async throws(ProviderError)
         -> Int?
@@ -282,7 +283,7 @@ nonisolated struct LiveGitLabProjectOverviewLoader:
         let response = try await client.sendPage(
             .initial(
                 GitLabProjectOverviewEndpoints
-                    .releases(projectID: projectID)
+                    .tags(projectID: projectID)
             )
         )
         if let total = response.metadata.totalCount {

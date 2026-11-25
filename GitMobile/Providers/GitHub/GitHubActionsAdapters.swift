@@ -593,10 +593,46 @@ nonisolated struct GitHubProjectOverviewAdapter<
         throw GitHubUnavailableService.notFound()
     }
 
-    func loadReleaseCount(
+    /// Tag count from the tags listing: GitHub answers no total
+    /// header, but the Link `rel="last"` page number × the page size
+    /// (except the short tail page) gives it in one request.
+    @concurrent
+    func loadTagCount(
         projectID: Int
     ) async throws(ProviderError) -> Int? {
-        throw GitHubUnavailableService.notFound()
+        let fullPath = try await resolver.resolve(
+            repositoryID: projectID
+        )
+        let response: GitHubRawRESTResponse
+        do {
+            response = try await client.sendRaw(
+                GitHubRESTRequest<[GitHubTag]>.json(
+                    path: "repos/\(fullPath)/tags",
+                    query: [("per_page", "100")]
+                )
+            )
+        } catch {
+            throw .github(error)
+        }
+
+        let decoded: [GitHubTag]
+        do {
+            decoded = try JSONDecoder
+                .withGitHubDates()
+                .decode([GitHubTag].self, from: response.body)
+        } catch {
+            throw .api(.decoding)
+        }
+
+        guard
+            decoded.count == 100,
+            let lastPage = response.lastPageNumber
+        else {
+            // A single (final or empty) page: the item count
+            // is the whole answer.
+            return decoded.count
+        }
+        return (lastPage - 1) * 100 + decoded.count
     }
 
     /// Open issues without pull requests. The repository payload's

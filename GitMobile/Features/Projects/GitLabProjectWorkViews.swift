@@ -227,14 +227,14 @@ struct GitLabProjectWorkSection: View {
                     )
                 } label: {
                     GitLabProjectWorkRow(
-                        title: "Releases",
-                        systemImage: "shippingbox",
-                        tint: .indigo,
-                        value: releaseText
+                        title: "Tags",
+                        systemImage: "ticket",
+                        tint: .pink,
+                        value: tagText
                     )
                 }
                 .accessibilityIdentifier(
-                    "project.work.releases"
+                    "project.work.tags"
                 )
             }
             .buttonStyle(.plain)
@@ -287,10 +287,10 @@ struct GitLabProjectWorkSection: View {
         return "–"
     }
 
-    private var releaseText: String {
+    private var tagText: String {
         if
             case let .loaded(count) =
-                overviewModel?.releaseCount,
+                overviewModel?.tagCount,
             let count
         {
             return count.formatted()
@@ -374,13 +374,6 @@ private struct GitLabProjectTool: Identifiable {
             tint: .indigo,
             id: "milestones",
             horizon: nil
-        ),
-        .init(
-            title: "Tags",
-            systemImage: "ticket",
-            tint: .pink,
-            id: "tags",
-            horizon: .repository
         ),
         .init(
             title: "Wiki",
@@ -1018,6 +1011,12 @@ private struct GitLabProjectTagRow: View {
             }
 
             Spacer(minLength: 8)
+
+            if let commitDate = tag.commitDate {
+                Text(RelativeTimeFormatter.string(from: commitDate))
+                    .font(.appCaption)
+                    .foregroundStyle(.secondary)
+            }
 
             if let shortCommitID = tag.shortCommitID {
                 Text(shortCommitID)

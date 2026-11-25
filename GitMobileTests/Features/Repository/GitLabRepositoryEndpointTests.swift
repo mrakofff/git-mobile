@@ -148,6 +148,56 @@ struct GitLabRepositoryEndpointTests {
     }
 }
 
+@Suite("GitLab repository tag decoding")
+struct GitLabRepositoryTagDecodingTests {
+    @Test("Decodes the nested commit date of a tag")
+    func decodesCommitDate() throws {
+        let json = """
+        [
+            {
+                "name": "v1.2.0",
+                "message": "",
+                "target": "f8c6c6",
+                "commit": {
+                    "id": "f8c6c6",
+                    "created_at": "2025-05-22T12:41:13.000+00:00"
+                },
+                "created_at": null
+            },
+            {
+                "name": "annotated",
+                "message": "annotation text",
+                "target": "aa11bb22",
+                "commit": {
+                    "id": "aa11bb22",
+                    "created_at": "2024-01-02T03:04:05.000+00:00"
+                },
+                "created_at": "2024-01-02T03:04:05.000+00:00"
+            }
+        ]
+        """
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let tags = try decoder.decode(
+            [GitLabRepositoryTag].self,
+            from: Data(json.utf8)
+        )
+        let expected = ISO8601DateFormatter()
+        expected.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+
+        #expect(
+            tags[0].commitDate
+                == expected.date(from: "2025-05-22T12:41:13.000Z")
+        )
+        #expect(tags[0].commitID == "f8c6c6")
+        #expect(
+            tags[1].commitDate
+                == expected.date(from: "2024-01-02T03:04:05.000Z")
+        )
+    }
+}
+
 private extension GitLabRepositoryEndpointTests {
     nonisolated func requestURL<Response>(
         _ endpoint: GitLabAPIRequest<Response>

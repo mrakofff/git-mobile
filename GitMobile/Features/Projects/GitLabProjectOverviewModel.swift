@@ -39,7 +39,7 @@ final class GitLabProjectOverviewModel {
     private(set) var branchCount:
         GitLabProjectOverviewSection<Int?> =
         .loading
-    private(set) var releaseCount:
+    private(set) var tagCount:
         GitLabProjectOverviewSection<Int?> =
         .loading
     private(set) var authenticationFailure:
@@ -94,7 +94,7 @@ final class GitLabProjectOverviewModel {
             loadOpenMergeRequestCount()
         async let issues: Void = loadOpenIssueCount()
         async let branches: Void = loadBranchCount()
-        async let releases: Void = loadReleaseCount()
+        async let tags: Void = loadTagCount()
         _ = await (
             languages,
             commits,
@@ -102,7 +102,7 @@ final class GitLabProjectOverviewModel {
             mergeRequests,
             issues,
             branches,
-            releases
+            tags
         )
     }
 
@@ -140,18 +140,18 @@ final class GitLabProjectOverviewModel {
         }
     }
 
-    private func loadReleaseCount() async {
+    private func loadTagCount() async {
         do throws(ProviderError) {
             let value =
                 try await overviewLoader
-                .loadReleaseCount(projectID: project.id)
+                .loadTagCount(projectID: project.id)
             guard isAccountCurrent() else {
                 return
             }
-            releaseCount = .loaded(value)
+            tagCount = .loaded(value)
         } catch {
             record(error) {
-                releaseCount.failIfLoading()
+                tagCount.failIfLoading()
             }
         }
     }

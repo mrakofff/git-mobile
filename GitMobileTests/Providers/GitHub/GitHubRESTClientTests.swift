@@ -273,6 +273,27 @@ struct GitHubRESTClientTests {
         #expect(raw.nextPageURL == nil)
     }
 
+    @Test("Parses the Link header rel=last page number")
+    func parsesLinkLastPage() async throws {
+        let client = makeClient(
+            outcome: .response(
+                Data("[]".utf8),
+                try makeHTTPResponse(
+                    statusCode: 200,
+                    headers: [
+                        "Link": #"<https://api.github.com/repos/o/r/tags?per_page=100&page=5>; rel="next", <https://api.github.com/repos/o/r/tags?per_page=100&page=212>; rel="last""#
+                    ]
+                )
+            )
+        )
+
+        let raw = try await client.sendRaw(
+            GitHubRESTRequest<[TestUser]>.json(path: "repos/o/r/tags")
+        )
+
+        #expect(raw.lastPageNumber == 212)
+    }
+
     @Test("Overrides the Accept header for raw media types")
     func acceptsRawMediaType() async throws {
         let transport = GitHubStubTransport(

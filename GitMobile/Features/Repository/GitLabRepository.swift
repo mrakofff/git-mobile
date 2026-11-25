@@ -168,6 +168,9 @@ nonisolated struct GitLabRepositoryTag:
     let name: String
     let message: String?
     let commitID: String?
+    /// Creation date of the tag's commit (nested `commit.created_at`
+    /// in the API), when the response carries it.
+    let commitDate: Date?
 
     var id: String { name }
 
@@ -184,17 +187,20 @@ nonisolated struct GitLabRepositoryTag:
     init(
         name: String,
         message: String?,
-        commitID: String?
+        commitID: String?,
+        commitDate: Date? = nil
     ) {
         self.name = name
         self.message = message
         self.commitID = commitID
+        self.commitDate = commitDate
     }
 
     private enum CodingKeys: String, CodingKey {
         case name
         case message
-        case targetCommit = "target_commit"
+        case targetCommit = "target"
+        case commit
     }
 
     init(from decoder: any Decoder) throws {
@@ -209,8 +215,9 @@ nonisolated struct GitLabRepositoryTag:
             String.self,
             forKey: .message
         )
-        // target_commit is a commit object in the API;
-        // tolerate an object with "id" or a raw sha string.
+        // target is a raw sha in the API (the commit object rides
+        // in the sibling `commit`); tolerate an object with "id"
+        // or a raw sha string anyway.
         if let commitObject = try? container.nestedContainer(
             keyedBy: CommitObjectKey.self,
             forKey: .targetCommit
@@ -225,10 +232,25 @@ nonisolated struct GitLabRepositoryTag:
                 forKey: .targetCommit
             )
         }
+        // The nested `commit` object carries the tag commit's
+        // created_at (the top-level created_at is the annotated
+        // tag's, null for lightweight tags).
+        if let commitObject = try? container.nestedContainer(
+            keyedBy: CommitObjectKey.self,
+            forKey: .commit
+        ) {
+            commitDate = try commitObject.decodeIfPresent(
+                Date.self,
+                forKey: .createdAt
+            )
+        } else {
+            commitDate = nil
+        }
     }
 
     private enum CommitObjectKey: String, CodingKey {
         case id
+        case createdAt = "created_at"
     }
 }
 

@@ -199,7 +199,8 @@ nonisolated extension RepositoryTag {
         self.init(
             name: tag.name,
             message: tag.message,
-            commitID: tag.commitID
+            commitID: tag.commitID,
+            commitDate: tag.commitDate
         )
     }
 }

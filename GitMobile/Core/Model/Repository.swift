@@ -523,6 +523,9 @@ nonisolated struct RepositoryTag:
     let name: String
     let message: String?
     let commitID: String?
+    /// When the tag's commit was created, when the provider serves
+    /// it (GitLab does; GitHub's tag list endpoint does not).
+    let commitDate: Date?
 
     var id: String { name }
 
@@ -540,16 +543,19 @@ nonisolated struct RepositoryTag:
         case name
         case message
         case targetCommit = "target_commit"
+        case commitDate = "commit_created_at"
     }
 
     init(
         name: String,
         message: String?,
-        commitID: String?
+        commitID: String?,
+        commitDate: Date? = nil
     ) {
         self.name = name
         self.message = message
         self.commitID = commitID
+        self.commitDate = commitDate
     }
 
     init(from decoder: any Decoder) throws {
@@ -580,6 +586,10 @@ nonisolated struct RepositoryTag:
                 forKey: .targetCommit
             )
         }
+        commitDate = try container.decodeIfPresent(
+            Date.self,
+            forKey: .commitDate
+        )
     }
 
     private enum CommitObjectKey: String, CodingKey {
