@@ -141,6 +141,99 @@ struct GitLabDiffSyntaxHighlighterTests {
         #expect(result[1]?.attributedString.string == "let value = 1")
     }
 
+    @Test("Colors word-level changes inside every hunk, not just the first")
+    func colorsWordChangesInLaterHunks() async throws {
+        let document = try await GitLabUnifiedDiffParser.parse(
+            """
+            @@ -1,3 +1,3 @@
+             let shared = true
+            -let oldValue = 1
+            +let newValue = 1
+             print(shared)
+            @@ -20,3 +20,3 @@
+             let last = true
+            -let otherOld = 20
+            +let otherNew = 20
+             print(last)
+            """
+        )
+        let language = try language(
+            "Sources/File.swift"
+        )
+        let syntaxHighlighter = RecordingSyntaxHighlighter()
+
+        let result = try await GitLabDiffSyntaxHighlighter(
+            syntaxHighlighter: syntaxHighlighter
+        )
+        .highlight(
+            GitLabDiffSyntaxHighlightRequest(
+                document: document,
+                oldLanguage: language,
+                newLanguage: language,
+                theme: .dark
+            )
+        )
+
+        let oldItem = try #require(
+            document.items.first {
+                $0.line?.text == "let otherOld = 20"
+            }
+        )
+        let newItem = try #require(
+            document.items.first {
+                $0.line?.text == "let otherNew = 20"
+            }
+        )
+        let oldOrdinal = try #require(oldItem.line?.ordinal)
+        let newOrdinal = try #require(newItem.line?.ordinal)
+        // The first hunk already worked before the fix; asserting both
+        // hunks keeps the whole-document-vs-per-hunk mismatch pinned.
+        let firstOldItem = document.items.first {
+            $0.line?.text == "let oldValue = 1"
+        }
+        let firstNewItem = document.items.first {
+            $0.line?.text == "let newValue = 1"
+        }
+        let oldFirstOrdinal = try #require(firstOldItem?.line?.ordinal)
+        let newFirstOrdinal = try #require(firstNewItem?.line?.ordinal)
+        let oldFirst = try #require(result[oldFirstOrdinal])
+        let newFirst = try #require(result[newFirstOrdinal])
+        let oldLine = try #require(result[oldOrdinal])
+        let newLine = try #require(result[newOrdinal])
+
+        #expect(oldLine.attributedString.string == "let otherOld = 20")
+        #expect(newLine.attributedString.string == "let otherNew = 20")
+
+        // The regression here is `addAttribute` crashing inside
+        // `attributedString` on word locations computed against the
+        // whole document instead of the line's own per-hunk projection.
+        for (attributedString, changedToken) in [
+            (oldFirst.attributedString, "oldValue"),
+            (newFirst.attributedString, "newValue"),
+            (oldLine.attributedString, "otherOld"),
+            (newLine.attributedString, "otherNew"),
+        ] {
+            let text = attributedString.string
+            let swiftRange = (try #require(
+                text.range(of: changedToken)
+            ))!
+            let lower = swiftRange.lowerBound.samePosition(
+                in: text.utf8
+            )!
+            let tokenLocation = text.utf8.distance(
+                from: text.utf8.startIndex,
+                to: lower
+            )
+            #expect(
+                attributedString.attribute(
+                    .backgroundColor,
+                    at: tokenLocation,
+                    effectiveRange: nil
+                ) != nil
+            )
+        }
+    }
+
     @Test("Rejects a highlighter result that does not match the projection")
     func rejectsMismatchedOutput() async throws {
         let document = try await GitLabUnifiedDiffParser.parse(

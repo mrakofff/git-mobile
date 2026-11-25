@@ -96,10 +96,10 @@ nonisolated struct GitLabDiffHighlightedLine:
         return result
     }
 
-    private static let additionWordColor =
+    fileprivate static let additionWordColor =
         UIColor.systemGreen.withAlphaComponent(0.28)
 
-    private static let deletionWordColor =
+    fileprivate static let deletionWordColor =
         UIColor.systemRed.withAlphaComponent(0.32)
 }
 
@@ -230,8 +230,15 @@ nonisolated struct GitLabDiffSyntaxHighlighter:
         var oldLocation = 0
         var newLocation = 0
 
+        // Each hunk is highlighted against its own projected source
+        // (see `highlightedLines`), so word locations must restart at
+        // zero for every hunk. A hunk header row marks that boundary.
         for item in document.items {
             guard let line = item.line else {
+                if case .hunkHeader = item {
+                    oldLocation = 0
+                    newLocation = 0
+                }
                 continue
             }
             let length = line.text.utf16.count
