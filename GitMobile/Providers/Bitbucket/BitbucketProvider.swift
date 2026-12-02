@@ -1,10 +1,11 @@
 import Foundation
 
-/// Bitbucket Cloud implementation of `GitProvider`. Scaffold only:
-/// every vertical is an unavailable stub that fails without touching
-/// the network, and the manifest declares no horizons, so the shell
-/// hides the feature entry points instead of leading into stub errors.
-/// Real adapters replace the stubs, and add their horizon, one
+/// Bitbucket Cloud implementation of `GitProvider`. Only the project
+/// list and project card are real (`BitbucketProjectLoaderAdapter`);
+/// every other vertical is an unavailable stub that fails without
+/// touching the network, and the manifest declares no horizons, so the
+/// shell hides the feature entry points instead of leading into stub
+/// errors. Real adapters replace the stubs, and add their horizon, one
 /// vertical at a time.
 nonisolated struct BitbucketProvider: GitProvider {
     static let manifest = ProviderManifest(
@@ -20,10 +21,17 @@ nonisolated struct BitbucketProvider: GitProvider {
 
     let providers: SessionProviders
 
-    init() {
+    init(session: BitbucketStoredSession) {
         let mergeRequests = BitbucketUnavailableMergeRequestLoader()
         let reactions = BitbucketUnavailableReactionService()
-        let projects = BitbucketUnavailableProjectLoader()
+        let projects = BitbucketProjectLoaderAdapter(
+            client: BitbucketRESTClient(
+                authorization: session.authorization,
+                transport: URLSessionGitLabHTTPTransport()
+            ),
+            resolver: BitbucketRepositoryPathResolver(),
+            workspaceCache: BitbucketWorkspaceCache()
+        )
 
         // The stubs below that carry a `GitHub` or `GitLab` prefix are
         // provider-neutral "unavailable" implementations (no network).

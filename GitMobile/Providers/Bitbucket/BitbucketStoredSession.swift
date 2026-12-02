@@ -1,18 +1,27 @@
 import CryptoKit
 import Foundation
 
-nonisolated extension BitbucketUser {
-    /// The account/Keychain key is `SHA256(siteURL + userID: Int)`, but
-    /// Bitbucket only has a UUID. The first 8 bytes of SHA256 over the
-    /// UUID string, read big-endian with the sign bit cleared, give a
-    /// stable non-negative Int. `hashValue` must never be used here: it
-    /// is re-seeded per process and would orphan the stored token.
-    static func stableUserID(forUUID uuid: String) -> Int {
+nonisolated enum BitbucketStableID {
+    /// Bitbucket identifies users and repositories by UUID only, while
+    /// the app needs an Int (`GitLabAccountID.userID`, `Project.id`).
+    /// The first 8 bytes of SHA256 over the UUID string, read
+    /// big-endian with the sign bit cleared, give a stable non-negative
+    /// Int. `hashValue` must never be used here: it is re-seeded per
+    /// process and would orphan the stored token (and saved projects).
+    static func int(forUUID uuid: String) -> Int {
         let digest = SHA256.hash(data: Data(uuid.utf8))
         let value = digest.prefix(8).reduce(UInt64(0)) {
             ($0 << 8) | UInt64($1)
         }
         return Int(value & 0x7FFF_FFFF_FFFF_FFFF)
+    }
+}
+
+nonisolated extension BitbucketUser {
+    /// The account/Keychain key is `SHA256(siteURL + userID: Int)`, but
+    /// Bitbucket only has a UUID: see `BitbucketStableID`.
+    static func stableUserID(forUUID uuid: String) -> Int {
+        BitbucketStableID.int(forUUID: uuid)
     }
 
     var stableUserID: Int {

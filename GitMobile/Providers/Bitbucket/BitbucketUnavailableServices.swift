@@ -299,46 +299,6 @@ nonisolated struct BitbucketUnavailableReactionService:
     }
 }
 
-nonisolated struct BitbucketUnavailableProjectLoader:
-    ProjectLoading,
-    ProjectResolving
-{
-    func loadProjectsPage(
-        for mode: GitLabProjectListMode,
-        after nextPageURL: URL?
-    ) async throws(ProviderError) -> ResourcePage<Project> {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadProjectsFirstPage(
-        for mode: GitLabProjectListMode,
-        refreshBehavior: CacheRefreshBehavior,
-        onPage:
-            @escaping @Sendable (
-                ResourcePageEvent<Project>
-            ) async -> Void
-    ) async throws(ProviderError) {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadProject(
-        pathWithNamespace: String
-    ) async throws(ProviderError) -> Project {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadProject(
-        pathWithNamespace: String,
-        refreshBehavior: CacheRefreshBehavior,
-        onResponse:
-            @escaping @Sendable (
-                APIResponseEvent<Project>
-            ) async -> Void
-    ) async throws(ProviderError) {
-        throw BitbucketUnavailableService.unavailable()
-    }
-}
-
 nonisolated struct BitbucketUnavailableProjectStarringService:
     ProjectStarringServing
 {

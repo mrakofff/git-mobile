@@ -433,7 +433,9 @@ struct SignedInShellView: View {
         }
 
         if session.providerID == BitbucketProvider.manifest.id {
-            return BitbucketProvider()
+            return BitbucketProvider(
+                session: try! BitbucketStoredSession(from: session)
+            )
         }
 
         return GitLabProvider(

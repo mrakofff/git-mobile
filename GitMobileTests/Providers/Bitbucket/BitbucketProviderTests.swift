@@ -17,7 +17,18 @@ struct BitbucketProviderTests {
 
     @Test("Unimplemented verticals answer unavailable")
     func verticalsAreUnavailable() async throws {
-        let providers = BitbucketProvider().providers
+        let providers = try BitbucketProvider(
+            session: BitbucketStoredSession(
+                user: JSONDecoder().decode(
+                    BitbucketUser.self,
+                    from: Data(
+                        #"{"uuid":"{11111111-2222-3333-4444-555555555555}"}"#
+                            .utf8
+                    )
+                ),
+                token: "bb-secret"
+            )
+        ).providers
         let unavailable = ProviderError.api(.notFound)
 
         await #expect(throws: unavailable) {
@@ -33,11 +44,6 @@ struct BitbucketProviderTests {
                 path: nil,
                 all: false,
                 after: nil
-            )
-        }
-        await #expect(throws: unavailable) {
-            try await providers.projectLoader.loadProject(
-                pathWithNamespace: "ws/repo"
             )
         }
         await #expect(throws: unavailable) {
