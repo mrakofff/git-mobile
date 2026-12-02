@@ -21,6 +21,13 @@ default_platform(:ios)
 PROJECT_ROOT = File.expand_path("..", __dir__)
 PROJECT_PATH = File.join(PROJECT_ROOT, "GitMobile.xcodeproj")
 INFO_PLIST_PATH = File.join(PROJECT_ROOT, "Configuration", "GitMobile-Info.plist")
+# Public repo: App Store Connect credentials live outside it. api_key.json
+# holds {"key_id": ..., "issuer_id": ...}; the matching AuthKey_<key_id>.p8
+# sits in Apple's standard private_keys folder. One config file per
+# developer account — override per run with ASC_API_KEY_PATH or
+# `api_key_path:` when working with another account.
+API_KEY_PATH = File.expand_path(ENV["ASC_API_KEY_PATH"] || "~/.appstoreconnect/api_key.json")
+PRIVATE_KEYS_DIR = File.expand_path("~/.appstoreconnect/private_keys")
 
 # Keep everything a run creates inside the repo: spaceship (the ASC
 # client) would otherwise store session cookies in ~/.fastlane. The
@@ -87,17 +94,36 @@ platform :ios do
   # App Store upload lane, ready for when the subscription ships:
   #   bundle exec fastlane beta         → TestFlight
   #   bundle exec fastlane release      → App Store review submission
-  # Needs ASC API key in fastlane/asc_key.json (never commit it).
+  # Needs ~/.appstoreconnect/api_key.json plus the matching .p8 in
+  # ~/.appstoreconnect/private_keys/ (see the constants above).
   desc "Upload a TestFlight build"
   lane :beta do |options|
-    UI.user_error!("Provide api_key_path: fastlane/asc_key.json") unless options[:api_key_path]
+    config_path = File.expand_path(options[:api_key_path] || API_KEY_PATH)
+    UI.user_error!("Missing ASC config: #{config_path}") unless File.exist?(config_path)
+    # The repo is public: refuse credentials that sit inside it.
+    if config_path.start_with?("#{PROJECT_ROOT}/")
+      UI.user_error!("#{config_path} is inside the repo — keep it outside")
+    end
+    config = JSON.parse(File.read(config_path))
+    key_id = config.fetch("key_id")
+    p8_path = File.join(PRIVATE_KEYS_DIR, "AuthKey_#{key_id}.p8")
+    UI.user_error!("Missing private key: #{p8_path}") unless File.exist?(p8_path)
+    api_key = app_store_connect_api_key(
+      key_id: key_id,
+      issuer_id: config.fetch("issuer_id"),
+      key_filepath: p8_path
+    )
     build_app(
       scheme: "GitMobile",
+      export_method: "app-store",
+      # Lets Xcode create the Distribution cert/profiles for the app and
+      # the widget extension on first archive (automatic signing).
+      xcargs: "-allowProvisioningUpdates",
       derived_data_path: File.join(PROJECT_ROOT, ".deriveddata"),
       output_directory: File.join(PROJECT_ROOT, "build")
     )
     upload_to_testflight(
-      api_key_path: options[:api_key_path],
+      api_key: api_key,
       changelog: read_release_notes(get_version_number(target: "GitMobile")).lines.first.to_s.strip
     )
   end
