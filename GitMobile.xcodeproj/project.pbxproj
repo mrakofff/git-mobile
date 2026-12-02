@@ -46,7 +46,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		A10000000000000000000044 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Configuration/Shared.xcconfig; sourceTree = "<group>"; };
+		A10000000000000000000044 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 		A10000000000000000000008 /* GitMobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GitMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000009 /* GitMobileTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GitMobileTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000040 /* Pro.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Pro.plist; sourceTree = "<group>"; };
@@ -124,6 +124,7 @@
 				A10000000000000000000040 /* Pro.plist */,
 				A10000000000000000000042 /* GitMobile.storekit */,
 				C10000000000000000000004 /* GitMobileWidgets-Info.plist */,
+				A10000000000000000000044 /* Shared.xcconfig */,
 			);
 			path = Configuration;
 			sourceTree = "<group>";
