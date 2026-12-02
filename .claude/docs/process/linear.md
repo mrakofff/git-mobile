@@ -2,7 +2,7 @@
 
 CLI — `orca linear` (скилл `orca-linear`). Здесь: где живут задачи,
 жизненный цикл, разметка, проверенные квирки CLI. Шаблон секций тикета —
-у platform (`.claude/templates/ticket.md`, адаптировать по надобности);
+[templates/ticket.md](../../templates/ticket.md);
 правила ведения — [coordinator.md](coordinator.md), правила воркера —
 [worker.md](worker.md).
 

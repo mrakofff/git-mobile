@@ -140,3 +140,30 @@ Secrets.xcconfig в новый worktree не копируется,
   теме (прецеденты `merge: G5 …`).
 - **Пуш в origin — только по слову пользователя** (память владельца).
 - Неясно — пикер AskUserQuestion.
+
+## 5. Hooks — механические запреты
+
+Правила, которые иначе держатся на памяти координатора, исполняет harness:
+PreToolUse hooks в `.claude/settings.json`, скрипты `.claude/hooks/*.ts`
+(bun), решения — чистые функции, тесты в `hooks.test.ts` (bun test):
+
+- `guard-edit.ts` (Edit/Write/NotebookEdit): в main-дереве запрещена правка
+  кода — только `.claude/**`, `README.md`, `AGENTS.md`, `CLAUDE.md`;
+  правка кода — deny со ссылкой на воркспейс. В orca-воркспейсе (git-dir
+  в `.git/worktrees/*`) и вне репозитория — без ограничений.
+- `guard-bash.ts` (Bash): `git commit` с атрибуционным трейлером в
+  сообщении — deny (ловит до коммита); `orca worktree create` без
+  явного `--base-branch main` в команде — deny; полный
+  `xcodebuild … test` без `-only-testing` и без перенаправления в лог —
+  предупреждение.
+- `.claude/agents/{researcher,analyst,architect}.md` — read-only
+  субагенты: Edit/Write недоступны + Bash read-only allowlist (hook
+  `guard-agent-bash.ts` в frontmatter). Запуск — Agent tool
+  (`subagent_type`).
+
+Выключатель (ручная работа владельца): `GITMOBILE_HOOKS=off` в env —
+скрипты молча пропускают; полный — `"disableAllHooks": true` в
+`.claude/settings.local.json`.
+
+Hooks не отменяют бриф и ревью координатора — последний рубеж против
+повторов.

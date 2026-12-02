@@ -14,6 +14,12 @@ disallowedTools:
   - AskUserQuestion
   - Skill
   - Workflow
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: bun "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-agent-bash.ts"
 ---
 
 # Аналитик
