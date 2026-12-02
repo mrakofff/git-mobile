@@ -343,20 +343,85 @@ Out of scope: issues (removed), blame, stars, Pipelines, code search
 (`/search/code` for user/team deprecated; replacement is
 `POST /workspaces/{ws}/codesearch`).
 
-## Open questions (verify with a real token before coding)
+## Open questions — verification log (LSDGM-22, 2026-11-26)
 
-1. Does `Authorization: Bearer <api_token>` work on all endpoints above,
-   including raw `src` file bodies and `diff`?
-2. Exact scope names needed (especially for pull requests/statuses) as
-   shown in the API-token scope picker.
-3. Which fields does `/user` return for API-token auth (confirm `uuid`,
-   `account_id`, avatar link)?
-4. Is `Authorization` correctly dropped on the LFS 301 redirect?
-5. Does `role=member` + `sort=-updated_on` on `/repositories/{ws}`
-   return only repos the user belongs to, or all public repos too?
-6. Token expiry UX: API tokens expire (max lifetime not found in docs) —
-   surface a clear "token expired" re-auth path from `401`.
-7. Rate-limit headers/`Retry-After` on user-token traffic.
+Checked WITHOUT a Bitbucket token (none available): official OpenAPI spec,
+live unauthenticated requests against the public `atlassian/aui`, and the
+app's own session code. Items that need a real token stay open.
+
+| # | Question | Status |
+|---|---|---|
+| 1 | Bearer works on all endpoints incl. raw `src` / `diff` | **CONFIRMED 2026-12-02 with a real token (Bearer only, no email):** 200 on `/user`, `/user/workspaces`, repo list, `src` (JSON dir, raw file, `?format=meta`), `commits/{branch}`, `refs/branches`, `refs/tags`, `diffstat`, `diff`. Re-run on a **private** repo (`low-skilled-developers/test-repository`, anonymous GET → 404) gave the same 200s incl. raw file, `?format=meta`, `diffstat` and `diff` (`text/plain`, starts with `diff --git`) — Bearer authorizes private content. `Basic email:token` not needed, so the sign-in form is **one field**. Earlier partial evidence: a garbage `Bearer` gets a *structured* 401 (`{"type":"error","error":{"message":"Token is invalid, expired, or not supported for this endpoint."}}`, `WWW-Authenticate: OAuth`), so the scheme is recognized; a garbage `Basic` gets an empty `text/plain` 401. The spec declares only `basic`/`oauth2`/`api_key` — Bearer-for-API-tokens rests on the changelog alone |
+| 2 | Scope names | **Confirmed from spec** (`x-atlassian-oauth2-scopes`): `/user` → `read:user:bitbucket`; `/user/workspaces` → `read:workspace:bitbucket`; repos, `src`, `commits`, `refs/*`, `diff`, `diffstat`, `commit/{h}` → `read:repository:bitbucket`; `pullrequests` → `read:pullrequest:bitbucket`. **Stage 1 needs exactly three scopes** (user, workspace, repository). Picker labels **confirmed 2026-12-02** against the token-review screen: exactly `read:user:bitbucket`, `read:workspace:bitbucket`, `read:repository:bitbucket`. A token with these three got **403** on `pullrequests` with body `{error:{message:"Your credentials lack one or more required privilege scopes.", detail:{required:["read:pullrequest:bitbucket"]}}}` — the missing scope is named in the body, so the UI can say which scope to add |
+| 3 | `/user` fields under API-token auth | **CONFIRMED 2026-12-02**: keys `uuid` (braced `{…}`), `account_id`, `display_name`, `nickname`, `username`, `account_status`, `created_on`, `has_2fa_enabled`, `is_staff`, `location`, `type`, `links{avatar,hooks,html,repositories,self,snippets}`. **Correction: `username` IS present** (non-empty, equal to `nickname` here) — the earlier "no `username`" note was wrong for token auth. `/user/workspaces` → `values[{administrator,type,workspace}]`, envelope `{page,pagelen,size}` |
+| 4 | LFS 301 drops `Authorization` | **OPEN — needs token + an LFS repo** |
+| 5 | `role=member` + `sort=-updated_on` | **CLOSED 2026-12-02 (for our use):** on a populated own workspace `role=member` and the unfiltered list both return the single private repo (1 vs 1), so repos of the user's *own* workspaces need no `role` filter (the private repo appears unfiltered). Repos of workspaces the user does not belong to are not listed at all — we only walk `/user/workspaces`. Anonymous `role=member` returns an empty list (`size: 0`), i.e. the role filter keys off the caller's membership. Anonymous `/repositories/{ws}` itself lists public repos (HTTP 200) |
+| 6 | Token expiry UX | Error shape known (see below); expiry path still to build. Max token lifetime not documented |
+| 7 | Rate-limit headers / 429 | **No `X-RateLimit-*` on public OR authenticated (Bearer) traffic** (checked 2026-12-02 across ~12 requests). 429/`Retry-After` not triggered (deliberately not hammered) — treat 429 as the only signal |
+
+### Facts established
+
+- **Page size**: `pagelen=100` → 100 items; `pagelen=101` or `500` →
+  **HTTP 400 `Invalid pagelen`**. Never exceed 100. `next` is a plain
+  `…?pagelen=2&page=2` URL on repo lists (opaque cursors elsewhere).
+- **Error bodies are NOT always JSON** — the decoder must tolerate empty /
+  non-JSON bodies:
+
+  | Case | Status | Content-Type | Body |
+  |---|---|---|---|
+  | `/user` without auth | 401 | `text/html` | empty; `WWW-Authenticate: BitbucketCustom` |
+  | garbage `Basic` | 401 | `text/plain` | empty |
+  | garbage `Bearer` | 401 | `application/json` | `{type:"error", error{message}}` |
+  | missing repo | 404 | `application/json` | `{type:"error", error{message}}` ("may not have access … or no longer exists") |
+  | removed API (issues) | **410** | `application/json` | `error.message = "CHANGE-3071 - Functionality has been deprecated"`, `error.data.announcement_url`; header `Sunset: Fri, 21 Aug 2026 00:00:00 UTC` |
+
+  So 404 is indistinguishable between "no access" and "gone" (same as GitHub).
+  For 410 the UI should say "not available on Bitbucket", keyed on status,
+  not on the message text.
+- **Raw file**: `Content-Type: text/plain`, `ETag`, `Content-Length` — and
+  **no `Content-Disposition`** (correction to the Source tree section above).
+- **`?format=meta`** → `{path, commit, type:"commit_file", attributes[],
+  escaped_path, size, mimetype, links, has_malware_warning}`. `size` and
+  `attributes` are the size/binary gate; `has_malware_warning` is new and
+  worth surfacing.
+- **Branches**: keys `default_merge_strategy, links, merge_strategies, name,
+  sync_strategies, target, type` — **no `protected`** (confirmed). `target`
+  is a full commit object (`author, date, hash, message, parents, …`).
+- **Repo object**: `mainbranch:{name,type}` present (default branch),
+  `has_issues:false`, `has_wiki:false` on `aui`, plus `size`, `language`,
+  `project`, `owner`, `workspace`, `parent`, `website`,
+  `enforced_signed_commits`.
+- **Diff**: `diffstat` item = `{lines_added, lines_removed, new, old,
+  status, type}`; `diff/{h}` = `text/plain` starting with `diff --git`
+  (splits per file as planned in Q5).
+
+### Session compatibility (Q6 / seam findings 2–3, checked against code)
+
+**No blocker.** Verified in code:
+
+- Keychain key = `SHA256("\(host.siteURL)\n\(userID)")`, `userID: Int`
+  (`GitLabAccount.swift:38`); `GitLabUserSummary.id: Int`; `userID` is
+  referenced in **33 files**, so the `Int` shim (not a rewrite) is the right
+  stage-1 call — same precedent as GitHub's `spikeGitLabStoredSession()`.
+- `providerID` is tolerant-decoded with default `"gitlab"`; adding
+  `"bitbucket"` needs no migration.
+- Host maps cleanly: session host `https://bitbucket.org`, API host
+  `api.bitbucket.org` kept inside the REST client.
+- **Pitfall to avoid:** derive the `Int` from the user UUID with a
+  *stable* digest (e.g. first 8 bytes of `SHA256(uuid)`, masked to a
+  non-negative `Int`). Swift's `hashValue` is **randomized per process** and
+  would change the Keychain key on every launch, orphaning the stored token.
+  The same rule applies to the repo-UUID → `Project.id` shim.
+
+### Still open after the token run (none blocks stage-1 coding)
+
+- **LFS 301 + `Authorization` stripping** — needs an LFS repo; revisit only
+  if LFS files matter (stage 1 can show "LFS file" from `attributes`).
+- **429 / `Retry-After`** — not provoked (deliberately not hammered).
+- **Empty repo** — `mainbranch` is expected to be absent; not exercised
+  (the test repo has commits).
+- **Token expiry UX** — error shape known (structured 401); the token used
+  for this run expires 2027-12-01.
 
 ## Reference links
 
