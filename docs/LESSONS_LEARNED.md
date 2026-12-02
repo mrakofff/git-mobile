@@ -178,3 +178,4 @@
 - Стек краша сидит в `lastExceptionBacktrace` .ips-репорта (`~/Library/Logs/DiagnosticReports/GitMobile-*.ips`), не в `threads[faultingThread]` — декодируй именно его.
 - `fileprivate` static в main-таргете недоступен тестам.
 - Статические методы в обычном `extension` получают MainActor-изоляцию модуля и не передаются в `@Sendable`-замыкание («loses global actor»): ставь `nonisolated extension`. Вложенный `#require` внутри `#require(...)` даёт «recursive expansion of macro» — выноси внутренний в `let`.
+- Нейтральный маппинг `GitLabAPIError.bitbucket(_:)` теряет `missingScopes` у 403: ловить `BitbucketRESTClientError` до маппинга, если UI должен назвать скоуп. Ключ Keychain из UUID — только SHA256, не `hashValue` (рандомизируется на процесс).

@@ -59,6 +59,7 @@ struct SignInLandingView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var tokenSignInSheet: TokenSignInSheet?
     @State private var showsGitHubDeviceFlow = false
+    @State private var showsBitbucketSignIn = false
     @State private var showsGitHubWebFlow = false
     @State private var showsGitLabWebSignIn = false
     @State private var showsPrivacyAndAccess = false
@@ -131,6 +132,10 @@ struct SignInLandingView: View {
                     showsCancelButton: true
                 )
                 .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showsBitbucketSignIn) {
+                BitbucketSignInScene(appSession: appSession)
+                    .presentationDragIndicator(.visible)
             }
             .sheet(isPresented: $showsGitHubDeviceFlow) {
                 GitHubDeviceFlowSignInScene(
@@ -297,18 +302,20 @@ struct SignInLandingView: View {
             .padding(.leading, 50)
     }
 
-    /// Placeholder: Bitbucket sign-in has no flow yet — the row shows the
-    /// shape of the list so future providers slot in naturally.
+    /// Bitbucket Cloud signs in with a scoped API token (no OAuth: it
+    /// needs a client secret a shipped binary cannot keep).
     private var bitbucketRow: some View {
-        Button {} label: {
+        Button {
+            showsBitbucketSignIn = true
+        } label: {
             SignInProviderRow(
                 image: Image(systemName: "tray.full.fill"),
                 title: "Bitbucket",
-                caption: "Coming soon"
+                caption: "API token"
             )
         }
         .buttonStyle(.plain)
-        .disabled(true)
+        .disabled(model.isSubmitting)
         .accessibilityIdentifier("oauth.bitbucket")
     }
 

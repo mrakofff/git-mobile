@@ -417,7 +417,7 @@ struct SignedInShellView: View {
     /// tolerant-decoded `providerID`. GitHub sessions run the
     /// read-only horizon (repo list, files, commits) with
     /// "unavailable" stubs everywhere else.
-    private static func makeProvider(
+    static func makeProvider(
         session: GitLabStoredSession,
         appSession: AppSession,
         todoNotificationManager: GitLabTodoNotificationManager
@@ -430,6 +430,10 @@ struct SignedInShellView: View {
                 session: gitHubSession,
                 appSession: appSession
             )
+        }
+
+        if session.providerID == BitbucketProvider.manifest.id {
+            return BitbucketProvider()
         }
 
         return GitLabProvider(

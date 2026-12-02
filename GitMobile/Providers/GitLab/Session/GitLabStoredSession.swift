@@ -141,6 +141,7 @@ nonisolated struct GitLabStoredSession:
         guard
             normalizedProviderID == Self.defaultProviderID
                 || normalizedProviderID == GitHubProvider.manifest.id
+                || normalizedProviderID == BitbucketProvider.manifest.id
         else {
             throw .unknownProvider
         }
