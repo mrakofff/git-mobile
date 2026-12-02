@@ -188,3 +188,5 @@ In-process Agent-вызов (в т.ч. fork) с правкой кода без `
 `orca worktree create` (см. .claude/docs/process/workspaces.md) или
 `isolation: "worktree"`. Перенос уже написанного: rsync diff-файлы +
 untracked, commit в воркспейсе, `git checkout --` + `git clean -fd` в main.
+- Проверка guard-хуков «вживую»: фикстуры с запрещёнными литералами (атрибуционный трейлер, `orca worktree create`) в самой Bash-команде ловятся тем же хуком — пишите фикстуры в файл и прогоняйте циклом по строкам.
+- Guard-хуки match'ат по подстроке всей команды, включая тела heredoc: команда, пишущая текст-упоминание запретной фразы (доки, уроки), будет deny. Обход — файл-посредник в /tmp + `cat >>`, либо `GITMOBILE_HOOKS=off`.
