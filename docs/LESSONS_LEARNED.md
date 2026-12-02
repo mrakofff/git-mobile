@@ -177,3 +177,4 @@
 - `test-without-building` после смены исходников гоняет устаревший products-бинарь: xcresult показывает «TEST SUCCEEDED» при «0 тестов», красный тест выглядит зелёным. Всегда `build-for-testing` перед прогоном, затем `test-without-building`.
 - Стек краша сидит в `lastExceptionBacktrace` .ips-репорта (`~/Library/Logs/DiagnosticReports/GitMobile-*.ips`), не в `threads[faultingThread]` — декодируй именно его.
 - `fileprivate` static в main-таргете недоступен тестам.
+- Статические методы в обычном `extension` получают MainActor-изоляцию модуля и не передаются в `@Sendable`-замыкание («loses global actor»): ставь `nonisolated extension`. Вложенный `#require` внутри `#require(...)` даёт «recursive expansion of macro» — выноси внутренний в `let`.
