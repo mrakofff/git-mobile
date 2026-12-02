@@ -180,3 +180,11 @@
 - Статические методы в обычном `extension` получают MainActor-изоляцию модуля и не передаются в `@Sendable`-замыкание («loses global actor»): ставь `nonisolated extension`. Вложенный `#require` внутри `#require(...)` даёт «recursive expansion of macro» — выноси внутренний в `let`.
 - Нейтральный маппинг `GitLabAPIError.bitbucket(_:)` теряет `missingScopes` у 403: ловить `BitbucketRESTClientError` до маппинга, если UI должен назвать скоуп. Ключ Keychain из UUID — только SHA256, не `hashValue` (рандомизируется на процесс).
 - `NSLock.lock()`/`unlock()` не компилируются внутри `async`-функции (в т.ч. в тестовом транспорте): вынеси запись под замком в синхронный метод.
+
+## Делегированный агент с правками кода — только в воркспейсе
+In-process Agent-вызов (в т.ч. fork) с правкой кода без `isolation: "worktree"`
+наследует cwd main-дерева: агент пишет свой WIP в общую ветку, мержи
+параллельных задач ломаются. Перед запуском кодо-пишущего агента —
+`orca worktree create` (см. .claude/docs/process/workspaces.md) или
+`isolation: "worktree"`. Перенос уже написанного: rsync diff-файлы +
+untracked, commit в воркспейсе, `git checkout --` + `git clean -fd` в main.
