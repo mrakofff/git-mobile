@@ -30,6 +30,9 @@ Git worktree — штатный инструмент параллельной р
 orca worktree create --linear-issue <ID> --agent claude --setup skip --base-branch main
 ```
 
+- **Создание воркспейса — только через `--linear-issue`**: поимённый
+  `--repo/--name` создаёт worktree без привязки к тикету (Linear-карточка
+  не отслеживается, приёмка и закрытие ломаются).
 - **`--base-branch main` обязателен**: Orca не делает fetch при create,
   без флага база резолвится из tracking-рефа `origin/main`, который
   отстаёт от локального main (пуш — по слову пользователя). Флаг

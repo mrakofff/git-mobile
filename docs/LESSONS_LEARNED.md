@@ -194,3 +194,6 @@ untracked, commit в воркспейсе, `git checkout --` + `git clean -fd` �
 ## Bitbucket дерево, файлы и коммиты (LSDGM-26)
 - `src/{ref}/…` режет реф по первому слэшу (живой запрос: `src/feature%2Fx/` и `src/feature/x/` ищут реф `feature`): реф со слэшем заменяй хэшем tip-коммита (`commits/{ref}?pagelen=1`); `commits/…` и `refs/branches/…` читают `feature/x` одним рефом.
 - Новый горизонт манифеста ничего не скрывает, пока провайдер не в `KnownProviders.all`: оболочка берёт манифест оттуда и для неизвестного providerID откатывается на GitLab (все горизонты).
+
+## Приёмка
+- Воркспейс создавай только привязанным к тикету (`orca worktree` create c флагом Linear-issue); поимённый create без тикета оставляет worktree неприкреплённым к карточке.
