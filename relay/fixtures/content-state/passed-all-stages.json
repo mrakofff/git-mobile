@@ -1,0 +1,30 @@
+{
+  "status": "passed",
+  "stage": null,
+  "stages": [
+    {
+      "name": "build",
+      "status": 2,
+      "done": 1,
+      "total": 1
+    },
+    {
+      "name": "test",
+      "status": 2,
+      "done": 2,
+      "total": 2
+    },
+    {
+      "name": "deploy",
+      "status": 2,
+      "done": 1,
+      "total": 1
+    }
+  ],
+  "hiddenStages": 0,
+  "stagesDone": 3,
+  "stagesTotal": 3,
+  "completedJobs": 4,
+  "totalJobs": 4,
+  "duration": 1250
+}

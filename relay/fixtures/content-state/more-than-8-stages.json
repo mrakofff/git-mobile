@@ -1,0 +1,60 @@
+{
+  "status": "running",
+  "stage": "stage4",
+  "stages": [
+    {
+      "name": "stage1",
+      "status": 2,
+      "done": 1,
+      "total": 1
+    },
+    {
+      "name": "stage2",
+      "status": 2,
+      "done": 1,
+      "total": 1
+    },
+    {
+      "name": "stage3",
+      "status": 2,
+      "done": 1,
+      "total": 1
+    },
+    {
+      "name": "stage4",
+      "status": 1,
+      "done": 0,
+      "total": 1
+    },
+    {
+      "name": "stage5",
+      "status": 0,
+      "done": 0,
+      "total": 1
+    },
+    {
+      "name": "stage6",
+      "status": 0,
+      "done": 0,
+      "total": 1
+    },
+    {
+      "name": "stage7",
+      "status": 0,
+      "done": 0,
+      "total": 1
+    },
+    {
+      "name": "stage8",
+      "status": 0,
+      "done": 0,
+      "total": 1
+    }
+  ],
+  "hiddenStages": 2,
+  "stagesDone": 3,
+  "stagesTotal": 10,
+  "completedJobs": 3,
+  "totalJobs": 10,
+  "startedAt": 802006200
+}

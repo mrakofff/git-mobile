@@ -1,0 +1,18 @@
+{
+  "status": "skipped",
+  "stage": null,
+  "stages": [
+    {
+      "name": "build",
+      "status": 6,
+      "done": 1,
+      "total": 1
+    }
+  ],
+  "hiddenStages": 0,
+  "stagesDone": 1,
+  "stagesTotal": 1,
+  "completedJobs": 1,
+  "totalJobs": 1,
+  "duration": 0
+}

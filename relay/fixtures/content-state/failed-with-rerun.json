@@ -1,0 +1,24 @@
+{
+  "status": "failed",
+  "stage": "test",
+  "stages": [
+    {
+      "name": "build",
+      "status": 2,
+      "done": 1,
+      "total": 1
+    },
+    {
+      "name": "test",
+      "status": 3,
+      "done": 1,
+      "total": 1
+    }
+  ],
+  "hiddenStages": 0,
+  "stagesDone": 1,
+  "stagesTotal": 2,
+  "completedJobs": 2,
+  "totalJobs": 2,
+  "duration": 372.5
+}

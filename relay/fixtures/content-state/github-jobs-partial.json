@@ -1,0 +1,18 @@
+{
+  "status": "running",
+  "stage": "Jobs",
+  "stages": [
+    {
+      "name": "Jobs",
+      "status": 1,
+      "done": 1,
+      "total": 3
+    }
+  ],
+  "hiddenStages": 0,
+  "stagesDone": 0,
+  "stagesTotal": 1,
+  "completedJobs": 1,
+  "totalJobs": 3,
+  "startedAt": 802006200
+}

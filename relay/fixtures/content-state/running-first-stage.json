@@ -1,0 +1,24 @@
+{
+  "status": "running",
+  "stage": "build",
+  "stages": [
+    {
+      "name": "build",
+      "status": 1,
+      "done": 0,
+      "total": 1
+    },
+    {
+      "name": "test",
+      "status": 0,
+      "done": 0,
+      "total": 1
+    }
+  ],
+  "hiddenStages": 0,
+  "stagesDone": 0,
+  "stagesTotal": 2,
+  "completedJobs": 0,
+  "totalJobs": 2,
+  "startedAt": 802006200
+}
