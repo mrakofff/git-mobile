@@ -19,7 +19,7 @@ npm test           # vitest run (fully mocked: no DB / APNs needed)
 npm run build      # tsc --noEmit typecheck
 ```
 
-Docker (Railway uses this via `railway.json`):
+Docker (the same `Dockerfile` Railway builds, see "Railway setup" below):
 
 ```sh
 docker build -t git-mobile-relay .
@@ -40,6 +40,100 @@ See `.env.example`.
 | `APNS_KEY_ID` | for pushes | Key ID from the Apple developer portal. |
 | `APNS_TEAM_ID` | for pushes | Apple team ID. |
 | `PORT` | no | Listen port (default `8080`). |
+
+## Railway setup
+
+Railway builds the service from this GitHub repository with `relay/Dockerfile`
+(no registry image). Settings that live in code are in `relay/railway.json`.
+
+1. **Postgres.** In the Railway project: `+ New` -> `Database` -> `PostgreSQL`
+   (same project and environment as the service). `PgStore` creates its
+   tables on first boot, nothing to run by hand.
+2. **Service.** `+ New` -> `GitHub Repo` -> this repository. In the service
+   Settings:
+   - **Root Directory** = `relay` (so the Docker build context is `relay/`);
+   - **Config file path** = `/relay/railway.json` (see the note below);
+   - Builder is picked up from `railway.json` (`DOCKERFILE`). Leave Start
+     Command empty: it comes from the image `CMD`.
+3. **Generate Domain** (Settings -> Networking -> `Generate Domain`) **before**
+   filling in variables: `PUBLIC_BASE_URL` needs the domain. Railway routes
+   to the port the app listens on (`PORT` is injected by Railway, do not set
+   it).
+4. **Variables** (service -> Variables):
+
+   | Variable | Value / where it comes from |
+   | --- | --- |
+   | `DATABASE_URL` | Reference `${{Postgres.DATABASE_URL}}` (use the actual name of the Postgres service). |
+   | `HOOK_SECRET` | `openssl rand -base64 32` (>= 32 chars). Generate once and keep it. |
+   | `PUBLIC_BASE_URL` | The generated domain with scheme and no trailing slash, e.g. `https://git-mobile-relay-production.up.railway.app`. |
+   | `APNS_KEY_P8` | `base64 -i AuthKey_<id>.p8 \| tr -d '\n'` (one line, the `.p8` from developer.apple.com -> Keys). |
+   | `APNS_KEY_ID` | Key ID of that key: developer.apple.com -> Keys (also in the `AuthKey_<id>.p8` file name). |
+   | `APNS_TEAM_ID` | `TLTJ8262D5` |
+   | `PORT` | Do not set. |
+
+   Without the full `APNS_*` triple the relay still starts, but sends no
+   pushes. Saving variables triggers a redeploy.
+5. **Liveness check:** `curl https://<domain>/healthz` -> `{"ok":true}`.
+   Railway uses the same path as the deploy gate (`healthcheckPath`): a new
+   deploy receives traffic only after it answers 200. `/healthz` does not
+   touch the database; a broken `DATABASE_URL` fails earlier, at boot
+   (`migrate()`), and the deploy is marked failed.
+6. **Check the integration** (app contract, see CONTRACT.md). Any UUID works
+   for the install id; the first secret seen for it is trusted (TOFU):
+
+   ```sh
+   BASE=https://<domain>
+   ID=$(uuidgen); SECRET=test-secret-$(openssl rand -hex 8)
+   curl -i -X POST "$BASE/v1/live-activities" \
+     -H "X-Install-Id: $ID" -H "Authorization: Bearer $SECRET" \
+     -H "Content-Type: application/json" \
+     -d '{"activityId":"smoke-1","pushToken":"'$(openssl rand -hex 32)'",
+          "environment":"sandbox","provider":"gitlab",
+          "target":{"gitlab":{"projectID":1,"pipelineID":1}},
+          "attributes":{"projectPath":"smoke/test","ref":"main",
+                        "pipelineNumber":1,"webURL":"https://example.com"}}'
+   # expect: 200 {"hookURL":"<PUBLIC_BASE_URL>/v1/hooks/<ID>/<token>"}
+   curl -i -X DELETE "$BASE/v1/live-activities/smoke-1" \
+     -H "X-Install-Id: $ID" -H "Authorization: Bearer $SECRET"
+   # expect: 204
+   ```
+
+   `hookURL` must start with the generated domain; if it starts with
+   `http://localhost`, `PUBLIC_BASE_URL` is missing. A wrong secret for a
+   known install id gives `401`.
+7. **Rollback:** Deployments tab -> pick the previous successful deploy ->
+   `Redeploy`. Variables are not rolled back with it.
+
+Notes:
+
+- **Changing `HOOK_SECRET` breaks every configured webhook** (the tokens are
+  derived from it). The app re-creates them on the next tracked pipeline, but
+  until then Git hosts get `204`s with no effect and Live Activities stop
+  updating in the background. Rotate only on purpose.
+- **Zero-downtime deploys:** `overlapSeconds` = 20 keeps the old instance up
+  after the new one is healthy; then SIGTERM, and `drainingSeconds` = 30 until
+  SIGKILL. `src/index.ts` closes the HTTP server and the pool on SIGTERM and
+  force-exits after 25 s, i.e. before the 30 s limit.
+- **Where Railway looks for `railway.json` (docs.railway.com).** The monorepo
+  guide states that the config file does **not** follow the Root Directory:
+  its path must be given as an absolute path from the repository root in
+  the service settings (example in the docs: `/backend/railway.toml`), hence
+  `/relay/railway.json`. Without it Railway would look for `railway.json` at
+  the repo root and ignore this file (the healthcheck and drain settings
+  would then have to be entered in the dashboard). With Root Directory =
+  `relay` the source directory is `relay/`, and the Dockerfile guide says
+  Railway looks for `Dockerfile` "at the root of the source directory", so
+  `dockerfilePath` is plain `Dockerfile` (equal to the default, so the build
+  works even if the config file is not picked up). Pages:
+  <https://docs.railway.com/deployments/monorepo>,
+  <https://docs.railway.com/builds/dockerfiles>,
+  <https://docs.railway.com/config-as-code/reference>.
+- **Config as Code is marked deprecated** on docs.railway.com ("existing
+  files keep working for legacy services until 2027-01-01"; the docs also say
+  new services cannot opt in). If the **Config file path** field is not
+  offered for the new service, enter the same values in the dashboard:
+  Healthcheck Path `/healthz`, Healthcheck Timeout `120`, Overlap `20`,
+  Draining `30`, Restart Policy `On Failure` (10 retries).
 
 ## HTTP API (see CONTRACT.md for the full schema)
 

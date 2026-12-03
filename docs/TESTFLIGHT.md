@@ -129,6 +129,8 @@ webhook on the project (GitLab `pipeline_events`; GitHub `workflow_run` +
 the relay, which turns them into the Live Activity state and sends APNs. The
 webhook is removed when the project has no tracked pipelines left.
 
+- **Relay deployment** (Railway, variables with their sources, smoke checks,
+  rollback): [relay/README.md, "Railway setup"](../relay/README.md#railway-setup).
 - **Relay environment** (see `relay/.env.example`): `DATABASE_URL`,
   `HOOK_SECRET` (>= 32 random characters; per-install webhook tokens are
   derived from it, so rotating it invalidates all existing webhooks),
