@@ -21,18 +21,18 @@ nonisolated enum GitLabIssueStatusMutationOutcome:
     case deliveryUnknown
 }
 
-nonisolated protocol GitLabIssueStatusServing:
+nonisolated protocol IssueStatusServing:
     Sendable
 {
     func loadStatus(
         at route: GitLabIssueRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssueStatusAvailability
 
     func refreshStatus(
         projectPath: String,
         issueIID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssueStatusAvailability
 
     func updateStatus(
@@ -40,22 +40,22 @@ nonisolated protocol GitLabIssueStatusServing:
             GitLabIssueStatusSnapshot,
         to selectedStatus:
             GitLabIssueWorkItemStatus
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssueStatusMutationOutcome
 }
 
 nonisolated struct LiveGitLabIssueStatusService:
-    GitLabIssueStatusServing,
+    IssueStatusServing,
     Sendable
 {
     private let client:
         any GitLabSessionRequestSending
-    private let apiAccess: GitLabAPIAccess
+    private let apiAccess: APIAccess
 
     init(
         client:
             any GitLabSessionRequestSending,
-        apiAccess: GitLabAPIAccess
+        apiAccess: APIAccess
     ) {
         self.client = client
         self.apiAccess = apiAccess
@@ -64,7 +64,7 @@ nonisolated struct LiveGitLabIssueStatusService:
     @concurrent
     func loadStatus(
         at route: GitLabIssueRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssueStatusAvailability
     {
         try ensureNotCancelled()
@@ -102,7 +102,7 @@ nonisolated struct LiveGitLabIssueStatusService:
     func refreshStatus(
         projectPath: String,
         issueIID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssueStatusAvailability
     {
         try ensureNotCancelled()
@@ -153,7 +153,7 @@ nonisolated struct LiveGitLabIssueStatusService:
             GitLabIssueStatusSnapshot,
         to selectedStatus:
             GitLabIssueWorkItemStatus
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssueStatusMutationOutcome
     {
         try ensureNotCancelled()
@@ -229,7 +229,7 @@ nonisolated struct LiveGitLabIssueStatusService:
 
 private nonisolated extension LiveGitLabIssueStatusService {
     func ensureNotCancelled()
-        throws(GitLabSessionClientError)
+        throws(ProviderError)
     {
         guard !Task.isCancelled else {
             throw .api(.cancelled)

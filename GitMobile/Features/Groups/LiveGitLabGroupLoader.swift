@@ -3,7 +3,7 @@ import Foundation
 /// Read-only Groups API capability behind the group screen. Lists are
 /// addressed by the group's full path, so they load in parallel with
 /// the group itself.
-nonisolated protocol GitLabGroupLoading: Sendable {
+nonisolated protocol GroupLoading: Sendable {
     func loadGroup(
         path: String
     ) async throws(ProviderError) -> GitLabGroup
@@ -49,7 +49,7 @@ nonisolated protocol GitLabGroupLoading: Sendable {
 }
 
 nonisolated struct LiveGitLabGroupLoader:
-    GitLabGroupLoading,
+    GroupLoading,
     Sendable
 {
     private let client:

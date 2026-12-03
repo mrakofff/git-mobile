@@ -9,43 +9,43 @@ nonisolated struct GitLabTodoPage:
     let totalCount: Int?
 }
 
-nonisolated protocol GitLabTodoLoading: Sendable {
+nonisolated protocol TodoLoading: Sendable {
     func loadTodosPage(
         state: GitLabTodoState,
         targetFilter: GitLabTodoTargetFilter,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabTodoPage
 
     func loadTodosFirstPage(
         state: GitLabTodoState,
         targetFilter: GitLabTodoTargetFilter,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabTodo>
+                ResourcePageEvent<GitLabTodo>
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 }
 
-extension GitLabTodoLoading {
+extension TodoLoading {
     func loadTodosFirstPage(
         state: GitLabTodoState,
         targetFilter: GitLabTodoTargetFilter,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabTodo>
+                ResourcePageEvent<GitLabTodo>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let page = try await loadTodosPage(
             state: state,
             targetFilter: targetFilter,
             after: nil
         )
         await onPage(
-            GitLabResourcePageEvent(
-                page: GitLabResourcePage(
+            ResourcePageEvent(
+                page: ResourcePage(
                     items: page.todos,
                     nextPageURL: page.nextPageURL,
                     totalCount: page.totalCount
@@ -56,18 +56,18 @@ extension GitLabTodoLoading {
     }
 }
 
-nonisolated protocol GitLabTodoMutating: Sendable {
+nonisolated protocol TodoMutating: Sendable {
     func markDone(
         id: Int
-    ) async throws(GitLabSessionClientError) -> GitLabTodo
+    ) async throws(ProviderError) -> GitLabTodo
 
     func markAllDone()
-        async throws(GitLabSessionClientError)
+        async throws(ProviderError)
 }
 
 nonisolated struct LiveGitLabTodoLoader:
-    GitLabTodoLoading,
-    GitLabTodoMutating,
+    TodoLoading,
+    TodoMutating,
     Sendable
 {
     private let client:
@@ -87,7 +87,7 @@ nonisolated struct LiveGitLabTodoLoader:
         state: GitLabTodoState,
         targetFilter: GitLabTodoTargetFilter,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabTodoPage
     {
         let request: GitLabAPIPageRequest<[GitLabTodo]> =
@@ -115,12 +115,12 @@ nonisolated struct LiveGitLabTodoLoader:
     func loadTodosFirstPage(
         state: GitLabTodoState,
         targetFilter: GitLabTodoTargetFilter,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabTodo>
+                ResourcePageEvent<GitLabTodo>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadPage(
             .initial(
                 GitLabTodoEndpoints.todos(
@@ -133,7 +133,7 @@ nonisolated struct LiveGitLabTodoLoader:
             refreshBehavior: refreshBehavior
         ) {
             await onPage(
-                GitLabResourcePageEvent(
+                ResourcePageEvent(
                     apiResponse: $0
                 )
             )
@@ -143,7 +143,7 @@ nonisolated struct LiveGitLabTodoLoader:
     @concurrent
     func markDone(
         id: Int
-    ) async throws(GitLabSessionClientError) -> GitLabTodo {
+    ) async throws(ProviderError) -> GitLabTodo {
         let todo = try await client.send(
             GitLabTodoEndpoints.markDone(id: id)
         )
@@ -153,7 +153,7 @@ nonisolated struct LiveGitLabTodoLoader:
 
     @concurrent
     func markAllDone()
-        async throws(GitLabSessionClientError)
+        async throws(ProviderError)
     {
         let _: GitLabEmptyResponse = try await client.send(
             GitLabTodoEndpoints.markAllDone()

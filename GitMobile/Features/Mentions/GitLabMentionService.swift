@@ -1,17 +1,17 @@
 import SwiftUI
 
-nonisolated protocol GitLabMentionSearching:
+nonisolated protocol MentionSearching:
     Sendable
 {
     func searchProjectMembers(
         projectID: Int,
         query: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabProjectMember]
 }
 
 nonisolated struct LiveGitLabMentionService:
-    GitLabMentionSearching,
+    MentionSearching,
     Sendable
 {
     private let client:
@@ -27,7 +27,7 @@ nonisolated struct LiveGitLabMentionService:
     func searchProjectMembers(
         projectID: Int,
         query: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabProjectMember]
     {
         try await client.send(
@@ -46,13 +46,13 @@ private struct
     EnvironmentKey
 {
     static let defaultValue:
-        any GitLabMentionSearching =
+        any MentionSearching =
             UnavailableGitLabMentionService()
 }
 
 extension EnvironmentValues {
     var gitLabMentionService:
-        any GitLabMentionSearching
+        any MentionSearching
     {
         get {
             self[
@@ -71,12 +71,12 @@ extension EnvironmentValues {
 
 nonisolated struct
     UnavailableGitLabMentionService:
-    GitLabMentionSearching
+    MentionSearching
 {
     func searchProjectMembers(
         projectID _: Int,
         query _: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabProjectMember]
     {
         []

@@ -58,7 +58,7 @@ nonisolated struct GitLabProjectRoute:
     }
 }
 
-nonisolated enum GitLabProjectListMode:
+nonisolated enum ProjectListMode:
     String,
     Equatable,
     Hashable,
@@ -142,15 +142,15 @@ nonisolated struct GitLabProject:
     var owner: GitLabAPIUser?
 
     var safeWebURL: URL? {
-        GitLabWebURL.validated(webURL)
+        WebURL.validated(webURL)
     }
 
     var safeAvatarURL: URL? {
-        GitLabWebURL.validated(avatarURL)
+        WebURL.validated(avatarURL)
     }
 
     var safeReadmeURL: URL? {
-        GitLabWebURL.validated(readmeURL)
+        WebURL.validated(readmeURL)
     }
 
     var namespaceTitle: String {

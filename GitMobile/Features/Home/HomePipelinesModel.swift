@@ -22,16 +22,16 @@ nonisolated struct GitLabHomePipeline:
     }
 }
 
-nonisolated protocol GitLabHomePipelinesLoading:
+nonisolated protocol HomePipelinesLoading:
     Sendable
 {
     func loadProjects() async throws(
-        GitLabSessionClientError
+        ProviderError
     ) -> [GitLabHomeProject]
 
     func loadPipelines(
         _ endpoint: GitLabAPIRequest<[GitLabPipeline]>
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabPipeline]
 
     /// The newest `perPage` pipelines of one project. Defaults to the
@@ -39,15 +39,15 @@ nonisolated protocol GitLabHomePipelinesLoading:
     func loadPipelines(
         projectID: Int,
         perPage: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabPipeline]
 }
 
-nonisolated extension GitLabHomePipelinesLoading {
+nonisolated extension HomePipelinesLoading {
     func loadPipelines(
         projectID: Int,
         perPage: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabPipeline]
     {
         guard
@@ -64,7 +64,7 @@ nonisolated extension GitLabHomePipelinesLoading {
 }
 
 nonisolated struct LiveGitLabHomePipelinesLoader:
-    GitLabHomePipelinesLoading,
+    HomePipelinesLoading,
     Sendable
 {
     private let client:
@@ -78,7 +78,7 @@ nonisolated struct LiveGitLabHomePipelinesLoader:
 
     @concurrent
     func loadProjects() async throws(
-        GitLabSessionClientError
+        ProviderError
     ) -> [GitLabHomeProject] {
         let endpoint: GitLabAPIRequest<
             [GitLabHomeProject]
@@ -114,7 +114,7 @@ nonisolated struct LiveGitLabHomePipelinesLoader:
     @concurrent
     func loadPipelines(
         _ endpoint: GitLabAPIRequest<[GitLabPipeline]>
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabPipeline]
     {
         try await client.send(endpoint)
@@ -135,11 +135,11 @@ final class HomePipelinesModel {
     private(set) var pipelines:
         [GitLabHomePipeline] = []
     private(set) var loadError:
-        GitLabSessionClientError?
+        ProviderError?
 
     @ObservationIgnored
     private let loader:
-        any GitLabHomePipelinesLoading
+        any HomePipelinesLoading
     private let accountScope:
         GitLabPipelineAccountScope
 
@@ -151,7 +151,7 @@ final class HomePipelinesModel {
         perProjectPipelineCount = 3
 
     init(
-        loader: any GitLabHomePipelinesLoading,
+        loader: any HomePipelinesLoading,
         isAccountCurrent:
             @escaping @MainActor () -> Bool
     ) {
@@ -174,7 +174,7 @@ final class HomePipelinesModel {
     }
 
     var loaderDescription:
-        any GitLabHomePipelinesLoading {
+        any HomePipelinesLoading {
         loader
     }
 
@@ -249,7 +249,7 @@ final class HomePipelinesModel {
                 return
             }
             loadError =
-                error as? GitLabSessionClientError
+                error as? ProviderError
                 ?? .api(.invalidResponse)
             status = .failed
         }
@@ -257,7 +257,7 @@ final class HomePipelinesModel {
 
     private nonisolated static func load(
         candidates: [GitLabHomeProject],
-        loader: any GitLabHomePipelinesLoading,
+        loader: any HomePipelinesLoading,
         accountScope: GitLabPipelineAccountScope
     ) async throws -> [GitLabHomePipeline] {
         try await withThrowingTaskGroup(
@@ -305,7 +305,7 @@ final class HomePipelinesModel {
                             .check()
                         else {
                             throw
-                                GitLabSessionClientError
+                                ProviderError
                                 .api(
                                     .cancelled
                                 )

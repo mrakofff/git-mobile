@@ -1,60 +1,60 @@
 import Foundation
 
 nonisolated protocol
-    GitLabMergeRequestApprovalServing:
+    MergeRequestApprovalServing:
     Sendable
 {
     func loadLatestMergeRequest(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequest
 
     func loadApprovalSummary(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalSummary
 
     func loadApprovalDetails(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalDetailsAvailability
 
     func loadApprovalDetails(
         at route: GitLabMergeRequestRoute,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabMergeRequestApprovalDetailsAvailability
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 
     func loadApprovalRule(
         at route: GitLabMergeRequestRoute,
         ruleID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalRule
 
     func loadMembersPage(
         projectID: Int,
         search: String?,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<
+    ) async throws(ProviderError)
+        -> ResourcePage<
             GitLabProjectMember
         >
 
     func approve(
         at route: GitLabMergeRequestRoute,
         sha: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalSummary
 
     func unapprove(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalSummary
 
     func updateApprovalRule(
@@ -62,13 +62,13 @@ nonisolated protocol
         ruleID: Int,
         replacement:
             GitLabMergeRequestApprovalRuleReplacement
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalRule
 }
 
 nonisolated struct
     LiveGitLabMergeRequestApprovalService:
-    GitLabMergeRequestApprovalServing,
+    MergeRequestApprovalServing,
     Sendable
 {
     private let client:
@@ -84,7 +84,7 @@ nonisolated struct
     @concurrent
     func loadLatestMergeRequest(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequest
     {
         try await client.send(
@@ -96,7 +96,7 @@ nonisolated struct
     @concurrent
     func loadApprovalSummary(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalSummary
     {
         try await client.send(
@@ -108,7 +108,7 @@ nonisolated struct
     @concurrent
     func loadApprovalDetails(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalDetailsAvailability
     {
         do {
@@ -133,14 +133,14 @@ nonisolated struct
     func loadApprovalDetails(
         at route: GitLabMergeRequestRoute,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabMergeRequestApprovalDetailsAvailability
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         do {
             try await client.loadResponse(
                 GitLabMergeRequestEndpoints
@@ -151,7 +151,7 @@ nonisolated struct
                     refreshBehavior
             ) { event in
                 await onResponse(
-                    GitLabAPIResponseEvent(
+                    APIResponseEvent(
                         value:
                             .available(
                                 event.value
@@ -168,10 +168,10 @@ nonisolated struct
                 .api(.notFound)
         {
             await onResponse(
-                GitLabAPIResponseEvent(
+                APIResponseEvent(
                     value: .unavailable,
                     metadata:
-                        GitLabResponseMetadata(),
+                        ResponseMetadata(),
                     source: .network
                 )
             )
@@ -184,7 +184,7 @@ nonisolated struct
     func loadApprovalRule(
         at route: GitLabMergeRequestRoute,
         ruleID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalRule
     {
         try await client.send(
@@ -201,8 +201,8 @@ nonisolated struct
         projectID: Int,
         search: String?,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<
+    ) async throws(ProviderError)
+        -> ResourcePage<
             GitLabProjectMember
         >
     {
@@ -224,7 +224,7 @@ nonisolated struct
                 }
         let response = try await client
             .sendPage(request)
-        return GitLabResourcePage(
+        return ResourcePage(
             items: response.value,
             nextPageURL:
                 response.metadata.nextPageURL,
@@ -237,7 +237,7 @@ nonisolated struct
     func approve(
         at route: GitLabMergeRequestRoute,
         sha: String
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalSummary
     {
         let endpoint:
@@ -264,7 +264,7 @@ nonisolated struct
     @concurrent
     func unapprove(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalSummary
     {
         try await sendMutation(
@@ -280,7 +280,7 @@ nonisolated struct
         ruleID: Int,
         replacement:
             GitLabMergeRequestApprovalRuleReplacement
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalRule
     {
         let endpoint:
@@ -318,7 +318,7 @@ private nonisolated extension
         route:
             GitLabMergeRequestRoute,
         ruleID: Int? = nil
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Response
     {
         do {

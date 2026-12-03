@@ -29,7 +29,7 @@ struct GitLabAccountStorageTests {
         #expect(GitLabAccountID(session: first) != GitLabAccountID(session: otherHost))
         #expect(
             String(describing: GitLabAccountID(session: first))
-                == "GitLabAccountID(<redacted>)"
+                == "AccountID(<redacted>)"
         )
     }
 

@@ -10,7 +10,7 @@ nonisolated enum GitLabJobTraceLoadError:
 {
     case noTrace
     case tooLarge
-    case session(GitLabSessionClientError)
+    case session(ProviderError)
     case incomplete
     case unsafeRedirect
     case invalidTrace
@@ -47,7 +47,7 @@ nonisolated enum GitLabJobTraceLoadError:
     }
 
     var authenticationFailure:
-        GitLabSessionClientError?
+        ProviderError?
     {
         guard
             case let .session(error) = self,
@@ -59,7 +59,7 @@ nonisolated enum GitLabJobTraceLoadError:
     }
 }
 
-nonisolated protocol GitLabJobTraceLoading:
+nonisolated protocol JobTraceLoading:
     Sendable
 {
     func cachedDescriptor(
@@ -73,7 +73,7 @@ nonisolated protocol GitLabJobTraceLoading:
 }
 
 actor LiveGitLabJobTraceLoader:
-    GitLabJobTraceLoading
+    JobTraceLoading
 {
     private let session:
         any GitLabRawFileSessionDownloading

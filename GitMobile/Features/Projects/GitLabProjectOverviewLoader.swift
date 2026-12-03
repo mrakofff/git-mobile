@@ -153,7 +153,7 @@ nonisolated enum GitLabProjectOverviewEndpoints {
     }
 }
 
-nonisolated protocol GitLabProjectOverviewLoading:
+nonisolated protocol ProjectOverviewLoading:
     Sendable
 {
     func loadLanguages(
@@ -196,7 +196,7 @@ nonisolated protocol GitLabProjectOverviewLoading:
         -> ResourcePage<GitLabPipeline>
 }
 
-extension GitLabProjectOverviewLoading {
+extension ProjectOverviewLoading {
     func loadOpenIssueCount(
         projectID: Int
     ) async throws(ProviderError) -> Int? {
@@ -205,7 +205,7 @@ extension GitLabProjectOverviewLoading {
 }
 
 nonisolated struct LiveGitLabProjectOverviewLoader:
-    GitLabProjectOverviewLoading,
+    ProjectOverviewLoading,
     GitLabProjectPipelineFinding,
     Sendable
 {

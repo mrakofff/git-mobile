@@ -5,7 +5,7 @@ nonisolated struct GitLabDiffRequest:
     Equatable,
     Sendable
 {
-    let accountID: GitLabAccountID
+    let accountID: AccountID
     let resource:
         GitLabDiffResourceIdentity
     let headSHA: String
@@ -14,7 +14,7 @@ nonisolated struct GitLabDiffRequest:
     let source: String
 
     init(
-        accountID: GitLabAccountID,
+        accountID: AccountID,
         route: GitLabMergeRequestRoute,
         headSHA: String,
         oldPath: String,
@@ -32,7 +32,7 @@ nonisolated struct GitLabDiffRequest:
     }
 
     init(
-        accountID: GitLabAccountID,
+        accountID: AccountID,
         projectID: Int,
         commitSHA: String,
         oldPath: String,
@@ -53,7 +53,7 @@ nonisolated struct GitLabDiffRequest:
     }
 
     private init(
-        accountID: GitLabAccountID,
+        accountID: AccountID,
         resource:
             GitLabDiffResourceIdentity,
         headSHA: String,
@@ -77,7 +77,7 @@ nonisolated struct GitLabDiffCacheKey:
     CustomStringConvertible,
     CustomDebugStringConvertible
 {
-    let accountID: GitLabAccountID
+    let accountID: AccountID
     let resource:
         GitLabDiffResourceIdentity
     let headSHA: String
@@ -112,7 +112,7 @@ nonisolated struct GitLabDiffCacheKey:
     }
 }
 
-nonisolated protocol GitLabDiffRendering:
+nonisolated protocol DiffRendering:
     Sendable
 {
     func render(
@@ -121,7 +121,7 @@ nonisolated protocol GitLabDiffRendering:
 }
 
 actor GitLabDiffRenderer:
-    GitLabDiffRendering
+    DiffRendering
 {
     typealias Parser =
         @Sendable (

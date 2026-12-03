@@ -1,10 +1,10 @@
 import Foundation
 
-nonisolated protocol GitLabHTTPTransport: Sendable {
+nonisolated protocol HTTPTransport: Sendable {
     func data(for request: URLRequest) async throws -> (Data, URLResponse)
 }
 
-nonisolated struct URLSessionGitLabHTTPTransport: GitLabHTTPTransport {
+nonisolated struct URLSessionHTTPTransport: HTTPTransport {
     private let session: URLSession
 
     init(session: URLSession = .shared) {
@@ -16,7 +16,7 @@ nonisolated struct URLSessionGitLabHTTPTransport: GitLabHTTPTransport {
     }
 }
 
-extension URLSessionGitLabHTTPTransport:
+extension URLSessionHTTPTransport:
     GitLabHTTPFileDownloading
 {
     func download(

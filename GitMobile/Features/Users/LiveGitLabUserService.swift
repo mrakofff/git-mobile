@@ -1,33 +1,33 @@
 import Foundation
 
-nonisolated protocol GitLabUserServing: Sendable {
+nonisolated protocol UserServing: Sendable {
     func loadProfile(
         userID: Int,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<GitLabUserProfile>
+                APIResponseEvent<GitLabUserProfile>
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 
     func loadStatus(
         userID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabUserStatus
 
     func loadGPGKeys(
         userID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabUserGPGKey]
 
     func setFollowed(
         _ isFollowed: Bool,
         userID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 }
 
 nonisolated struct LiveGitLabUserService:
-    GitLabUserServing,
+    UserServing,
     Sendable
 {
     private let client:
@@ -42,12 +42,12 @@ nonisolated struct LiveGitLabUserService:
     @concurrent
     func loadProfile(
         userID: Int,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<GitLabUserProfile>
+                APIResponseEvent<GitLabUserProfile>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadResponse(
             GitLabUserEndpoints.profile(
                 userID: userID
@@ -61,7 +61,7 @@ nonisolated struct LiveGitLabUserService:
     @concurrent
     func loadStatus(
         userID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabUserStatus
     {
         try await client.send(
@@ -74,7 +74,7 @@ nonisolated struct LiveGitLabUserService:
     @concurrent
     func loadGPGKeys(
         userID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabUserGPGKey]
     {
         try await client.send(
@@ -88,7 +88,7 @@ nonisolated struct LiveGitLabUserService:
     func setFollowed(
         _ isFollowed: Bool,
         userID: Int
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let endpoint = isFollowed
             ? GitLabUserEndpoints.follow(
                 userID: userID

@@ -770,12 +770,12 @@ nonisolated struct GitLabMarkdownImageLoadRequest:
     Hashable,
     Sendable
 {
-    let accountID: GitLabAccountID
+    let accountID: AccountID
     let url: URL
     let targetPixelWidth: Int
 
     init(
-        accountID: GitLabAccountID,
+        accountID: AccountID,
         url: URL,
         targetPixelWidth: Int
     ) {
@@ -798,7 +798,7 @@ nonisolated struct GitLabMarkdownImageLoadRequest:
     }
 }
 
-nonisolated protocol GitLabMarkdownImageLoading:
+nonisolated protocol MarkdownImageLoading:
     Sendable
 {
     func image(
@@ -808,7 +808,7 @@ nonisolated protocol GitLabMarkdownImageLoading:
 }
 
 actor UnavailableGitLabMarkdownImageLoader:
-    GitLabMarkdownImageLoading
+    MarkdownImageLoading
 {
     func image(
         _ request:
@@ -819,7 +819,7 @@ actor UnavailableGitLabMarkdownImageLoader:
 }
 
 actor GitLabMarkdownImageLoader:
-    GitLabMarkdownImageLoading
+    MarkdownImageLoading
 {
     typealias Decoder =
         @Sendable (
@@ -833,7 +833,7 @@ actor GitLabMarkdownImageLoader:
         Hashable,
         Sendable
     {
-        let accountID: GitLabAccountID
+        let accountID: AccountID
         let url: URL
         let targetPixelWidth: Int
     }
@@ -854,7 +854,7 @@ actor GitLabMarkdownImageLoader:
         var waiters: Set<UUID>
     }
 
-    private let accountID: GitLabAccountID
+    private let accountID: AccountID
     private let requestPolicy:
         GitLabMarkdownImageRequestPolicy
     private let transport:
@@ -879,7 +879,7 @@ actor GitLabMarkdownImageLoader:
     private var loadCounter: UInt64 = 0
 
     init(
-        accountID: GitLabAccountID,
+        accountID: AccountID,
         requestPolicy:
             GitLabMarkdownImageRequestPolicy,
         transport:

@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated enum GitLabMarkdownResourceID:
+nonisolated enum MarkdownResourceID:
     Equatable,
     Hashable,
     Sendable
@@ -85,8 +85,8 @@ nonisolated struct GitLabMarkdownRequest:
     Hashable,
     Sendable
 {
-    let accountID: GitLabAccountID
-    let resource: GitLabMarkdownResourceID
+    let accountID: AccountID
+    let resource: MarkdownResourceID
     let source: String
     let webURL: URL?
 }
@@ -367,7 +367,7 @@ nonisolated struct GitLabMarkdownImage:
     Equatable,
     Sendable
 {
-    let accountID: GitLabAccountID
+    let accountID: AccountID
     let url: URL
     let fallbackURLs: [URL]
     let altText: String
@@ -377,7 +377,7 @@ nonisolated struct GitLabMarkdownImage:
     let dimensions: GitLabMarkdownMediaDimensions?
 
     init(
-        accountID: GitLabAccountID,
+        accountID: AccountID,
         url: URL,
         fallbackURLs: [URL] = [],
         altText: String,
@@ -1415,8 +1415,8 @@ nonisolated private enum GitLabMarkdownTreeConverter {
 }
 
 nonisolated struct GitLabMarkdownLinkContext {
-    let accountID: GitLabAccountID
-    let resource: GitLabMarkdownResourceID
+    let accountID: AccountID
+    let resource: MarkdownResourceID
     let resourceURL: URL?
     let projectURL: URL?
 
@@ -1446,7 +1446,7 @@ nonisolated struct GitLabMarkdownLinkContext {
         }
 
         if url.scheme != nil {
-            return GitLabWebURL.validated(url)
+            return WebURL.validated(url)
         }
 
         guard let resourceURL else {
@@ -1466,7 +1466,7 @@ nonisolated struct GitLabMarkdownLinkContext {
             }
             components.fragment =
                 relativeComponents.fragment
-            return GitLabWebURL.validated(
+            return WebURL.validated(
                 components.url
             )
         }
@@ -1492,7 +1492,7 @@ nonisolated struct GitLabMarkdownLinkContext {
             return nil
         }
 
-        return GitLabWebURL.validated(resolved)
+        return WebURL.validated(resolved)
     }
 
     func resolveImage(_ url: URL) -> URL? {
@@ -1588,7 +1588,7 @@ nonisolated struct GitLabMarkdownLinkContext {
             relativeComponents.query
         baseComponents.fragment =
             relativeComponents.fragment
-        return GitLabWebURL.validated(
+        return WebURL.validated(
             baseComponents.url
         )
     }
@@ -1630,7 +1630,7 @@ nonisolated struct GitLabMarkdownLinkContext {
         apiComponents.fragment = relativeComponents.fragment
 
         guard
-            let apiURL = GitLabWebURL.validated(
+            let apiURL = WebURL.validated(
                 apiComponents.url
             )
         else {
@@ -1678,7 +1678,7 @@ nonisolated struct GitLabMarkdownLinkContext {
                     relativeComponents.query
                 components.fragment =
                     relativeComponents.fragment
-                return GitLabWebURL.validated(
+                return WebURL.validated(
                     components.url
                 )
             }
@@ -1789,18 +1789,18 @@ nonisolated struct GitLabMarkdownLinkContext {
                 value: context.ref
             ),
         ]
-        return GitLabWebURL.validated(
+        return WebURL.validated(
             components.url
         )
     }
 
     private static func validatedResourceURL(
         _ url: URL?,
-        accountID: GitLabAccountID,
-        resource: GitLabMarkdownResourceID
+        accountID: AccountID,
+        resource: MarkdownResourceID
     ) -> URL? {
         guard
-            let url = GitLabWebURL.validated(url),
+            let url = WebURL.validated(url),
             matchesAccountOrigin(
                 url,
                 accountID: accountID
@@ -1827,7 +1827,7 @@ nonisolated struct GitLabMarkdownLinkContext {
 
     private static func projectURL(
         from resourceURL: URL,
-        resource: GitLabMarkdownResourceID
+        resource: MarkdownResourceID
     ) -> URL? {
         guard
             var components = URLComponents(
@@ -1852,14 +1852,14 @@ nonisolated struct GitLabMarkdownLinkContext {
         components.path = projectPath
         components.query = nil
         components.fragment = nil
-        return GitLabWebURL.validated(
+        return WebURL.validated(
             components.url
         )
     }
 
     private static func matchesAccountOrigin(
         _ url: URL,
-        accountID: GitLabAccountID
+        accountID: AccountID
     ) -> Bool {
         guard
             let urlComponents = URLComponents(

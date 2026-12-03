@@ -25,7 +25,7 @@ nonisolated struct Commit:
     let webURL: URL?
 
     var safeWebURL: URL? {
-        GitLabWebURL.validated(webURL)
+        WebURL.validated(webURL)
     }
 
     var authorMark: String {
@@ -111,7 +111,7 @@ nonisolated struct LineChanges:
     }
 }
 
-nonisolated extension GitLabDiffFile {
+nonisolated extension DiffFile {
     var lineChanges: LineChanges {
         var additions = 0
         var deletions = 0
@@ -147,7 +147,7 @@ nonisolated extension GitLabDiffFile {
 }
 
 nonisolated extension Collection
-where Element == GitLabDiffFile {
+where Element == DiffFile {
     var lineChanges: LineChanges {
         reduce(.zero) {
             $0 + $1.lineChanges
@@ -183,7 +183,7 @@ nonisolated protocol CommitLoading:
     func loadCommitDiff(
         at route: CommitDiffRoute
     ) async throws(ProviderError)
-        -> [GitLabDiffFile]
+        -> [DiffFile]
 
     func loadCommitDiff(
         at route: CommitDiffRoute,
@@ -192,7 +192,7 @@ nonisolated protocol CommitLoading:
         onResponse:
             @escaping @Sendable (
                 APIResponseEvent<
-                    [GitLabDiffFile]
+                    [DiffFile]
                 >
             ) async -> Void
     ) async throws(ProviderError)
@@ -233,7 +233,7 @@ extension CommitLoading {
         onResponse:
             @escaping @Sendable (
                 APIResponseEvent<
-                    [GitLabDiffFile]
+                    [DiffFile]
                 >
             ) async -> Void
     ) async throws(ProviderError) {

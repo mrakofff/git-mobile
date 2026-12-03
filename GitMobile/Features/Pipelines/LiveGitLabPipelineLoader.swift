@@ -29,74 +29,74 @@ nonisolated struct GitLabPipelineTriggerJobsPage:
     Sendable
 {
     let page:
-        GitLabResourcePage<
+        ResourcePage<
             GitLabPipelineTriggerJob
         >
     let capability:
         GitLabPipelineTriggerJobsCapability
 }
 
-nonisolated protocol GitLabPipelineLoading:
+nonisolated protocol PipelineLoading:
     Sendable
 {
     func loadMergeRequestPipelinesPage(
         at route: GitLabMergeRequestRoute,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabPipeline>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabPipeline>
 
     func loadMergeRequestPipelinesFirstPage(
         at route: GitLabMergeRequestRoute,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabPipeline
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 
     func loadPipeline(
         at route: GitLabPipelineRoute,
         cacheLifetime:
             GitLabPipelineCacheLifetime,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabPipeline
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 
     func loadPipelineJobsPage(
         at route: GitLabPipelineRoute,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabPipelineJob>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabPipelineJob>
 
     func loadPipelineJobsFirstPage(
         at route: GitLabPipelineRoute,
         cacheLifetime:
             GitLabPipelineCacheLifetime,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabPipelineJob
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 
     func loadPipelineTriggerJobsPage(
         at route: GitLabPipelineRoute,
         capability:
             GitLabPipelineTriggerJobsCapability,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTriggerJobsPage
 
     func loadPipelineTriggerJobsFirstPage(
@@ -106,30 +106,30 @@ nonisolated protocol GitLabPipelineLoading:
         cacheLifetime:
             GitLabPipelineCacheLifetime,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabPipelineTriggerJob
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTriggerJobsCapability
 
     func loadPipelineTestReport(
         at route: GitLabPipelineRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTestReport
 
     func loadJob(
         projectID: Int,
         jobID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineJob
 }
 
 nonisolated struct LiveGitLabPipelineLoader:
-    GitLabPipelineLoading,
+    PipelineLoading,
     Sendable
 {
     private let client:
@@ -146,8 +146,8 @@ nonisolated struct LiveGitLabPipelineLoader:
     func loadMergeRequestPipelinesPage(
         at route: GitLabMergeRequestRoute,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabPipeline>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabPipeline>
     {
         let request:
             GitLabAPIPageRequest<[GitLabPipeline]>
@@ -178,7 +178,7 @@ nonisolated struct LiveGitLabPipelineLoader:
         else {
             throw .api(.invalidResponse)
         }
-        return GitLabResourcePage(
+        return ResourcePage(
             items: response.value,
             nextPageURL:
                 response.metadata.nextPageURL,
@@ -191,14 +191,14 @@ nonisolated struct LiveGitLabPipelineLoader:
     func loadMergeRequestPipelinesFirstPage(
         at route: GitLabMergeRequestRoute,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabPipeline
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         guard
             let endpoint =
                 GitLabPipelineEndpoints
@@ -225,7 +225,7 @@ nonisolated struct LiveGitLabPipelineLoader:
                 return
             }
             await onPage(
-                GitLabResourcePageEvent(
+                ResourcePageEvent(
                     apiResponse: event
                 )
             )
@@ -241,14 +241,14 @@ nonisolated struct LiveGitLabPipelineLoader:
         cacheLifetime:
             GitLabPipelineCacheLifetime,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabPipeline
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let validation =
             PipelineResponseValidation()
 
@@ -279,8 +279,8 @@ nonisolated struct LiveGitLabPipelineLoader:
     func loadPipelineJobsPage(
         at route: GitLabPipelineRoute,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabPipelineJob>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabPipelineJob>
     {
         let request:
             GitLabAPIPageRequest<
@@ -306,7 +306,7 @@ nonisolated struct LiveGitLabPipelineLoader:
         else {
             throw .api(.invalidResponse)
         }
-        return GitLabResourcePage(
+        return ResourcePage(
             items: response.value,
             nextPageURL:
                 response.metadata.nextPageURL,
@@ -321,14 +321,14 @@ nonisolated struct LiveGitLabPipelineLoader:
         cacheLifetime:
             GitLabPipelineCacheLifetime,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabPipelineJob
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let validation =
             PipelineResponseValidation()
 
@@ -351,7 +351,7 @@ nonisolated struct LiveGitLabPipelineLoader:
                 return
             }
             await onPage(
-                GitLabResourcePageEvent(
+                ResourcePageEvent(
                     apiResponse: event
                 )
             )
@@ -367,7 +367,7 @@ nonisolated struct LiveGitLabPipelineLoader:
         capability:
             GitLabPipelineTriggerJobsCapability,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTriggerJobsPage
     {
         if let nextPageURL {
@@ -391,7 +391,7 @@ nonisolated struct LiveGitLabPipelineLoader:
                 capability: capability
             )
         } catch
-            GitLabSessionClientError.api(.notFound)
+            ProviderError.api(.notFound)
             where capability == .preferred
         {
             return try await loadInitialTriggerJobsPage(
@@ -409,14 +409,14 @@ nonisolated struct LiveGitLabPipelineLoader:
         cacheLifetime:
             GitLabPipelineCacheLifetime,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabPipelineTriggerJob
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTriggerJobsCapability
     {
         do {
@@ -430,7 +430,7 @@ nonisolated struct LiveGitLabPipelineLoader:
             )
             return capability
         } catch
-            GitLabSessionClientError.api(.notFound)
+            ProviderError.api(.notFound)
             where capability == .preferred
         {
             try await loadInitialTriggerJobsFirstPage(
@@ -450,7 +450,7 @@ nonisolated struct LiveGitLabPipelineLoader:
         at route: GitLabPipelineRoute,
         capability:
             GitLabPipelineTriggerJobsCapability
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTriggerJobsPage
     {
         let response:
@@ -480,14 +480,14 @@ nonisolated struct LiveGitLabPipelineLoader:
         cacheLifetime:
             GitLabPipelineCacheLifetime,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabPipelineTriggerJob
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let validation =
             PipelineResponseValidation()
 
@@ -511,7 +511,7 @@ nonisolated struct LiveGitLabPipelineLoader:
                 return
             }
             await onPage(
-                GitLabResourcePageEvent(
+                ResourcePageEvent(
                     apiResponse: event
                 )
             )
@@ -524,7 +524,7 @@ nonisolated struct LiveGitLabPipelineLoader:
     @concurrent
     func loadPipelineTestReport(
         at route: GitLabPipelineRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTestReport
     {
         try await client.send(
@@ -538,7 +538,7 @@ nonisolated struct LiveGitLabPipelineLoader:
     func loadJob(
         projectID: Int,
         jobID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineJob
     {
         try await client.send(
@@ -575,7 +575,7 @@ nonisolated struct LiveGitLabPipelineLoader:
         route: GitLabPipelineRoute,
         capability:
             GitLabPipelineTriggerJobsCapability
-    ) throws(GitLabSessionClientError)
+    ) throws(ProviderError)
         -> GitLabPipelineTriggerJobsPage
     {
         guard
@@ -588,7 +588,7 @@ nonisolated struct LiveGitLabPipelineLoader:
         }
         return GitLabPipelineTriggerJobsPage(
             page:
-                GitLabResourcePage(
+                ResourcePage(
                     items: response.value,
                     nextPageURL:
                         response.metadata.nextPageURL,

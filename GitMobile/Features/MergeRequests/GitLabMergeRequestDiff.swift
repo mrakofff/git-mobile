@@ -32,7 +32,7 @@ nonisolated struct GitLabDiffDocumentID:
     Hashable,
     Sendable
 {
-    let accountID: GitLabAccountID
+    let accountID: AccountID
     let resource:
         GitLabDiffResourceIdentity
     let headSHA: String
@@ -40,7 +40,7 @@ nonisolated struct GitLabDiffDocumentID:
     let sourceDigest: Data
 
     init(
-        accountID: GitLabAccountID,
+        accountID: AccountID,
         route: GitLabMergeRequestRoute,
         headSHA: String,
         fileID: GitLabDiffFileID,
@@ -56,7 +56,7 @@ nonisolated struct GitLabDiffDocumentID:
     }
 
     init(
-        accountID: GitLabAccountID,
+        accountID: AccountID,
         projectID: Int,
         commitSHA: String,
         fileID: GitLabDiffFileID,
@@ -75,7 +75,7 @@ nonisolated struct GitLabDiffDocumentID:
     }
 
     private init(
-        accountID: GitLabAccountID,
+        accountID: AccountID,
         resource:
             GitLabDiffResourceIdentity,
         headSHA: String,
@@ -116,7 +116,7 @@ nonisolated enum GitLabDiffFileKind:
 typealias GitLabMergeRequestDiffFileKind =
     GitLabDiffFileKind
 
-nonisolated struct GitLabDiffFile:
+nonisolated struct DiffFile:
     Decodable,
     Equatable,
     Identifiable,
@@ -283,4 +283,4 @@ nonisolated struct GitLabDiffFile:
 }
 
 typealias GitLabMergeRequestDiffFile =
-    GitLabDiffFile
+    DiffFile

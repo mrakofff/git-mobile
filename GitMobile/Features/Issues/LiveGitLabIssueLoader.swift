@@ -1,70 +1,70 @@
 import Foundation
 
-nonisolated protocol GitLabIssueLoading: Sendable {
+nonisolated protocol IssueLoading: Sendable {
     func loadIssuesPage(
         for mode: GitLabIssueListMode,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError) -> GitLabIssuePage
+    ) async throws(ProviderError) -> GitLabIssuePage
 
     func loadIssuesFirstPage(
         for mode: GitLabIssueListMode,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabIssue>
+                ResourcePageEvent<GitLabIssue>
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 
     func loadProjectIssuesPage(
         projectID: Int,
         state: GitLabProjectIssueState,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabIssue>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabIssue>
 
     func loadProjectIssuesFirstPage(
         projectID: Int,
         state: GitLabProjectIssueState,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabIssue
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 
     func loadIssue(
         at route: GitLabIssueRoute
-    ) async throws(GitLabSessionClientError) -> GitLabIssue
+    ) async throws(ProviderError) -> GitLabIssue
 
     func loadIssue(
         at route: GitLabIssueRoute,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<GitLabIssue>
+                APIResponseEvent<GitLabIssue>
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 }
 
-extension GitLabIssueLoading {
+extension IssueLoading {
     func loadIssuesFirstPage(
         for mode: GitLabIssueListMode,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabIssue>
+                ResourcePageEvent<GitLabIssue>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let page = try await loadIssuesPage(
             for: mode,
             after: nil
         )
         await onPage(
-            GitLabResourcePageEvent(
-                page: GitLabResourcePage(
+            ResourcePageEvent(
+                page: ResourcePage(
                     items: page.issues,
                     nextPageURL:
                         page.nextPageURL
@@ -78,8 +78,8 @@ extension GitLabIssueLoading {
         projectID: Int,
         state: GitLabProjectIssueState,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabIssue>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabIssue>
     {
         throw .api(.invalidResponse)
     }
@@ -88,21 +88,21 @@ extension GitLabIssueLoading {
         projectID: Int,
         state: GitLabProjectIssueState,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabIssue
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let page = try await loadProjectIssuesPage(
             projectID: projectID,
             state: state,
             after: nil
         )
         await onPage(
-            GitLabResourcePageEvent(
+            ResourcePageEvent(
                 page: page,
                 source: .network
             )
@@ -111,16 +111,16 @@ extension GitLabIssueLoading {
 
     func loadIssue(
         at route: GitLabIssueRoute,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<GitLabIssue>
+                APIResponseEvent<GitLabIssue>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         await onResponse(
-            GitLabAPIResponseEvent(
+            APIResponseEvent(
                 value: try await loadIssue(at: route),
-                metadata: GitLabResponseMetadata(),
+                metadata: ResponseMetadata(),
                 source: .network
             )
         )
@@ -128,7 +128,7 @@ extension GitLabIssueLoading {
 }
 
 nonisolated struct LiveGitLabIssueLoader:
-    GitLabIssueLoading,
+    IssueLoading,
     Sendable
 {
     private let client: any GitLabPaginatedSessionRequestSending
@@ -141,7 +141,7 @@ nonisolated struct LiveGitLabIssueLoader:
     func loadIssuesPage(
         for mode: GitLabIssueListMode,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError) -> GitLabIssuePage {
+    ) async throws(ProviderError) -> GitLabIssuePage {
         let request: GitLabAPIPageRequest<[GitLabIssue]> =
             if let nextPageURL {
                 .next(nextPageURL)
@@ -163,12 +163,12 @@ nonisolated struct LiveGitLabIssueLoader:
     @concurrent
     func loadIssuesFirstPage(
         for mode: GitLabIssueListMode,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabIssue>
+                ResourcePageEvent<GitLabIssue>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadPage(
             .initial(
                 GitLabIssueEndpoints.issues(
@@ -179,7 +179,7 @@ nonisolated struct LiveGitLabIssueLoader:
             refreshBehavior: refreshBehavior
         ) {
             await onPage(
-                GitLabResourcePageEvent(
+                ResourcePageEvent(
                     apiResponse: $0
                 )
             )
@@ -191,8 +191,8 @@ nonisolated struct LiveGitLabIssueLoader:
         projectID: Int,
         state: GitLabProjectIssueState,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabIssue>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabIssue>
     {
         let request:
             GitLabAPIPageRequest<
@@ -213,7 +213,7 @@ nonisolated struct LiveGitLabIssueLoader:
         let response =
             try await client.sendPage(request)
 
-        return GitLabResourcePage(
+        return ResourcePage(
             items: response.value,
             nextPageURL:
                 response.metadata.nextPageURL,
@@ -227,14 +227,14 @@ nonisolated struct LiveGitLabIssueLoader:
         projectID: Int,
         state: GitLabProjectIssueState,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabIssue
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadPage(
             .initial(
                 GitLabIssueEndpoints
@@ -247,7 +247,7 @@ nonisolated struct LiveGitLabIssueLoader:
             refreshBehavior: refreshBehavior
         ) {
             await onPage(
-                GitLabResourcePageEvent(
+                ResourcePageEvent(
                     apiResponse: $0
                 )
             )
@@ -257,7 +257,7 @@ nonisolated struct LiveGitLabIssueLoader:
     @concurrent
     func loadIssue(
         at route: GitLabIssueRoute
-    ) async throws(GitLabSessionClientError) -> GitLabIssue {
+    ) async throws(ProviderError) -> GitLabIssue {
         try await client.send(
             GitLabIssueEndpoints.issue(at: route)
         )
@@ -266,12 +266,12 @@ nonisolated struct LiveGitLabIssueLoader:
     @concurrent
     func loadIssue(
         at route: GitLabIssueRoute,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<GitLabIssue>
+                APIResponseEvent<GitLabIssue>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadResponse(
             GitLabIssueEndpoints.issue(at: route),
             cachePolicy: .workItemDetail,

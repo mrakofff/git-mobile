@@ -90,3 +90,14 @@ The repo now mirrors the provider seam on disk:
 session/credential/host concepts; `GitLabOAuthAuthenticating` and
 `PersonalAccessTokenAuthenticating` gain provider-scoped equivalents.
 `ProviderManifest.id` keys account storage.
+
+## Neutral names of the shared seam (LSDGM-26)
+
+Protocols and helper types of the seam (`SessionProviders` capabilities,
+`SourceDocument`, `RepositorySourceLoadError`, `DiffFile`, `ProjectListMode`,
+`APIAccess`, `AccountID`, `UserSummary`, `HTTPTransport`, markdown/avatar
+loaders) carry provider-neutral names; `GitLab*` back-aliases live in
+`Providers/GitLab/GitLabNeutralAliases.swift`. New code uses the neutral
+names. Still GitLab-named: the wire structs that protocol signatures
+return (`GitLabIssue`, `GitLabMergeRequest`, `GitLabPipeline`, …) — a
+Phase B vertical each — and the session/auth containers (Phase C).

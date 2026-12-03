@@ -71,8 +71,8 @@ extension ProviderManifest {
     /// access, narrowed to read-only when the provider does not serve
     /// issue writes (so create/edit/comment/react controls stay hidden).
     func issueAPIAccess(
-        _ accountAccess: GitLabAPIAccess
-    ) -> GitLabAPIAccess {
+        _ accountAccess: APIAccess
+    ) -> APIAccess {
         supports(.issueWrite) ? accountAccess : .readOnly
     }
 }
@@ -105,8 +105,8 @@ extension ProviderManifest {
     /// does not serve merge request writes (so create/edit/comment/
     /// approve/merge controls stay hidden).
     func mergeRequestAPIAccess(
-        _ accountAccess: GitLabAPIAccess
-    ) -> GitLabAPIAccess {
+        _ accountAccess: APIAccess
+    ) -> APIAccess {
         supports(.mergeRequestWrite) ? accountAccess : .readOnly
     }
 }
@@ -115,8 +115,8 @@ extension AppSession {
     /// Merge-request-screen API access of `accountID`, narrowed by
     /// the signed-in provider's manifest.
     func mergeRequestAPIAccess(
-        for accountID: GitLabAccountID
-    ) -> GitLabAPIAccess {
+        for accountID: AccountID
+    ) -> APIAccess {
         let accountAccess =
             accounts.first { $0.id == accountID }?
             .apiAccess ?? .readOnly
@@ -130,8 +130,8 @@ extension AppSession {
     /// Issue-screen API access of `accountID`, narrowed by the
     /// signed-in provider's manifest.
     func issueAPIAccess(
-        for accountID: GitLabAccountID
-    ) -> GitLabAPIAccess {
+        for accountID: AccountID
+    ) -> APIAccess {
         let accountAccess =
             accounts.first { $0.id == accountID }?
             .apiAccess ?? .readOnly
@@ -254,99 +254,99 @@ nonisolated enum ProviderDisclaimer {
 /// protocol, so models keep depending on capabilities instead of
 /// concrete Live types.
 nonisolated struct SessionProviders: Sendable {
-    let issueLoader: any GitLabIssueLoading
+    let issueLoader: any IssueLoading
     let mergeRequestLoader:
-        any GitLabMergeRequestLoading
-            & GitLabMergeRequestApprovalLoading
-            & GitLabMergeRequestDiffLoading
-            & GitLabMergeRequestDiffSummaryLoading
+        any MergeRequestLoading
+            & MergeRequestApprovalLoading
+            & MergeRequestDiffLoading
+            & MergeRequestDiffSummaryLoading
     let mergeRequestApprovalService:
-        any GitLabMergeRequestApprovalServing
+        any MergeRequestApprovalServing
     let mergeRequestMergeService:
-        any GitLabMergeRequestMergeServing
+        any MergeRequestMergeServing
     let mergeRequestCreationService:
-        any GitLabMergeRequestCreationServing
-    let pipelineLoader: any GitLabPipelineLoading
-    let pipelineActionService: any GitLabPipelineActionServing
-    let jobTraceLoader: any GitLabJobTraceLoading
-    let discussionLoader: any GitLabDiscussionLoading
-    let discussionMutator: any GitLabDiscussionMutating
+        any MergeRequestCreationServing
+    let pipelineLoader: any PipelineLoading
+    let pipelineActionService: any PipelineActionServing
+    let jobTraceLoader: any JobTraceLoading
+    let discussionLoader: any DiscussionLoading
+    let discussionMutator: any DiscussionMutating
     let reactionService:
-        any GitLabEmojiReactionLoading
-            & GitLabEmojiReactionMutating
-    let resourceEditService: any GitLabResourceEditing
-    let issueStatusService: any GitLabIssueStatusServing
-    let issueCreationService: any GitLabIssueCreationServing
-    let mentionService: any GitLabMentionSearching
-    let searchLoader: any GitLabSearchLoading
+        any EmojiReactionLoading
+            & EmojiReactionMutating
+    let resourceEditService: any ResourceEditing
+    let issueStatusService: any IssueStatusServing
+    let issueCreationService: any IssueCreationServing
+    let mentionService: any MentionSearching
+    let searchLoader: any SearchLoading
     let projectLoader: any ProjectLoading & ProjectResolving
     let projectStarringService: any ProjectStarringServing
-    let userService: any GitLabUserServing
-    let groupLoader: any GitLabGroupLoading
+    let userService: any UserServing
+    let groupLoader: any GroupLoading
     let commitLoader: any CommitLoading
-    let projectOverviewLoader: any GitLabProjectOverviewLoading
+    let projectOverviewLoader: any ProjectOverviewLoading
     let repositoryLoader: any RepositoryLoading
-    let todoLoader: any GitLabTodoLoading & GitLabTodoMutating
-    let inboxLoader: any GitLabInboxLoading
+    let todoLoader: any TodoLoading & TodoMutating
+    let inboxLoader: any InboxLoading
     let homeDashboardLoader: any HomeDashboardLoading
-    let homePipelinesLoader: any GitLabHomePipelinesLoading
-    let markdownRenderer: any GitLabMarkdownRendering
-    let markdownImageLoader: any GitLabMarkdownImageLoading
-    let markdownMediaLoader: any GitLabMarkdownMediaLoading
-    let avatarImageLoader: any GitLabAvatarImageLoading
-    let diffRenderer: any GitLabDiffRendering
+    let homePipelinesLoader: any HomePipelinesLoading
+    let markdownRenderer: any MarkdownRendering
+    let markdownImageLoader: any MarkdownImageLoading
+    let markdownMediaLoader: any MarkdownMediaLoading
+    let avatarImageLoader: any AvatarImageLoading
+    let diffRenderer: any DiffRendering
 
     init(
-        issueLoader: any GitLabIssueLoading,
+        issueLoader: any IssueLoading,
         mergeRequestLoader: any
-            GitLabMergeRequestLoading
-            & GitLabMergeRequestApprovalLoading
-            & GitLabMergeRequestDiffLoading
-            & GitLabMergeRequestDiffSummaryLoading,
+            MergeRequestLoading
+            & MergeRequestApprovalLoading
+            & MergeRequestDiffLoading
+            & MergeRequestDiffSummaryLoading,
         mergeRequestApprovalService: any
-            GitLabMergeRequestApprovalServing,
+            MergeRequestApprovalServing,
         mergeRequestMergeService: any
-            GitLabMergeRequestMergeServing,
+            MergeRequestMergeServing,
         mergeRequestCreationService: any
-            GitLabMergeRequestCreationServing,
-        pipelineLoader: any GitLabPipelineLoading,
+            MergeRequestCreationServing,
+        pipelineLoader: any PipelineLoading,
         pipelineActionService: any
-            GitLabPipelineActionServing,
-        jobTraceLoader: any GitLabJobTraceLoading,
-        discussionLoader: any GitLabDiscussionLoading,
-        discussionMutator: any GitLabDiscussionMutating,
+            PipelineActionServing,
+        jobTraceLoader: any JobTraceLoading,
+        discussionLoader: any DiscussionLoading,
+        discussionMutator: any DiscussionMutating,
         reactionService: any
-            GitLabEmojiReactionLoading
-            & GitLabEmojiReactionMutating,
-        resourceEditService: any GitLabResourceEditing,
-        issueStatusService: any GitLabIssueStatusServing,
-        issueCreationService: any GitLabIssueCreationServing,
-        mentionService: any GitLabMentionSearching,
-        searchLoader: any GitLabSearchLoading,
+            EmojiReactionLoading
+            & EmojiReactionMutating,
+        resourceEditService: any ResourceEditing,
+        issueStatusService: any IssueStatusServing,
+        issueCreationService: any IssueCreationServing,
+        mentionService: any MentionSearching,
+        searchLoader: any SearchLoading,
         projectLoader: any ProjectLoading
             & ProjectResolving,
         projectStarringService: any
             ProjectStarringServing,
-        userService: any GitLabUserServing,
-        groupLoader: any GitLabGroupLoading,
+        userService: any UserServing,
+        groupLoader: any GroupLoading,
         commitLoader: any CommitLoading,
         projectOverviewLoader: any
-            GitLabProjectOverviewLoading,
+            ProjectOverviewLoading,
         repositoryLoader: any RepositoryLoading,
-        todoLoader: any GitLabTodoLoading
-            & GitLabTodoMutating,
-        inboxLoader: any GitLabInboxLoading,
+        todoLoader: any TodoLoading
+            & TodoMutating,
+        inboxLoader: any InboxLoading,
         homeDashboardLoader: any
             HomeDashboardLoading,
         homePipelinesLoader: any
-            GitLabHomePipelinesLoading,
-        markdownRenderer: any GitLabMarkdownRendering,
+            HomePipelinesLoading,
+        markdownRenderer: any MarkdownRendering,
         markdownImageLoader: any
-            GitLabMarkdownImageLoading,
+            MarkdownImageLoading,
         markdownMediaLoader: any
-            GitLabMarkdownMediaLoading,
-        avatarImageLoader: any GitLabAvatarImageLoading,
-        diffRenderer: any GitLabDiffRendering
+            MarkdownMediaLoading,
+        avatarImageLoader: any AvatarImageLoading,
+        diffRenderer: any DiffRendering
     ) {
         self.issueLoader = issueLoader
         self.mergeRequestLoader = mergeRequestLoader

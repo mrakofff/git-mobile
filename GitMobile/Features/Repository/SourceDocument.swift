@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated enum GitLabSourceLanguage:
+nonisolated enum SourceLanguage:
     Equatable,
     Sendable
 {
@@ -83,7 +83,7 @@ nonisolated enum GitLabSourceLanguage:
     }
 }
 
-nonisolated struct GitLabSourceDocument:
+nonisolated struct SourceDocument:
     Equatable,
     Sendable
 {
@@ -96,7 +96,7 @@ nonisolated struct GitLabSourceDocument:
     let lines: [String]
     let maximumRenderedColumnCount: Int
     let truncatedLineCount: Int
-    let language: GitLabSourceLanguage
+    let language: SourceLanguage
     let syntaxLanguage: SyntaxLanguage?
 
     var lineCount: Int {
@@ -161,7 +161,7 @@ nonisolated struct GitLabSourceDocument:
         )
         self.truncatedLineCount =
             truncatedLineCount
-        language = GitLabSourceLanguage(
+        language = SourceLanguage(
             fileName: fileName
         )
         syntaxLanguage = if truncatedLineCount == 0 {
@@ -216,7 +216,7 @@ nonisolated struct GitLabSourceDocument:
                     encoding: .utf16LittleEndian
                 )
             else {
-                throw GitLabRepositorySourceLoadError
+                throw RepositorySourceLoadError
                     .unsupportedTextEncoding
             }
             decoded = value
@@ -227,7 +227,7 @@ nonisolated struct GitLabSourceDocument:
                     encoding: .utf16BigEndian
                 )
             else {
-                throw GitLabRepositorySourceLoadError
+                throw RepositorySourceLoadError
                     .unsupportedTextEncoding
             }
             decoded = value
@@ -239,7 +239,7 @@ nonisolated struct GitLabSourceDocument:
                     encoding: .utf8
                 )
             else {
-                throw GitLabRepositorySourceLoadError
+                throw RepositorySourceLoadError
                     .binary
             }
             decoded = value
@@ -249,7 +249,7 @@ nonisolated struct GitLabSourceDocument:
             lineCount(in: decoded)
                 <= maximumLineCount
         else {
-            throw GitLabRepositorySourceLoadError
+            throw RepositorySourceLoadError
                 .tooManyLines
         }
 
@@ -313,7 +313,7 @@ nonisolated struct GitLabSourceDocument:
     }
 }
 
-nonisolated enum GitLabRepositorySourceLoadError:
+nonisolated enum RepositorySourceLoadError:
     Error,
     Equatable,
     Sendable,

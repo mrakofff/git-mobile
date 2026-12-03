@@ -1,15 +1,15 @@
 import Foundation
 import Observation
 
-nonisolated protocol GitLabInboxLoading: Sendable {
+nonisolated protocol InboxLoading: Sendable {
     func loadInboxItems(
         for filter: GitLabInboxFilter
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabInboxItem]
 }
 
 nonisolated struct LiveGitLabInboxLoader:
-    GitLabInboxLoading,
+    InboxLoading,
     Sendable
 {
     private let client:
@@ -22,7 +22,7 @@ nonisolated struct LiveGitLabInboxLoader:
     @concurrent
     func loadInboxItems(
         for filter: GitLabInboxFilter
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabInboxItem]
     {
         switch filter {
@@ -110,14 +110,14 @@ final class GitLabInboxModel {
         }
     }
     private(set) var loadError:
-        GitLabSessionClientError?
+        ProviderError?
     private(set) var isLoadingInitial = false
     private(set) var isRefreshing = false
     private(set) var hasLoaded = false
 
     private var generation = 0
 
-    var authenticationFailure: GitLabSessionClientError? {
+    var authenticationFailure: ProviderError? {
         guard loadError?.requiresReauthentication == true else {
             return nil
         }
@@ -198,9 +198,9 @@ final class GitLabInboxModel {
         }
     }
 
-    private let loader: any GitLabInboxLoading
+    private let loader: any InboxLoading
 
-    init(loader: any GitLabInboxLoading) {
+    init(loader: any InboxLoading) {
         self.loader = loader
     }
 }

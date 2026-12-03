@@ -1,67 +1,67 @@
 import Foundation
 
-nonisolated protocol GitLabMergeRequestLoading: Sendable {
+nonisolated protocol MergeRequestLoading: Sendable {
     func loadMergeRequestsPage(
         for mode: GitLabMergeRequestListMode,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestPage
 
     func loadMergeRequestsFirstPage(
         for mode: GitLabMergeRequestListMode,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabMergeRequest
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 
     func loadProjectMergeRequestsPage(
         projectID: Int,
         state: GitLabProjectMergeRequestState,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabMergeRequest>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabMergeRequest>
 
     func loadProjectMergeRequestsFirstPage(
         projectID: Int,
         state: GitLabProjectMergeRequestState,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabMergeRequest
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 
     func loadMergeRequest(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequest
 
     func loadMergeRequest(
         at route: GitLabMergeRequestRoute,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabMergeRequest
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 }
 
-extension GitLabMergeRequestLoading {
+extension MergeRequestLoading {
     func loadProjectMergeRequestsPage(
         projectID: Int,
         state: GitLabProjectMergeRequestState,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabMergeRequest>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabMergeRequest>
     {
         throw .api(.invalidResponse)
     }
@@ -70,14 +70,14 @@ extension GitLabMergeRequestLoading {
         projectID: Int,
         state: GitLabProjectMergeRequestState,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabMergeRequest
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let page =
             try await loadProjectMergeRequestsPage(
                 projectID: projectID,
@@ -85,7 +85,7 @@ extension GitLabMergeRequestLoading {
                 after: nil
             )
         await onPage(
-            GitLabResourcePageEvent(
+            ResourcePageEvent(
                 page: page,
                 source: .network
             )
@@ -94,21 +94,21 @@ extension GitLabMergeRequestLoading {
 
     func loadMergeRequestsFirstPage(
         for mode: GitLabMergeRequestListMode,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabMergeRequest
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let page = try await loadMergeRequestsPage(
             for: mode,
             after: nil
         )
         await onPage(
-            GitLabResourcePageEvent(
-                page: GitLabResourcePage(
+            ResourcePageEvent(
+                page: ResourcePage(
                     items: page.mergeRequests,
                     nextPageURL: page.nextPageURL
                 ),
@@ -119,21 +119,21 @@ extension GitLabMergeRequestLoading {
 
     func loadMergeRequest(
         at route: GitLabMergeRequestRoute,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabMergeRequest
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         await onResponse(
-            GitLabAPIResponseEvent(
+            APIResponseEvent(
                 value:
                     try await loadMergeRequest(
                         at: route
                     ),
-                metadata: GitLabResponseMetadata(),
+                metadata: ResponseMetadata(),
                 source: .network
             )
         )
@@ -141,46 +141,46 @@ extension GitLabMergeRequestLoading {
 }
 
 nonisolated protocol
-    GitLabMergeRequestApprovalLoading:
+    MergeRequestApprovalLoading:
     Sendable
 {
     func loadMergeRequestApproval(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalAvailability
 
     func loadMergeRequestApproval(
         at route: GitLabMergeRequestRoute,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabMergeRequestApprovalAvailability
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 }
 
-extension GitLabMergeRequestApprovalLoading {
+extension MergeRequestApprovalLoading {
     func loadMergeRequestApproval(
         at route: GitLabMergeRequestRoute,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabMergeRequestApprovalAvailability
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         await onResponse(
-            GitLabAPIResponseEvent(
+            APIResponseEvent(
                 value:
                     try await loadMergeRequestApproval(
                         at: route
                     ),
-                metadata: GitLabResponseMetadata(),
+                metadata: ResponseMetadata(),
                 source: .network
             )
         )
@@ -196,59 +196,59 @@ nonisolated struct GitLabMergeRequestDiffPage:
     let totalCount: Int?
 }
 
-nonisolated protocol GitLabMergeRequestDiffLoading:
+nonisolated protocol MergeRequestDiffLoading:
     Sendable
 {
     func loadMergeRequestDiffsPage(
         at route: GitLabMergeRequestRoute,
         headSHA: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestDiffPage
 
     func loadMergeRequestDiffsFirstPage(
         at route: GitLabMergeRequestRoute,
         headSHA: String,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabMergeRequestDiffFile
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 }
 
 nonisolated protocol
-    GitLabMergeRequestDiffSummaryLoading:
+    MergeRequestDiffSummaryLoading:
     Sendable
 {
     func loadMergeRequestDiffSummary(
         mergeRequestID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestDiffSummaryAvailability
 }
 
-extension GitLabMergeRequestDiffLoading {
+extension MergeRequestDiffLoading {
     func loadMergeRequestDiffsFirstPage(
         at route: GitLabMergeRequestRoute,
         headSHA: String,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabMergeRequestDiffFile
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let page = try await loadMergeRequestDiffsPage(
             at: route,
             headSHA: headSHA,
             after: nil
         )
         await onPage(
-            GitLabResourcePageEvent(
-                page: GitLabResourcePage(
+            ResourcePageEvent(
+                page: ResourcePage(
                     items: page.files,
                     nextPageURL: page.nextPageURL,
                     totalCount: page.totalCount
@@ -260,10 +260,10 @@ extension GitLabMergeRequestDiffLoading {
 }
 
 nonisolated struct LiveGitLabMergeRequestLoader:
-    GitLabMergeRequestLoading,
-    GitLabMergeRequestApprovalLoading,
-    GitLabMergeRequestDiffLoading,
-    GitLabMergeRequestDiffSummaryLoading,
+    MergeRequestLoading,
+    MergeRequestApprovalLoading,
+    MergeRequestDiffLoading,
+    MergeRequestDiffSummaryLoading,
     Sendable
 {
     private let client:
@@ -279,7 +279,7 @@ nonisolated struct LiveGitLabMergeRequestLoader:
     func loadMergeRequestsPage(
         for mode: GitLabMergeRequestListMode,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestPage
     {
         let request: GitLabAPIPageRequest<
@@ -304,14 +304,14 @@ nonisolated struct LiveGitLabMergeRequestLoader:
     @concurrent
     func loadMergeRequestsFirstPage(
         for mode: GitLabMergeRequestListMode,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabMergeRequest
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadPage(
             .initial(
                 GitLabMergeRequestEndpoints
@@ -321,7 +321,7 @@ nonisolated struct LiveGitLabMergeRequestLoader:
             refreshBehavior: refreshBehavior
         ) {
             await onPage(
-                GitLabResourcePageEvent(
+                ResourcePageEvent(
                     apiResponse: $0
                 )
             )
@@ -333,8 +333,8 @@ nonisolated struct LiveGitLabMergeRequestLoader:
         projectID: Int,
         state: GitLabProjectMergeRequestState,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabMergeRequest>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabMergeRequest>
     {
         let request:
             GitLabAPIPageRequest<
@@ -355,7 +355,7 @@ nonisolated struct LiveGitLabMergeRequestLoader:
         let response =
             try await client.sendPage(request)
 
-        return GitLabResourcePage(
+        return ResourcePage(
             items: response.value,
             nextPageURL:
                 response.metadata.nextPageURL,
@@ -369,14 +369,14 @@ nonisolated struct LiveGitLabMergeRequestLoader:
         projectID: Int,
         state: GitLabProjectMergeRequestState,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabMergeRequest
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadPage(
             .initial(
                 GitLabMergeRequestEndpoints
@@ -389,7 +389,7 @@ nonisolated struct LiveGitLabMergeRequestLoader:
             refreshBehavior: refreshBehavior
         ) {
             await onPage(
-                GitLabResourcePageEvent(
+                ResourcePageEvent(
                     apiResponse: $0
                 )
             )
@@ -399,7 +399,7 @@ nonisolated struct LiveGitLabMergeRequestLoader:
     @concurrent
     func loadMergeRequest(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequest
     {
         try await client.send(
@@ -412,14 +412,14 @@ nonisolated struct LiveGitLabMergeRequestLoader:
     @concurrent
     func loadMergeRequest(
         at route: GitLabMergeRequestRoute,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabMergeRequest
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadResponse(
             GitLabMergeRequestEndpoints
                 .mergeRequest(at: route),
@@ -432,7 +432,7 @@ nonisolated struct LiveGitLabMergeRequestLoader:
     @concurrent
     func loadMergeRequestApproval(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalAvailability
     {
         do {
@@ -455,14 +455,14 @@ nonisolated struct LiveGitLabMergeRequestLoader:
     func loadMergeRequestApproval(
         at route: GitLabMergeRequestRoute,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<
+                APIResponseEvent<
                     GitLabMergeRequestApprovalAvailability
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         do {
             try await client.loadResponse(
                 GitLabMergeRequestEndpoints
@@ -473,7 +473,7 @@ nonisolated struct LiveGitLabMergeRequestLoader:
                     refreshBehavior
             ) { event in
                 await onResponse(
-                    GitLabAPIResponseEvent(
+                    APIResponseEvent(
                         value:
                             .available(
                                 event.value
@@ -490,10 +490,10 @@ nonisolated struct LiveGitLabMergeRequestLoader:
                 .api(.notFound)
         {
             await onResponse(
-                GitLabAPIResponseEvent(
+                APIResponseEvent(
                     value: .unavailable,
                     metadata:
-                        GitLabResponseMetadata(),
+                        ResponseMetadata(),
                     source: .network
                 )
             )
@@ -507,7 +507,7 @@ nonisolated struct LiveGitLabMergeRequestLoader:
         at route: GitLabMergeRequestRoute,
         headSHA: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestDiffPage
     {
         let request: GitLabAPIPageRequest<
@@ -540,14 +540,14 @@ nonisolated struct LiveGitLabMergeRequestLoader:
     func loadMergeRequestDiffsFirstPage(
         at route: GitLabMergeRequestRoute,
         headSHA: String,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabMergeRequestDiffFile
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadPage(
             .initial(
                 GitLabMergeRequestDiffEndpoints
@@ -560,7 +560,7 @@ nonisolated struct LiveGitLabMergeRequestLoader:
             refreshBehavior: refreshBehavior
         ) {
             await onPage(
-                GitLabResourcePageEvent(
+                ResourcePageEvent(
                     apiResponse: $0
                 )
             )
@@ -570,7 +570,7 @@ nonisolated struct LiveGitLabMergeRequestLoader:
     @concurrent
     func loadMergeRequestDiffSummary(
         mergeRequestID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestDiffSummaryAvailability
     {
         let endpoint:

@@ -32,13 +32,13 @@ nonisolated struct GitLabMarkdownMediaLoadRequest:
     Equatable,
     Sendable
 {
-    let accountID: GitLabAccountID
+    let accountID: AccountID
     let urls: [URL]
     let kind: GitLabMarkdownMediaKind
     let preferredFileExtension: String?
 
     init(
-        accountID: GitLabAccountID,
+        accountID: AccountID,
         urls: [URL],
         kind: GitLabMarkdownMediaKind,
         preferredFileExtension: String? = nil
@@ -53,7 +53,7 @@ nonisolated struct GitLabMarkdownMediaLoadRequest:
     }
 }
 
-nonisolated protocol GitLabMarkdownMediaLoading:
+nonisolated protocol MarkdownMediaLoading:
     Sendable
 {
     func file(
@@ -64,7 +64,7 @@ nonisolated protocol GitLabMarkdownMediaLoading:
 }
 
 actor UnavailableGitLabMarkdownMediaLoader:
-    GitLabMarkdownMediaLoading
+    MarkdownMediaLoading
 {
     func file(
         for request: GitLabMarkdownMediaLoadRequest
@@ -76,9 +76,9 @@ actor UnavailableGitLabMarkdownMediaLoader:
 }
 
 actor GitLabMarkdownMediaLoader:
-    GitLabMarkdownMediaLoading
+    MarkdownMediaLoading
 {
-    private let accountID: GitLabAccountID
+    private let accountID: AccountID
     private let requestPolicy:
         GitLabMarkdownImageRequestPolicy
     private let downloader:
@@ -87,7 +87,7 @@ actor GitLabMarkdownMediaLoader:
     private let maximumByteCount: Int
 
     init(
-        accountID: GitLabAccountID,
+        accountID: AccountID,
         requestPolicy:
             GitLabMarkdownImageRequestPolicy,
         downloader:

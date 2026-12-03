@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct GitLabUserSummary: Codable, Equatable, Sendable {
+nonisolated struct UserSummary: Codable, Equatable, Sendable {
     let id: Int
     let username: String
     let name: String
@@ -84,7 +84,7 @@ nonisolated struct GitLabStoredSession:
     static let defaultProviderID = "gitlab"
 
     let host: GitLabHost
-    let user: GitLabUserSummary
+    let user: UserSummary
     let providerID: String
     let oauthApplicationID: String?
     let personalAccessTokenMetadata: GitLabPersonalAccessTokenMetadata?
@@ -102,7 +102,7 @@ nonisolated struct GitLabStoredSession:
         credential.canRefreshOAuth
     }
 
-    var apiAccess: GitLabAPIAccess {
+    var apiAccess: APIAccess {
         personalAccessTokenMetadata?.apiAccess ?? .readWrite
     }
 
@@ -125,7 +125,7 @@ nonisolated struct GitLabStoredSession:
 
     init(
         host: GitLabHost,
-        user: GitLabUserSummary,
+        user: UserSummary,
         providerID: String = Self.defaultProviderID,
         oauthApplicationID: String?,
         personalAccessTokenMetadata: GitLabPersonalAccessTokenMetadata?,
@@ -199,7 +199,7 @@ nonisolated struct GitLabStoredSession:
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let host = try container.decode(GitLabHost.self, forKey: .host)
-        let user = try container.decode(GitLabUserSummary.self, forKey: .user)
+        let user = try container.decode(UserSummary.self, forKey: .user)
         let providerID = try container.decodeIfPresent(
             String.self,
             forKey: .providerID

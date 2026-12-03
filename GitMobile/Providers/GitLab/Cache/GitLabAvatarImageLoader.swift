@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated protocol GitLabAvatarImageLoading:
+nonisolated protocol AvatarImageLoading:
     Sendable
 {
     func image(
@@ -10,7 +10,7 @@ nonisolated protocol GitLabAvatarImageLoading:
 }
 
 actor UnavailableGitLabAvatarImageLoader:
-    GitLabAvatarImageLoading
+    AvatarImageLoading
 {
     func image(
         at url: URL,
@@ -21,10 +21,10 @@ actor UnavailableGitLabAvatarImageLoader:
 }
 
 nonisolated struct GitLabAvatarImageLoader:
-    GitLabAvatarImageLoading
+    AvatarImageLoading
 {
-    let accountID: GitLabAccountID
-    let imageLoader: any GitLabMarkdownImageLoading
+    let accountID: AccountID
+    let imageLoader: any MarkdownImageLoading
 
     func image(
         at url: URL,

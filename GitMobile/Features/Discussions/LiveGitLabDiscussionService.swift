@@ -12,9 +12,9 @@ nonisolated enum GitLabDiscussionMutationError:
     case latestDiffVersionUnavailable
     case staleDiffVersion
     case diffVersionRequest(
-        GitLabSessionClientError
+        ProviderError
     )
-    case request(GitLabSessionClientError)
+    case request(ProviderError)
 
     var description: String {
         switch self {
@@ -40,29 +40,29 @@ nonisolated enum GitLabDiscussionMutationError:
     }
 }
 
-nonisolated protocol GitLabDiscussionLoading:
+nonisolated protocol DiscussionLoading:
     Sendable
 {
     func loadDiscussionsPage(
         for resource: GitLabDiscussionResource,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabDiscussion>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabDiscussion>
 
     func loadDiscussionsFirstPage(
         for resource: GitLabDiscussionResource,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabDiscussion
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 }
 
-nonisolated protocol GitLabDiscussionMutating:
+nonisolated protocol DiscussionMutating:
     Sendable
 {
     func loadMergeRequestDiscussion(
@@ -113,7 +113,7 @@ nonisolated protocol GitLabDiscussionMutating:
     ) async throws(GitLabDiscussionMutationError)
 }
 
-extension GitLabDiscussionMutating {
+extension DiscussionMutating {
     func updateNote(
         _ noteID: Int,
         in discussionID: String,
@@ -134,24 +134,24 @@ extension GitLabDiscussionMutating {
     }
 }
 
-extension GitLabDiscussionLoading {
+extension DiscussionLoading {
     func loadDiscussionsFirstPage(
         for resource: GitLabDiscussionResource,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabDiscussion
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let page = try await loadDiscussionsPage(
             for: resource,
             after: nil
         )
         await onPage(
-            GitLabResourcePageEvent(
+            ResourcePageEvent(
                 page: page,
                 source: .network
             )
@@ -160,8 +160,8 @@ extension GitLabDiscussionLoading {
 }
 
 nonisolated struct LiveGitLabDiscussionService:
-    GitLabDiscussionLoading,
-    GitLabDiscussionMutating,
+    DiscussionLoading,
+    DiscussionMutating,
     Sendable
 {
     private let client:
@@ -178,8 +178,8 @@ nonisolated struct LiveGitLabDiscussionService:
     func loadDiscussionsPage(
         for resource: GitLabDiscussionResource,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabDiscussion>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabDiscussion>
     {
         let pageRequest:
             GitLabAPIPageRequest<
@@ -199,7 +199,7 @@ nonisolated struct LiveGitLabDiscussionService:
             pageRequest
         )
 
-        return GitLabResourcePage(
+        return ResourcePage(
             items: response.value,
             nextPageURL:
                 response.metadata.nextPageURL,
@@ -212,14 +212,14 @@ nonisolated struct LiveGitLabDiscussionService:
     func loadDiscussionsFirstPage(
         for resource: GitLabDiscussionResource,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabDiscussion
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadPage(
             .initial(
                 GitLabDiscussionEndpoints
@@ -229,7 +229,7 @@ nonisolated struct LiveGitLabDiscussionService:
             refreshBehavior: refreshBehavior
         ) {
             await onPage(
-                GitLabResourcePageEvent(
+                ResourcePageEvent(
                     apiResponse: $0
                 )
             )

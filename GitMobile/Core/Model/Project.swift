@@ -27,18 +27,18 @@ nonisolated struct Project:
     var openIssuesCount: Int?
     var forksCount: Int?
     /// Owner of a personal-namespace project; `nil` for group projects.
-    var owner: GitLabUserSummary?
+    var owner: UserSummary?
 
     var safeWebURL: URL? {
-        GitLabWebURL.validated(webURL)
+        WebURL.validated(webURL)
     }
 
     var safeAvatarURL: URL? {
-        GitLabWebURL.validated(avatarURL)
+        WebURL.validated(avatarURL)
     }
 
     var safeReadmeURL: URL? {
-        GitLabWebURL.validated(readmeURL)
+        WebURL.validated(readmeURL)
     }
 
     var namespaceTitle: String {
@@ -126,13 +126,13 @@ nonisolated protocol ProjectLoading:
     Sendable
 {
     func loadProjectsPage(
-        for mode: GitLabProjectListMode,
+        for mode: ProjectListMode,
         after nextPageURL: URL?
     ) async throws(ProviderError)
         -> ResourcePage<Project>
 
     func loadProjectsFirstPage(
-        for mode: GitLabProjectListMode,
+        for mode: ProjectListMode,
         refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
@@ -143,7 +143,7 @@ nonisolated protocol ProjectLoading:
 
 extension ProjectLoading {
     func loadProjectsFirstPage(
-        for mode: GitLabProjectListMode,
+        for mode: ProjectListMode,
         refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (

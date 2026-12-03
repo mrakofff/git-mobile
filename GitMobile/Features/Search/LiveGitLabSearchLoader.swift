@@ -1,18 +1,18 @@
 import Foundation
 
-nonisolated protocol GitLabSearchLoading:
+nonisolated protocol SearchLoading:
     Sendable
 {
     func loadPage(
         scope: GitLabSearchScope,
         query: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabSearchPage
 }
 
 nonisolated struct LiveGitLabSearchLoader:
-    GitLabSearchLoading,
+    SearchLoading,
     Sendable
 {
     private let client:
@@ -30,7 +30,7 @@ nonisolated struct LiveGitLabSearchLoader:
         scope: GitLabSearchScope,
         query: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabSearchPage
     {
         let request:

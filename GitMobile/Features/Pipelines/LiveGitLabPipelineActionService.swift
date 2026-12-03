@@ -1,41 +1,41 @@
 import Foundation
 
-nonisolated protocol GitLabPipelineActionServing:
+nonisolated protocol PipelineActionServing:
     Sendable
 {
     func retryPipeline(
         at route: GitLabPipelineRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline
 
     func cancelPipeline(
         at route: GitLabPipelineRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline
 
     func retryJob(
         at route: GitLabJobRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineJob
 
     func cancelJob(
         at route: GitLabJobRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineJob
 
     func playJob(
         at route: GitLabJobRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineJob
 
     func playTriggerJob(
         at route: GitLabJobRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTriggerJob
 
     func createMergeRequestPipeline(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline
 
     /// Re-runs every job of a finished pipeline, not only the failed
@@ -43,16 +43,16 @@ nonisolated protocol GitLabPipelineActionServing:
     /// `.rerunPipeline` implement it.
     func rerunPipeline(
         at route: GitLabPipelineRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline
 
     var capabilities: GitLabPipelineActionCapabilities { get }
 }
 
-nonisolated extension GitLabPipelineActionServing {
+nonisolated extension PipelineActionServing {
     func rerunPipeline(
         at route: GitLabPipelineRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline
     {
         throw .api(.notFound)
@@ -65,7 +65,7 @@ nonisolated extension GitLabPipelineActionServing {
 
 nonisolated struct
     LiveGitLabPipelineActionService:
-    GitLabPipelineActionServing,
+    PipelineActionServing,
     Sendable
 {
     private let client:
@@ -81,7 +81,7 @@ nonisolated struct
     @concurrent
     func retryPipeline(
         at route: GitLabPipelineRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline
     {
         try await sendPipelineMutation(
@@ -94,7 +94,7 @@ nonisolated struct
     @concurrent
     func cancelPipeline(
         at route: GitLabPipelineRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline
     {
         try await sendPipelineMutation(
@@ -107,7 +107,7 @@ nonisolated struct
     @concurrent
     func retryJob(
         at route: GitLabJobRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineJob
     {
         try await sendJobMutation(
@@ -121,7 +121,7 @@ nonisolated struct
     @concurrent
     func cancelJob(
         at route: GitLabJobRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineJob
     {
         try await sendJobMutation(
@@ -135,7 +135,7 @@ nonisolated struct
     @concurrent
     func playJob(
         at route: GitLabJobRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineJob
     {
         try await sendJobMutation(
@@ -149,7 +149,7 @@ nonisolated struct
     @concurrent
     func playTriggerJob(
         at route: GitLabJobRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTriggerJob
     {
         try await sendTriggerJobMutation(
@@ -162,7 +162,7 @@ nonisolated struct
     @concurrent
     func createMergeRequestPipeline(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline
     {
         guard
@@ -201,7 +201,7 @@ private nonisolated extension
                 GitLabPipeline
             >,
         route: GitLabPipelineRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipeline
     {
         try await sendMutation(
@@ -230,7 +230,7 @@ private nonisolated extension
             >,
         route: GitLabJobRoute,
         requiresSameJobID: Bool
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineJob
     {
         try await sendMutation(
@@ -260,7 +260,7 @@ private nonisolated extension
                 GitLabPipelineTriggerJob
             >,
         route: GitLabJobRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTriggerJob
     {
         try await sendMutation(
@@ -290,7 +290,7 @@ private nonisolated extension
             ) -> Bool,
         invalidate:
             @escaping @Sendable () async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> Response
     {
         do {
@@ -299,7 +299,7 @@ private nonisolated extension
                     endpoint
                 )
             guard validates(response) else {
-                throw GitLabSessionClientError
+                throw ProviderError
                     .api(.invalidResponse)
             }
             await invalidate()
@@ -307,7 +307,7 @@ private nonisolated extension
         } catch {
             let sessionError =
                 error
-                    as? GitLabSessionClientError
+                    as? ProviderError
                 ?? .api(.transport)
             if
                 sessionError

@@ -11,12 +11,12 @@ nonisolated struct
 }
 
 nonisolated protocol
-    GitLabMergeRequestMergeServing:
+    MergeRequestMergeServing:
     Sendable
 {
     func preflight(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestMergePreflight
 
     func merge(
@@ -24,13 +24,13 @@ nonisolated protocol
         sha: String,
         action:
             GitLabMergeRequestMergeAction
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequest
 }
 
 nonisolated struct
     LiveGitLabMergeRequestMergeService:
-    GitLabMergeRequestMergeServing,
+    MergeRequestMergeServing,
     Sendable
 {
     private let client:
@@ -52,7 +52,7 @@ nonisolated struct
     @concurrent
     func preflight(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestMergePreflight
     {
         let mergeRequest =
@@ -80,7 +80,7 @@ nonisolated struct
         sha: String,
         action:
             GitLabMergeRequestMergeAction
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequest
     {
         let endpoint:
@@ -135,7 +135,7 @@ private nonisolated extension
 {
     static func shouldInvalidate(
         after error:
-            GitLabSessionClientError
+            ProviderError
     ) -> Bool {
         if
             error

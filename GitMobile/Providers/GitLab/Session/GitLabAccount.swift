@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct GitLabAccountID:
+nonisolated struct AccountID:
     Codable,
     Equatable,
     Hashable,
@@ -27,7 +27,7 @@ nonisolated struct GitLabAccountID:
     }
 
     var description: String {
-        "GitLabAccountID(<redacted>)"
+        "AccountID(<redacted>)"
     }
 
     var debugDescription: String {
@@ -52,13 +52,13 @@ nonisolated struct GitLabAccountSummary:
     CustomStringConvertible,
     CustomDebugStringConvertible
 {
-    let id: GitLabAccountID
-    let user: GitLabUserSummary
+    let id: AccountID
+    let user: UserSummary
     let credentialKind: GitLabCredentialKind
-    let apiAccess: GitLabAPIAccess
+    let apiAccess: APIAccess
 
     init(session: GitLabStoredSession) {
-        id = GitLabAccountID(session: session)
+        id = AccountID(session: session)
         user = session.user
         credentialKind = session.credentialKind
         apiAccess = session.apiAccess
@@ -116,7 +116,7 @@ nonisolated struct GitLabAccountIndex:
     private static let currentFormatVersion = 1
 
     let accounts: [GitLabAccountSummary]
-    let activeAccountID: GitLabAccountID?
+    let activeAccountID: AccountID?
 
     static var empty: Self {
         Self(
@@ -127,7 +127,7 @@ nonisolated struct GitLabAccountIndex:
 
     init(
         accounts: [GitLabAccountSummary],
-        activeAccountID: GitLabAccountID?
+        activeAccountID: AccountID?
     ) throws(GitLabAccountIndexError) {
         try Self.validate(
             accounts: accounts,
@@ -163,7 +163,7 @@ nonisolated struct GitLabAccountIndex:
             forKey: .accounts
         )
         let activeAccountID = try container.decodeIfPresent(
-            GitLabAccountID.self,
+            AccountID.self,
             forKey: .activeAccountID
         )
 
@@ -219,7 +219,7 @@ nonisolated struct GitLabAccountIndex:
     }
 
     func activating(
-        _ accountID: GitLabAccountID
+        _ accountID: AccountID
     ) throws(GitLabAccountIndexError) -> Self {
         try Self(
             accounts: accounts,
@@ -228,7 +228,7 @@ nonisolated struct GitLabAccountIndex:
     }
 
     func removing(
-        _ accountID: GitLabAccountID
+        _ accountID: AccountID
     ) throws(GitLabAccountIndexError) -> Self {
         let remaining = accounts.filter {
             $0.id != accountID
@@ -246,7 +246,7 @@ nonisolated struct GitLabAccountIndex:
 
     private init(
         validatedAccounts: [GitLabAccountSummary],
-        activeAccountID: GitLabAccountID?
+        activeAccountID: AccountID?
     ) {
         accounts = validatedAccounts
         self.activeAccountID = activeAccountID
@@ -254,7 +254,7 @@ nonisolated struct GitLabAccountIndex:
 
     private static func validate(
         accounts: [GitLabAccountSummary],
-        activeAccountID: GitLabAccountID?
+        activeAccountID: AccountID?
     ) throws(GitLabAccountIndexError) {
         guard Set(accounts.map(\.id)).count == accounts.count else {
             throw .duplicateAccount

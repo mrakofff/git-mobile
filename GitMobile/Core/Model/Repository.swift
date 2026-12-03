@@ -136,7 +136,7 @@ nonisolated struct RepositoryBranch:
     }
 
     var safeWebURL: URL? {
-        GitLabWebURL.validated(webURL)
+        WebURL.validated(webURL)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -281,7 +281,7 @@ nonisolated struct RepositoryFileRoute:
 
     var safeWebURL: URL? {
         guard
-            let projectWebURL = GitLabWebURL
+            let projectWebURL = WebURL
                 .validated(projectWebURL)
         else {
             return nil
@@ -295,7 +295,7 @@ nonisolated struct RepositoryFileRoute:
     }
 
     var markdownResourceID:
-        GitLabMarkdownResourceID
+        MarkdownResourceID
     {
         .repositoryFile(
             projectID: projectID,
@@ -388,7 +388,7 @@ nonisolated enum RepositoryFilePresentation:
         1_024 * 1_024
 
     static func supportsRenderedMarkdown(
-        _ document: GitLabSourceDocument
+        _ document: SourceDocument
     ) -> Bool {
         document.language == .markdown
             && document.source.utf8.count
@@ -463,8 +463,8 @@ nonisolated protocol RepositorySourceLoading:
 {
     func loadSource(
         at route: RepositoryFileRoute
-    ) async throws(GitLabRepositorySourceLoadError)
-        -> GitLabSourceDocument
+    ) async throws(RepositorySourceLoadError)
+        -> SourceDocument
 }
 
 nonisolated protocol RepositoryFileMutating:

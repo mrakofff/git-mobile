@@ -8,8 +8,8 @@ nonisolated struct GitLabMarkdownCacheKey:
     CustomStringConvertible,
     CustomDebugStringConvertible
 {
-    let accountID: GitLabAccountID
-    let resource: GitLabMarkdownResourceID
+    let accountID: AccountID
+    let resource: MarkdownResourceID
     let contentDigest: Data
     let rendererVersion: Int
 
@@ -35,7 +35,7 @@ nonisolated struct GitLabMarkdownCacheKey:
     }
 }
 
-nonisolated protocol GitLabMarkdownRendering:
+nonisolated protocol MarkdownRendering:
     Sendable
 {
     func render(
@@ -44,7 +44,7 @@ nonisolated protocol GitLabMarkdownRendering:
 }
 
 actor GitLabMarkdownRenderer:
-    GitLabMarkdownRendering
+    MarkdownRendering
 {
     typealias Parser =
         @Sendable (
@@ -308,8 +308,8 @@ final class GitLabMarkdownModel {
     private struct RequestContext:
         Equatable
     {
-        let accountID: GitLabAccountID
-        let resource: GitLabMarkdownResourceID
+        let accountID: AccountID
+        let resource: MarkdownResourceID
     }
 
     private(set) var state =
@@ -317,11 +317,11 @@ final class GitLabMarkdownModel {
     private(set) var failureMessage: String?
 
     private let renderer:
-        any GitLabMarkdownRendering
+        any MarkdownRendering
     private var generation: UInt64 = 0
     private var requestContext: RequestContext?
 
-    init(renderer: any GitLabMarkdownRendering) {
+    init(renderer: any MarkdownRendering) {
         self.renderer = renderer
     }
 

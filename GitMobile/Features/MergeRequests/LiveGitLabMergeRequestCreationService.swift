@@ -1,13 +1,13 @@
 import Foundation
 
-nonisolated protocol GitLabMergeRequestCreationServing:
+nonisolated protocol MergeRequestCreationServing:
     Sendable
 {
     func createMergeRequest(
         projectID: Int,
         input: GitLabMergeRequestCreationInput
     ) async throws(
-        GitLabSessionClientError
+        ProviderError
     ) -> GitLabMergeRequest
 
     func invalidateAffectedReads(
@@ -16,7 +16,7 @@ nonisolated protocol GitLabMergeRequestCreationServing:
 }
 
 nonisolated struct LiveGitLabMergeRequestCreationService:
-    GitLabMergeRequestCreationServing,
+    MergeRequestCreationServing,
     Sendable
 {
     private let client:
@@ -33,7 +33,7 @@ nonisolated struct LiveGitLabMergeRequestCreationService:
         projectID: Int,
         input: GitLabMergeRequestCreationInput
     ) async throws(
-        GitLabSessionClientError
+        ProviderError
     ) -> GitLabMergeRequest {
         do {
             let endpoint:
@@ -46,13 +46,13 @@ nonisolated struct LiveGitLabMergeRequestCreationService:
                             input: input
                         )
             } catch {
-                throw GitLabSessionClientError
+                throw ProviderError
                     .api(.invalidResponse)
             }
             return try await client.send(endpoint)
         } catch {
             let sessionError =
-                error as? GitLabSessionClientError
+                error as? ProviderError
                 ?? .api(.transport)
             if
                 sessionError

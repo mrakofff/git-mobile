@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated enum GitLabAPIAccess: String, Codable, Equatable, Sendable {
+nonisolated enum APIAccess: String, Codable, Equatable, Sendable {
     case readOnly
     case readWrite
 
@@ -22,7 +22,7 @@ nonisolated struct GitLabPersonalAccessTokenMetadata:
     let scopes: [String]
     let expiresOn: String?
 
-    var apiAccess: GitLabAPIAccess {
+    var apiAccess: APIAccess {
         scopes.contains("api") ? .readWrite : .readOnly
     }
 

@@ -31,18 +31,18 @@ nonisolated enum GitLabResourceEditResult:
     }
 }
 
-nonisolated protocol GitLabResourceEditing:
+nonisolated protocol ResourceEditing:
     Sendable
 {
     func loadLatest(
         _ target: GitLabResourceEditTarget
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabResourceEditResult
 
     func update(
         _ target: GitLabResourceEditTarget,
         changes: GitLabResourceEditChanges
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabResourceEditResult
 
     func invalidateAffectedReads(
@@ -57,8 +57,8 @@ nonisolated protocol GitLabResourceEditing:
         projectID: Int,
         search: String?,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<
+    ) async throws(ProviderError)
+        -> ResourcePage<
             GitLabProjectLabel
         >
 
@@ -66,36 +66,36 @@ nonisolated protocol GitLabResourceEditing:
         projectID: Int,
         search: String?,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<
+    ) async throws(ProviderError)
+        -> ResourcePage<
             GitLabProjectMember
         >
 
     func updateMetadata(
         _ target: GitLabResourceEditTarget,
         changes: GitLabResourceMetadataChanges
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabResourceEditResult
 
     func loadIssueMilestones(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabIssueMilestone]
 
     func loadIssueIterations(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabIssueIteration]
 
     func loadIssuePlanning(
         for issue: GitLabIssue
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssuePlanningAvailability
 
     func refreshIssuePlanning(
         projectPath: String,
         issueIID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssuePlanningAvailability
 
     func updateIssuePlanning(
@@ -103,11 +103,11 @@ nonisolated protocol GitLabResourceEditing:
             GitLabIssuePlanningSnapshot,
         change:
             GitLabIssuePlanningChange
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssuePlanningMutationOutcome
 }
 
-extension GitLabResourceEditing {
+extension ResourceEditing {
     func invalidateProjectLabels(
         projectID: Int
     ) async {}
@@ -116,8 +116,8 @@ extension GitLabResourceEditing {
         projectID: Int,
         search: String?,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<
+    ) async throws(ProviderError)
+        -> ResourcePage<
             GitLabProjectLabel
         >
     {
@@ -128,8 +128,8 @@ extension GitLabResourceEditing {
         projectID: Int,
         search: String?,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<
+    ) async throws(ProviderError)
+        -> ResourcePage<
             GitLabProjectMember
         >
     {
@@ -139,7 +139,7 @@ extension GitLabResourceEditing {
     func updateMetadata(
         _ target: GitLabResourceEditTarget,
         changes: GitLabResourceMetadataChanges
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabResourceEditResult
     {
         throw .api(.invalidResponse)
@@ -147,7 +147,7 @@ extension GitLabResourceEditing {
 
     func loadIssueMilestones(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabIssueMilestone]
     {
         []
@@ -155,7 +155,7 @@ extension GitLabResourceEditing {
 
     func loadIssueIterations(
         projectID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> [GitLabIssueIteration]
     {
         []
@@ -163,7 +163,7 @@ extension GitLabResourceEditing {
 
     func loadIssuePlanning(
         for issue: GitLabIssue
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssuePlanningAvailability
     {
         .unavailable
@@ -172,7 +172,7 @@ extension GitLabResourceEditing {
     func refreshIssuePlanning(
         projectPath: String,
         issueIID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssuePlanningAvailability
     {
         .unavailable
@@ -183,7 +183,7 @@ extension GitLabResourceEditing {
             GitLabIssuePlanningSnapshot,
         change:
             GitLabIssuePlanningChange
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabIssuePlanningMutationOutcome
     {
         .rejected
