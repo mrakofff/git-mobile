@@ -6,6 +6,9 @@ struct GitLabProjectSummaryCard: View {
     /// providers keep the plain path text.
     var showsBreadcrumb = false
 
+    @Environment(\.providerManifest)
+    private var providerManifest
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 14) {
@@ -48,12 +51,14 @@ struct GitLabProjectSummaryCard: View {
                     in: .capsule
                 )
 
-                Label(
-                    project.starCount.formatted(),
-                    systemImage: "star"
-                )
-                .font(.appCaption)
-                .foregroundStyle(.secondary)
+                if providerManifest.supports(.starring) {
+                    Label(
+                        project.starCount.formatted(),
+                        systemImage: "star"
+                    )
+                    .font(.appCaption)
+                    .foregroundStyle(.secondary)
+                }
 
                 if let forks = project.forksCount {
                     Label(

@@ -34,6 +34,14 @@ nonisolated enum ProviderHorizon: String, Sendable, CaseIterable {
     case homePipelines
     case todos
     case search
+    /// File blame. Providers without a blame API omit it, which hides
+    /// the Blame action on the file screen.
+    case blame
+    /// Starring projects. Providers without stars omit it, which hides
+    /// the Star action on the project card.
+    case starring
+    /// The project card's tools grid (boards, milestones, wiki, …).
+    case projectTools
 }
 
 /// Identity of a git hosting provider the app can sign into.
@@ -151,6 +159,7 @@ nonisolated enum KnownProviders {
     static let all: [ProviderManifest] = [
         GitLabProvider.manifest,
         GitHubProvider.manifest,
+        BitbucketProvider.manifest,
     ]
 
     static func manifest(forID id: String) -> ProviderManifest? {

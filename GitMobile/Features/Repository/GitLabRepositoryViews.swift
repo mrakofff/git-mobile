@@ -84,6 +84,8 @@ private struct GitLabRepositoryDirectoryView:
     let appSession: AppSession
     let changeBranch: () -> Void
 
+    @Environment(\.providerManifest)
+    private var providerManifest
     @State private var model:
         RepositoryDirectoryModel
     @State private var searchModel:
@@ -158,12 +160,14 @@ private struct GitLabRepositoryDirectoryView:
                 edge: .top,
                 spacing: 0
             ) {
-                SearchField(
-                    text: $searchText,
-                    prompt: "Search repository",
-                    accessibilityIdentifier:
-                        "repository.search"
-                )
+                if providerManifest.supports(.search) {
+                    SearchField(
+                        text: $searchText,
+                        prompt: "Search repository",
+                        accessibilityIdentifier:
+                            "repository.search"
+                    )
+                }
             }
             .ignoresSafeArea(
                 .keyboard,
@@ -947,6 +951,8 @@ struct GitLabRepositoryFileView: View {
 
     @Environment(\.gitLabReadOnlyMarkdownRenderer)
     private var readOnlyMarkdownRenderer
+    @Environment(\.providerManifest)
+    private var providerManifest
     @State private var model:
         RepositoryFileModel
     @State private var presentation:
@@ -1449,12 +1455,14 @@ struct GitLabRepositoryFileView: View {
                     document.source
             }
 
-            fileActionButton(
-                "Blame",
-                systemImage:
-                    "number.square"
-            ) {
-                isBlamePresented = true
+            if providerManifest.supports(.blame) {
+                fileActionButton(
+                    "Blame",
+                    systemImage:
+                        "number.square"
+                ) {
+                    isBlamePresented = true
+                }
             }
 
             NavigationLink {

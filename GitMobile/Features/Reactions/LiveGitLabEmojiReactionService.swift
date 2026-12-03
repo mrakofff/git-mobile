@@ -1,47 +1,47 @@
 import Foundation
 
-nonisolated protocol GitLabEmojiReactionLoading:
+nonisolated protocol EmojiReactionLoading:
     Sendable
 {
     func loadReactionsPage(
         for awardable: GitLabEmojiAwardable,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<
+    ) async throws(ProviderError)
+        -> ResourcePage<
             GitLabEmojiAward
         >
 
     func loadReactionsFirstPage(
         for awardable: GitLabEmojiAwardable,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabEmojiAward
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 }
 
-extension GitLabEmojiReactionLoading {
+extension EmojiReactionLoading {
     func loadReactionsFirstPage(
         for awardable: GitLabEmojiAwardable,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabEmojiAward
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let page = try await loadReactionsPage(
             for: awardable,
             after: nil
         )
         await onPage(
-            GitLabResourcePageEvent(
+            ResourcePageEvent(
                 page: page,
                 source: .network
             )
@@ -49,25 +49,25 @@ extension GitLabEmojiReactionLoading {
     }
 }
 
-nonisolated protocol GitLabEmojiReactionMutating:
+nonisolated protocol EmojiReactionMutating:
     Sendable
 {
     func addReaction(
         named name: String,
         to awardable: GitLabEmojiAwardable
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabEmojiAward
 
     func removeReaction(
         awardID: Int,
         from awardable:
             GitLabEmojiAwardable
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
 }
 
 nonisolated struct LiveGitLabEmojiReactionService:
-    GitLabEmojiReactionLoading,
-    GitLabEmojiReactionMutating,
+    EmojiReactionLoading,
+    EmojiReactionMutating,
     Sendable
 {
     private let client:
@@ -84,8 +84,8 @@ nonisolated struct LiveGitLabEmojiReactionService:
     func loadReactionsPage(
         for awardable: GitLabEmojiAwardable,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<
+    ) async throws(ProviderError)
+        -> ResourcePage<
             GitLabEmojiAward
         >
     {
@@ -106,7 +106,7 @@ nonisolated struct LiveGitLabEmojiReactionService:
         let response = try await client.sendPage(
             request
         )
-        return GitLabResourcePage(
+        return ResourcePage(
             items: response.value,
             nextPageURL:
                 response.metadata.nextPageURL,
@@ -119,14 +119,14 @@ nonisolated struct LiveGitLabEmojiReactionService:
     func loadReactionsFirstPage(
         for awardable: GitLabEmojiAwardable,
         refreshBehavior:
-            GitLabCacheRefreshBehavior,
+            CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<
+                ResourcePageEvent<
                     GitLabEmojiAward
                 >
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         try await client.loadPage(
             .initial(
                 GitLabEmojiReactionEndpoints
@@ -137,7 +137,7 @@ nonisolated struct LiveGitLabEmojiReactionService:
                 refreshBehavior
         ) {
             await onPage(
-                GitLabResourcePageEvent(
+                ResourcePageEvent(
                     apiResponse: $0
                 )
             )
@@ -148,7 +148,7 @@ nonisolated struct LiveGitLabEmojiReactionService:
     func addReaction(
         named name: String,
         to awardable: GitLabEmojiAwardable
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabEmojiAward
     {
         let award = try await client.send(
@@ -168,7 +168,7 @@ nonisolated struct LiveGitLabEmojiReactionService:
         awardID: Int,
         from awardable:
             GitLabEmojiAwardable
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         let _: GitLabEmptyResponse =
             try await client.send(
                 GitLabEmojiReactionEndpoints

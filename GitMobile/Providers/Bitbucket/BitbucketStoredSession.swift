@@ -3,7 +3,7 @@ import Foundation
 
 nonisolated enum BitbucketStableID {
     /// Bitbucket identifies users and repositories by UUID only, while
-    /// the app needs an Int (`GitLabAccountID.userID`, `Project.id`).
+    /// the app needs an Int (`AccountID.userID`, `Project.id`).
     /// The first 8 bytes of SHA256 over the UUID string, read
     /// big-endian with the sign bit cleared, give a stable non-negative
     /// Int. `hashValue` must never be used here: it is re-seeded per
@@ -28,8 +28,8 @@ nonisolated extension BitbucketUser {
         Self.stableUserID(forUUID: uuid)
     }
 
-    var summary: GitLabUserSummary {
-        GitLabUserSummary(
+    var summary: UserSummary {
+        UserSummary(
             id: stableUserID,
             username: username ?? nickname ?? "",
             name: displayName ?? "",
@@ -44,7 +44,7 @@ nonisolated extension BitbucketUser {
 nonisolated struct BitbucketStoredSession: Equatable, Sendable {
     static let siteURLString = "https://bitbucket.org"
 
-    let user: GitLabUserSummary
+    let user: UserSummary
     let token: String
 
     init(user: BitbucketUser, token: String) {
@@ -52,7 +52,7 @@ nonisolated struct BitbucketStoredSession: Equatable, Sendable {
         self.token = token
     }
 
-    private init(user: GitLabUserSummary, token: String) {
+    private init(user: UserSummary, token: String) {
         self.user = user
         self.token = token
     }

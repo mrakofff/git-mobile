@@ -194,7 +194,10 @@ struct GitLabProjectDetailView: View {
                 await load()
             }
             .task(id: loadedProject?.id) {
-                guard let loadedProject else {
+                guard
+                    let loadedProject,
+                    providerManifest.supports(.starring)
+                else {
                     return
                 }
                 await starModel.loadIfNeeded(
@@ -379,16 +382,20 @@ struct GitLabProjectDetailView: View {
                     .id(readmeRoute)
                 }
 
-                GitLabProjectToolsSection()
+                if providerManifest.supports(.projectTools) {
+                    GitLabProjectToolsSection()
+                }
             }
             .padding(20)
         }
         .refreshable {
             await retry()
             if let loadedProject {
-                await starModel.refresh(
-                    project: loadedProject
-                )
+                if providerManifest.supports(.starring) {
+                    await starModel.refresh(
+                        project: loadedProject
+                    )
+                }
                 await overviewModel?.refresh()
                 await handleAuthenticationFailure()
             }
@@ -423,7 +430,9 @@ struct GitLabProjectDetailView: View {
     ) -> some View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
-                projectStarAction(project)
+                if providerManifest.supports(.starring) {
+                    projectStarAction(project)
+                }
 
                 if let url = project.safeWebURL {
                     Button {

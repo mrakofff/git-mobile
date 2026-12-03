@@ -59,11 +59,11 @@ nonisolated protocol BitbucketPersonalAccessTokenAuthenticating: Sendable {
 
 /// Validates an API token with `GET /user`. The typed
 /// `BitbucketRESTClientError` is caught here, before any mapping into
-/// `GitLabAPIError`, because that mapping drops the 403 scope names.
+/// `APIError`, because that mapping drops the 403 scope names.
 nonisolated struct BitbucketPersonalAccessTokenAuthenticator<Transport>:
     BitbucketPersonalAccessTokenAuthenticating,
     Sendable
-where Transport: GitLabHTTPTransport {
+where Transport: HTTPTransport {
     private let transport: Transport
 
     init(transport: Transport) {

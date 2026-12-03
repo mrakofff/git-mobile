@@ -54,7 +54,7 @@ nonisolated enum BitbucketRESTClientError:
         case let .http(statusCode):
             "Bitbucket returned an unexpected response (HTTP \(statusCode))."
         case let .connectivity(code):
-            GitLabAPIError.connectivity(code).description
+            APIError.connectivity(code).description
         case .cancelled:
             "The Bitbucket request was cancelled."
         case .invalidResponse:
@@ -118,7 +118,7 @@ nonisolated enum BitbucketRESTClientError:
 
 // MARK: - Provider error mapping
 
-nonisolated extension GitLabAPIError {
+nonisolated extension APIError {
     /// Maps a Bitbucket REST failure into the session error the neutral
     /// protocol signatures use (same shape as `.github`).
     static func bitbucket(

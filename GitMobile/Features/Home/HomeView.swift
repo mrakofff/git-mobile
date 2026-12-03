@@ -690,93 +690,104 @@ struct HomeView: View {
 
     private var overviewSection: some View {
         Section {
-            HomeNeedsAttentionHeader(
-                count: attentionCount,
-                reviews: reviewRequestsModel.statCount,
-                todos: todosModel.pendingBadgeCount
-            )
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(
-                .init(
-                    top: 8,
-                    leading: 4,
-                    bottom: 0,
-                    trailing: 4
+            if
+                providerManifest.supports(.homeMergeRequests)
+                    || providerManifest.supports(.todos)
+            {
+                HomeNeedsAttentionHeader(
+                    count: attentionCount,
+                    reviews: reviewRequestsModel.statCount,
+                    todos: todosModel.pendingBadgeCount
                 )
-            )
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(
+                    .init(
+                        top: 8,
+                        leading: 4,
+                        bottom: 0,
+                        trailing: 4
+                    )
+                )
+            }
 
             homeStatTiles {
-                HomeStatTileButton(
-                    action: {
-                        path.append(
-                            HomeDashboardSection
-                                .assignedMergeRequests
-                        )
-                    },
-                    label: {
-                        StatTile(
-                            title: "MRs",
-                            tint: Color.accentColor,
-                            value:
-                                assignedMergeRequestsModel
-                                .statCountText,
-                            icon: {
-                                GitLabIconView(
-                                    .mergeRequest,
-                                    pointSize: 18
-                                )
-                            }
-                        )
-                    }
-                )
-                .accessibilityIdentifier(
-                    "home.tile.mergeRequests"
-                )
+                if providerManifest.supports(.homeMergeRequests) {
+                    HomeStatTileButton(
+                        action: {
+                            path.append(
+                                HomeDashboardSection
+                                    .assignedMergeRequests
+                            )
+                        },
+                        label: {
+                            StatTile(
+                                title: "MRs",
+                                tint: Color.accentColor,
+                                value:
+                                    assignedMergeRequestsModel
+                                    .statCountText,
+                                icon: {
+                                    GitLabIconView(
+                                        .mergeRequest,
+                                        pointSize: 18
+                                    )
+                                }
+                            )
+                        }
+                    )
+                    .accessibilityIdentifier(
+                        "home.tile.mergeRequests"
+                    )
+                }
 
-                HomeStatTileButton(
-                    action: {
-                        path.append(
-                            HomeNavigationRoute.reviews
-                        )
-                    },
-                    label: {
-                        StatTile(
-                            title: "Review",
-                            tint: Color.pink,
-                            value:
-                                reviewRequestsModel
-                                .statCountText,
-                            icon: {
-                                Image(systemName: "eye")
-                            }
-                        )
-                    }
-                )
-                .accessibilityIdentifier(
-                    "home.tile.review"
-                )
+                if providerManifest.supports(.homeMergeRequests) {
+                    HomeStatTileButton(
+                        action: {
+                            path.append(
+                                HomeNavigationRoute.reviews
+                            )
+                        },
+                        label: {
+                            StatTile(
+                                title: "Review",
+                                tint: Color.pink,
+                                value:
+                                    reviewRequestsModel
+                                    .statCountText,
+                                icon: {
+                                    Image(systemName: "eye")
+                                }
+                            )
+                        }
+                    )
+                    .accessibilityIdentifier(
+                        "home.tile.review"
+                    )
+                }
 
-                HomeStatTileButton(
-                    action: { onShowTodos() },
-                    label: {
-                        StatTile(
-                            title: "Todos",
-                            tint: Color.orange,
-                            value:
-                                todosModel
-                                .pendingBadgeCount
-                                .map(String.init)
-                                ?? "–",
-                            icon: {
-                                Image(systemName: "checklist")
-                            }
-                        )
-                    }
-                )
-                .accessibilityIdentifier(
-                    "home.tile.todos"
-                )
+                if providerManifest.supports(.todos) {
+                    HomeStatTileButton(
+                        action: { onShowTodos() },
+                        label: {
+                            StatTile(
+                                title: "Todos",
+                                tint: Color.orange,
+                                value:
+                                    todosModel
+                                    .pendingBadgeCount
+                                    .map(String.init)
+                                    ?? "–",
+                                icon: {
+                                    Image(systemName: "checklist")
+                                }
+                            )
+                        }
+                    )
+                    .accessibilityIdentifier(
+                        "home.tile.todos"
+                    )
+                }
 
                 HomeStatTileButton(
                     action: {
@@ -802,30 +813,32 @@ struct HomeView: View {
                     "home.tile.projects"
                 )
 
-                HomeStatTileButton(
-                    action: {
-                        path.append(
-                            HomeNavigationRoute
-                                .pipelines
-                        )
-                    },
-                    label: {
-                        StatTile(
-                            title: "CI",
-                            tint: Color.red,
-                            value: ciTileValue,
-                            icon: {
-                                Image(
-                                    systemName:
-                                        "chart.line.uptrend.xyaxis"
-                                )
-                            }
-                        )
-                    }
-                )
-                .accessibilityIdentifier(
-                    "home.tile.ci"
-                )
+                if providerManifest.supports(.homePipelines) {
+                    HomeStatTileButton(
+                        action: {
+                            path.append(
+                                HomeNavigationRoute
+                                    .pipelines
+                            )
+                        },
+                        label: {
+                            StatTile(
+                                title: "CI",
+                                tint: Color.red,
+                                value: ciTileValue,
+                                icon: {
+                                    Image(
+                                        systemName:
+                                            "chart.line.uptrend.xyaxis"
+                                    )
+                                }
+                            )
+                        }
+                    )
+                    .accessibilityIdentifier(
+                        "home.tile.ci"
+                    )
+                }
             }
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
@@ -1347,7 +1360,10 @@ struct HomeView: View {
                     HomeDashboardSection
                         .recentProjects,
                     .starredProjects,
-                ],
+                ].filter {
+                    $0 != .starredProjects
+                        || providerManifest.supports(.starring)
+                },
                 id: \.self
             ) { section in
                 NavigationLink(value: section) {

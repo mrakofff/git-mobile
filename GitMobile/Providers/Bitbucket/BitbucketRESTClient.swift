@@ -138,7 +138,7 @@ nonisolated extension BitbucketRESTRequest where Response == Data {
 }
 
 nonisolated struct BitbucketRESTClient<Transport>: Sendable
-where Transport: GitLabHTTPTransport {
+where Transport: HTTPTransport {
     private let authorization: BitbucketAuthorization
     private let transport: Transport
 

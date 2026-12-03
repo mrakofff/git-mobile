@@ -608,6 +608,8 @@ nonisolated struct GitHubProvider: GitProvider {
             .homeIssues,
             .homeMergeRequests,
             .search,
+            .starring,
+            .projectTools,
         ]
     )
 

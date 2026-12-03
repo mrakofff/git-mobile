@@ -11,23 +11,23 @@ nonisolated enum BitbucketUnavailableService {
 }
 
 nonisolated struct BitbucketUnavailableIssueLoader:
-    GitLabIssueLoading
+    IssueLoading
 {
     func loadIssuesPage(
         for mode: GitLabIssueListMode,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError) -> GitLabIssuePage {
+    ) async throws(ProviderError) -> GitLabIssuePage {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func loadIssuesFirstPage(
         for mode: GitLabIssueListMode,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabIssue>
+                ResourcePageEvent<GitLabIssue>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw BitbucketUnavailableService.unavailable()
     }
 
@@ -35,8 +35,8 @@ nonisolated struct BitbucketUnavailableIssueLoader:
         projectID: Int,
         state: GitLabProjectIssueState,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabIssue>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabIssue>
     {
         throw BitbucketUnavailableService.unavailable()
     }
@@ -44,43 +44,43 @@ nonisolated struct BitbucketUnavailableIssueLoader:
     func loadProjectIssuesFirstPage(
         projectID: Int,
         state: GitLabProjectIssueState,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabIssue>
+                ResourcePageEvent<GitLabIssue>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func loadIssue(
         at route: GitLabIssueRoute
-    ) async throws(GitLabSessionClientError) -> GitLabIssue {
+    ) async throws(ProviderError) -> GitLabIssue {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func loadIssue(
         at route: GitLabIssueRoute,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<GitLabIssue>
+                APIResponseEvent<GitLabIssue>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw BitbucketUnavailableService.unavailable()
     }
 }
 
 nonisolated struct BitbucketUnavailableMergeRequestLoader:
-    GitLabMergeRequestLoading,
-    GitLabMergeRequestApprovalLoading,
-    GitLabMergeRequestDiffLoading,
-    GitLabMergeRequestDiffSummaryLoading
+    MergeRequestLoading,
+    MergeRequestApprovalLoading,
+    MergeRequestDiffLoading,
+    MergeRequestDiffSummaryLoading
 {
     func loadMergeRequestsPage(
         for mode: GitLabMergeRequestListMode,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestPage
     {
         throw BitbucketUnavailableService.unavailable()
@@ -88,12 +88,12 @@ nonisolated struct BitbucketUnavailableMergeRequestLoader:
 
     func loadMergeRequestsFirstPage(
         for mode: GitLabMergeRequestListMode,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabMergeRequest>
+                ResourcePageEvent<GitLabMergeRequest>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw BitbucketUnavailableService.unavailable()
     }
 
@@ -101,8 +101,8 @@ nonisolated struct BitbucketUnavailableMergeRequestLoader:
         projectID: Int,
         state: GitLabProjectMergeRequestState,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabMergeRequest>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabMergeRequest>
     {
         throw BitbucketUnavailableService.unavailable()
     }
@@ -110,35 +110,35 @@ nonisolated struct BitbucketUnavailableMergeRequestLoader:
     func loadProjectMergeRequestsFirstPage(
         projectID: Int,
         state: GitLabProjectMergeRequestState,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabMergeRequest>
+                ResourcePageEvent<GitLabMergeRequest>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func loadMergeRequest(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError) -> GitLabMergeRequest {
+    ) async throws(ProviderError) -> GitLabMergeRequest {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func loadMergeRequest(
         at route: GitLabMergeRequestRoute,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<GitLabMergeRequest>
+                APIResponseEvent<GitLabMergeRequest>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func loadMergeRequestApproval(
         at route: GitLabMergeRequestRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestApprovalAvailability
     {
         throw BitbucketUnavailableService.unavailable()
@@ -148,7 +148,7 @@ nonisolated struct BitbucketUnavailableMergeRequestLoader:
         at route: GitLabMergeRequestRoute,
         headSHA: String,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestDiffPage
     {
         throw BitbucketUnavailableService.unavailable()
@@ -156,7 +156,7 @@ nonisolated struct BitbucketUnavailableMergeRequestLoader:
 
     func loadMergeRequestDiffSummary(
         mergeRequestID: Int
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabMergeRequestDiffSummaryAvailability
     {
         throw BitbucketUnavailableService.unavailable()
@@ -164,45 +164,45 @@ nonisolated struct BitbucketUnavailableMergeRequestLoader:
 }
 
 nonisolated struct BitbucketUnavailablePipelineLoader:
-    GitLabPipelineLoading
+    PipelineLoading
 {
     func loadMergeRequestPipelinesPage(
         at route: GitLabMergeRequestRoute,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabPipeline>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabPipeline>
     {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func loadMergeRequestPipelinesFirstPage(
         at route: GitLabMergeRequestRoute,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabPipeline>
+                ResourcePageEvent<GitLabPipeline>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func loadPipeline(
         at route: GitLabPipelineRoute,
         cacheLifetime: GitLabPipelineCacheLifetime,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<GitLabPipeline>
+                APIResponseEvent<GitLabPipeline>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func loadPipelineJobsPage(
         at route: GitLabPipelineRoute,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabPipelineJob>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabPipelineJob>
     {
         throw BitbucketUnavailableService.unavailable()
     }
@@ -210,12 +210,12 @@ nonisolated struct BitbucketUnavailablePipelineLoader:
     func loadPipelineJobsFirstPage(
         at route: GitLabPipelineRoute,
         cacheLifetime: GitLabPipelineCacheLifetime,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabPipelineJob>
+                ResourcePageEvent<GitLabPipelineJob>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw BitbucketUnavailableService.unavailable()
     }
 
@@ -223,7 +223,7 @@ nonisolated struct BitbucketUnavailablePipelineLoader:
         at route: GitLabPipelineRoute,
         capability: GitLabPipelineTriggerJobsCapability,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTriggerJobsPage
     {
         throw BitbucketUnavailableService.unavailable()
@@ -233,12 +233,12 @@ nonisolated struct BitbucketUnavailablePipelineLoader:
         at route: GitLabPipelineRoute,
         capability: GitLabPipelineTriggerJobsCapability,
         cacheLifetime: GitLabPipelineCacheLifetime,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabPipelineTriggerJob>
+                ResourcePageEvent<GitLabPipelineTriggerJob>
             ) async -> Void
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTriggerJobsCapability
     {
         throw BitbucketUnavailableService.unavailable()
@@ -246,7 +246,7 @@ nonisolated struct BitbucketUnavailablePipelineLoader:
 
     func loadPipelineTestReport(
         at route: GitLabPipelineRoute
-    ) async throws(GitLabSessionClientError)
+    ) async throws(ProviderError)
         -> GitLabPipelineTestReport
     {
         throw BitbucketUnavailableService.unavailable()
@@ -255,46 +255,46 @@ nonisolated struct BitbucketUnavailablePipelineLoader:
     func loadJob(
         projectID: Int,
         jobID: Int
-    ) async throws(GitLabSessionClientError) -> GitLabPipelineJob {
+    ) async throws(ProviderError) -> GitLabPipelineJob {
         throw BitbucketUnavailableService.unavailable()
     }
 }
 
 nonisolated struct BitbucketUnavailableReactionService:
-    GitLabEmojiReactionLoading,
-    GitLabEmojiReactionMutating
+    EmojiReactionLoading,
+    EmojiReactionMutating
 {
     func loadReactionsPage(
         for awardable: GitLabEmojiAwardable,
         after nextPageURL: URL?
-    ) async throws(GitLabSessionClientError)
-        -> GitLabResourcePage<GitLabEmojiAward>
+    ) async throws(ProviderError)
+        -> ResourcePage<GitLabEmojiAward>
     {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func loadReactionsFirstPage(
         for awardable: GitLabEmojiAwardable,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onPage:
             @escaping @Sendable (
-                GitLabResourcePageEvent<GitLabEmojiAward>
+                ResourcePageEvent<GitLabEmojiAward>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func addReaction(
         named name: String,
         to awardable: GitLabEmojiAwardable
-    ) async throws(GitLabSessionClientError) -> GitLabEmojiAward {
+    ) async throws(ProviderError) -> GitLabEmojiAward {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func removeReaction(
         awardID: Int,
         from awardable: GitLabEmojiAwardable
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw BitbucketUnavailableService.unavailable()
     }
 }
@@ -317,210 +317,51 @@ nonisolated struct BitbucketUnavailableProjectStarringService:
 }
 
 nonisolated struct BitbucketUnavailableUserService:
-    GitLabUserServing
+    UserServing
 {
     func loadProfile(
         userID: Int,
-        refreshBehavior: GitLabCacheRefreshBehavior,
+        refreshBehavior: CacheRefreshBehavior,
         onResponse:
             @escaping @Sendable (
-                GitLabAPIResponseEvent<GitLabUserProfile>
+                APIResponseEvent<GitLabUserProfile>
             ) async -> Void
-    ) async throws(GitLabSessionClientError) {
+    ) async throws(ProviderError) {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func loadStatus(
         userID: Int
-    ) async throws(GitLabSessionClientError) -> GitLabUserStatus {
+    ) async throws(ProviderError) -> GitLabUserStatus {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func loadGPGKeys(
         userID: Int
-    ) async throws(GitLabSessionClientError) -> [GitLabUserGPGKey] {
+    ) async throws(ProviderError) -> [GitLabUserGPGKey] {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func setFollowed(
         _ isFollowed: Bool,
         userID: Int
-    ) async throws(GitLabSessionClientError) {
-        throw BitbucketUnavailableService.unavailable()
-    }
-}
-
-nonisolated struct BitbucketUnavailableCommitLoader: CommitLoading {
-    func loadCommitsPage(
-        projectID: Int,
-        refName: String?,
-        path: String?,
-        all: Bool,
-        after nextPageURL: URL?
-    ) async throws(ProviderError) -> ResourcePage<Commit> {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadCommitsFirstPage(
-        projectID: Int,
-        refName: String?,
-        refreshBehavior: CacheRefreshBehavior,
-        onPage:
-            @escaping @Sendable (
-                ResourcePageEvent<Commit>
-            ) async -> Void
-    ) async throws(ProviderError) {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadCommitDiff(
-        at route: CommitDiffRoute
-    ) async throws(ProviderError) -> [GitLabDiffFile] {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadCommitDiff(
-        at route: CommitDiffRoute,
-        refreshBehavior: CacheRefreshBehavior,
-        onResponse:
-            @escaping @Sendable (
-                APIResponseEvent<[GitLabDiffFile]>
-            ) async -> Void
     ) async throws(ProviderError) {
         throw BitbucketUnavailableService.unavailable()
     }
 }
 
-nonisolated struct BitbucketUnavailableProjectOverviewLoader:
-    GitLabProjectOverviewLoading
-{
-    func loadLanguages(
-        projectID: Int
-    ) async throws(ProviderError) -> [GitLabProjectLanguage] {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadOpenMergeRequestCount(
-        projectID: Int
-    ) async throws(ProviderError) -> Int? {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadBranchCount(
-        projectID: Int
-    ) async throws(ProviderError) -> Int? {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadTagCount(
-        projectID: Int
-    ) async throws(ProviderError) -> Int? {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadOpenIssueCount(
-        projectID: Int
-    ) async throws(ProviderError) -> Int? {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadLatestPipeline(
-        projectID: Int
-    ) async throws(ProviderError) -> GitLabPipeline? {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadPipelinesPage(
-        projectID: Int,
-        after nextPageURL: URL?
-    ) async throws(ProviderError) -> ResourcePage<GitLabPipeline> {
-        throw BitbucketUnavailableService.unavailable()
-    }
-}
-
-nonisolated struct BitbucketUnavailableRepositoryLoader:
-    RepositoryLoading
-{
-    func loadTreePage(
-        projectID: Int,
-        ref: String,
-        path: String,
-        after nextPageURL: URL?
-    ) async throws(ProviderError) -> ResourcePage<RepositoryEntry> {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadBranchesPage(
-        projectID: Int,
-        search: String?,
-        after nextPageURL: URL?
-    ) async throws(ProviderError) -> ResourcePage<RepositoryBranch> {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadBranch(
-        projectID: Int,
-        name: String
-    ) async throws(ProviderError) -> RepositoryBranch {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadTagsPage(
-        projectID: Int,
-        after nextPageURL: URL?
-    ) async throws(ProviderError) -> ResourcePage<RepositoryTag> {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadSearchPage(
-        projectID: Int,
-        ref: String,
-        query: String,
-        after nextPageURL: URL?
-    ) async throws(ProviderError)
-        -> ResourcePage<RepositorySearchResult>
-    {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadBlame(
-        projectID: Int,
-        ref: String,
-        path: String
-    ) async throws(ProviderError) -> [BlameRange] {
-        throw BitbucketUnavailableService.unavailable()
-    }
-
-    func loadSource(
-        at route: RepositoryFileRoute
-    ) async throws(GitLabRepositorySourceLoadError)
-        -> GitLabSourceDocument
-    {
-        throw .session(BitbucketUnavailableService.unavailable())
-    }
-
-    func deleteFile(
-        projectID: Int,
-        ref: String,
-        path: String,
-        commitMessage: String
-    ) async throws(ProviderError) -> RepositoryFileCommitResponse {
-        throw BitbucketUnavailableService.unavailable()
-    }
-}
-
-nonisolated struct BitbucketUnavailableInboxLoader: GitLabInboxLoading {
+nonisolated struct BitbucketUnavailableInboxLoader: InboxLoading {
     func loadInboxItems(
         for filter: GitLabInboxFilter
-    ) async throws(GitLabSessionClientError) -> [GitLabInboxItem] {
+    ) async throws(ProviderError) -> [GitLabInboxItem] {
         throw BitbucketUnavailableService.unavailable()
     }
 }
 
 nonisolated struct BitbucketUnavailableHomePipelinesLoader:
-    GitLabHomePipelinesLoading
+    HomePipelinesLoading
 {
-    func loadProjects() async throws(GitLabSessionClientError)
+    func loadProjects() async throws(ProviderError)
         -> [GitLabHomeProject]
     {
         throw BitbucketUnavailableService.unavailable()
@@ -528,14 +369,14 @@ nonisolated struct BitbucketUnavailableHomePipelinesLoader:
 
     func loadPipelines(
         _ endpoint: GitLabAPIRequest<[GitLabPipeline]>
-    ) async throws(GitLabSessionClientError) -> [GitLabPipeline] {
+    ) async throws(ProviderError) -> [GitLabPipeline] {
         throw BitbucketUnavailableService.unavailable()
     }
 
     func loadPipelines(
         projectID: Int,
         perPage: Int
-    ) async throws(GitLabSessionClientError) -> [GitLabPipeline] {
+    ) async throws(ProviderError) -> [GitLabPipeline] {
         throw BitbucketUnavailableService.unavailable()
     }
 }

@@ -56,7 +56,7 @@ struct BitbucketStoredSessionTests {
 
         #expect(
             session.user
-                == GitLabUserSummary(
+                == UserSummary(
                     id: 8_154_338_193_227_555_308,
                     username: "test-user",
                     name: "Test Person",
@@ -100,7 +100,7 @@ struct BitbucketStoredSessionTests {
     func refusesForeignProvider() throws {
         let gitLab = try GitLabStoredSession(
             host: GitLabHost("gitlab.com"),
-            user: GitLabUserSummary(
+            user: UserSummary(
                 id: 1,
                 username: "u",
                 name: "U",
@@ -134,7 +134,7 @@ struct BitbucketStoredSessionTests {
         do {
             try await store.save(stored)
             let loaded = try await store.load(
-                for: GitLabAccountID(session: stored)
+                for: AccountID(session: stored)
             )
 
             #expect(loaded == stored)

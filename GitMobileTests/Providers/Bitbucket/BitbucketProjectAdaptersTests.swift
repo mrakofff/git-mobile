@@ -442,7 +442,7 @@ struct BitbucketProjectAdaptersTests {
 /// Answers each exact request URL with a canned outcome and records
 /// what was asked; an unknown URL is a 404.
 nonisolated final class BitbucketRoutingTransport:
-    GitLabHTTPTransport,
+    HTTPTransport,
     @unchecked Sendable
 {
     enum Outcome: Sendable {

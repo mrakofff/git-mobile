@@ -1,18 +1,18 @@
 import Foundation
 
-/// Bitbucket Cloud implementation of `GitProvider`. Only the project
-/// list and project card are real (`BitbucketProjectLoaderAdapter`);
-/// every other vertical is an unavailable stub that fails without
-/// touching the network, and the manifest declares no horizons, so the
-/// shell hides the feature entry points instead of leading into stub
-/// errors. Real adapters replace the stubs, and add their horizon, one
-/// vertical at a time.
+/// Bitbucket Cloud implementation of `GitProvider`. Projects, the
+/// repository (tree, files, branches, tags) and commit history are
+/// real; every other vertical is an unavailable stub that fails
+/// without touching the network, and the manifest declares only the
+/// horizons that are real, so the shell hides the other entry points
+/// instead of leading into stub errors. Real adapters replace the
+/// stubs, and add their horizon, one vertical at a time.
 nonisolated struct BitbucketProvider: GitProvider {
     static let manifest = ProviderManifest(
         id: "bitbucket",
         displayName: "Bitbucket",
         trademarkHolder: "Atlassian Pty Ltd",
-        horizons: []
+        horizons: [.repository, .commits]
     )
 
     var manifest: ProviderManifest {
@@ -24,12 +24,15 @@ nonisolated struct BitbucketProvider: GitProvider {
     init(session: BitbucketStoredSession) {
         let mergeRequests = BitbucketUnavailableMergeRequestLoader()
         let reactions = BitbucketUnavailableReactionService()
+        let client = BitbucketRESTClient(
+            authorization: session.authorization,
+            transport: URLSessionHTTPTransport()
+        )
+        let resolver = BitbucketRepositoryPathResolver()
+        let defaultBranches = BitbucketDefaultBranchCache()
         let projects = BitbucketProjectLoaderAdapter(
-            client: BitbucketRESTClient(
-                authorization: session.authorization,
-                transport: URLSessionGitLabHTTPTransport()
-            ),
-            resolver: BitbucketRepositoryPathResolver(),
+            client: client,
+            resolver: resolver,
             workspaceCache: BitbucketWorkspaceCache()
         )
 
@@ -63,10 +66,21 @@ nonisolated struct BitbucketProvider: GitProvider {
                 BitbucketUnavailableProjectStarringService(),
             userService: BitbucketUnavailableUserService(),
             groupLoader: GitHubUnavailableGroupLoader(),
-            commitLoader: BitbucketUnavailableCommitLoader(),
+            commitLoader: BitbucketCommitLoaderAdapter(
+                client: client,
+                resolver: resolver,
+                defaultBranches: defaultBranches
+            ),
             projectOverviewLoader:
-                BitbucketUnavailableProjectOverviewLoader(),
-            repositoryLoader: BitbucketUnavailableRepositoryLoader(),
+                BitbucketProjectOverviewLoaderAdapter(
+                    client: client,
+                    resolver: resolver
+                ),
+            repositoryLoader: BitbucketRepositoryLoaderAdapter(
+                client: client,
+                resolver: resolver,
+                defaultBranches: defaultBranches
+            ),
             todoLoader: GitHubUnavailableTodoLoader(),
             inboxLoader: BitbucketUnavailableInboxLoader(),
             homeDashboardLoader:

@@ -4,15 +4,48 @@ import Testing
 
 @Suite("Bitbucket provider scaffold")
 struct BitbucketProviderTests {
-    @Test("The manifest declares no horizons")
-    func manifestHasNoHorizons() {
+    @Test("The manifest declares only the repository and commit horizons")
+    func manifestHorizons() {
         let manifest = BitbucketProvider.manifest
 
         #expect(manifest.id == "bitbucket")
-        #expect(manifest.horizons.isEmpty)
-        for horizon in ProviderHorizon.allCases {
+        #expect(manifest.horizons == [.repository, .commits])
+        #expect(!manifest.supports(.issues))
+        #expect(!manifest.supports(.issueWrite))
+        #expect(!manifest.supports(.mergeRequests))
+        #expect(!manifest.supports(.pipelines))
+        #expect(!manifest.supports(.search))
+    }
+
+    @Test("Bitbucket hides blame, Star, Home feeds, tools and code search")
+    func unservedSurfacesAreGated() {
+        let manifest = BitbucketProvider.manifest
+
+        for horizon: ProviderHorizon in [
+            .blame, .starring, .projectTools, .homeMergeRequests,
+            .todos, .homePipelines, .search,
+        ] {
             #expect(!manifest.supports(horizon))
         }
+    }
+
+    @Test("GitLab serves every gated surface; GitHub has no blame")
+    func otherProvidersKeepTheirSurfaces() {
+        for horizon in ProviderHorizon.allCases {
+            #expect(GitLabProvider.manifest.supports(horizon))
+        }
+        #expect(!GitHubProvider.manifest.supports(.blame))
+        #expect(GitHubProvider.manifest.supports(.starring))
+        #expect(GitHubProvider.manifest.supports(.projectTools))
+        #expect(GitHubProvider.manifest.supports(.search))
+    }
+
+    @Test("A bitbucket session resolves its own manifest, not GitLab's")
+    func manifestIsKnown() {
+        #expect(
+            KnownProviders.manifest(forID: "bitbucket")
+                == BitbucketProvider.manifest
+        )
     }
 
     @Test("Unimplemented verticals answer unavailable")
@@ -32,18 +65,15 @@ struct BitbucketProviderTests {
         let unavailable = ProviderError.api(.notFound)
 
         await #expect(throws: unavailable) {
-            try await providers.repositoryLoader.loadBranch(
+            try await providers.repositoryLoader.loadBlame(
                 projectID: 1,
-                name: "main"
+                ref: "main",
+                path: "a.txt"
             )
         }
         await #expect(throws: unavailable) {
-            try await providers.commitLoader.loadCommitsPage(
-                projectID: 1,
-                refName: nil,
-                path: nil,
-                all: false,
-                after: nil
+            try await providers.commitLoader.loadCommitDiff(
+                at: CommitDiffRoute(projectID: 1, commitSHA: "abc")
             )
         }
         await #expect(throws: unavailable) {

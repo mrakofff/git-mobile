@@ -268,6 +268,8 @@ struct GitLabProjectRow: View {
     let project: Project
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.providerManifest)
+    private var providerManifest
 
     var body: some View {
         Group {
@@ -393,11 +395,14 @@ struct GitLabProjectRow: View {
         )
     }
 
+    @ViewBuilder
     private var starsMetadata: some View {
-        Label(
-            "\(project.starCount)",
-            systemImage: "star"
-        )
+        if providerManifest.supports(.starring) {
+            Label(
+                "\(project.starCount)",
+                systemImage: "star"
+            )
+        }
     }
 
     private var activityMetadata: some View {
@@ -425,13 +430,15 @@ struct GitLabProjectRow: View {
             project.name,
             project.pathWithNamespace,
             project.visibility.title,
-            starDescription,
+            providerManifest.supports(.starring)
+                ? starDescription : nil,
             "Last recorded activity "
                 + project.lastActivityAt.formatted(
                     date: .abbreviated,
                     time: .shortened
                 ),
         ]
+        .compactMap { $0 }
         .joined(separator: ", ")
     }
 }

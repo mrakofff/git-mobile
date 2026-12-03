@@ -55,7 +55,7 @@ nonisolated extension ProviderError {
     static func bitbucket(
         _ error: BitbucketRESTClientError
     ) -> Self {
-        .api(GitLabAPIError.bitbucket(error))
+        .api(APIError.bitbucket(error))
     }
 }
 
@@ -158,7 +158,7 @@ nonisolated final class BitbucketWorkspaceCache: Sendable {
 // MARK: - Project loader
 
 nonisolated struct BitbucketProjectLoaderAdapter<
-    Transport: GitLabHTTPTransport
+    Transport: HTTPTransport
 >:
     ProjectLoading,
     ProjectResolving,
@@ -190,7 +190,7 @@ nonisolated struct BitbucketProjectLoaderAdapter<
     /// skipped; the call only throws when nothing could be loaded.
     @concurrent
     func loadProjectsPage(
-        for mode: GitLabProjectListMode,
+        for mode: ProjectListMode,
         after nextPageURL: URL?
     ) async throws(ProviderError)
         -> ResourcePage<Project>

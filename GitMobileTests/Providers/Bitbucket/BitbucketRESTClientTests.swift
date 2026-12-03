@@ -360,28 +360,28 @@ struct BitbucketRESTClientTests {
     @Test("Client errors map onto the neutral API errors")
     func mapsToNeutralAPIError() {
         #expect(
-            GitLabAPIError.bitbucket(.unauthenticated) == .unauthenticated
+            APIError.bitbucket(.unauthenticated) == .unauthenticated
         )
         #expect(
-            GitLabAPIError.bitbucket(.forbidden(missingScopes: ["s"]))
+            APIError.bitbucket(.forbidden(missingScopes: ["s"]))
                 == .forbidden
         )
-        #expect(GitLabAPIError.bitbucket(.notFound) == .notFound)
-        #expect(GitLabAPIError.bitbucket(.gone) == .http(statusCode: 410))
+        #expect(APIError.bitbucket(.notFound) == .notFound)
+        #expect(APIError.bitbucket(.gone) == .http(statusCode: 410))
         #expect(
-            GitLabAPIError.bitbucket(.rateLimited(retryAfterSeconds: 5))
+            APIError.bitbucket(.rateLimited(retryAfterSeconds: 5))
                 == .rateLimited(retryAfterSeconds: 5)
         )
         #expect(
-            GitLabAPIError.bitbucket(.http(statusCode: 555))
+            APIError.bitbucket(.http(statusCode: 555))
                 == .server(statusCode: 555)
         )
         #expect(
-            GitLabAPIError.bitbucket(.http(statusCode: 400))
+            APIError.bitbucket(.http(statusCode: 400))
                 == .validation(statusCode: 400)
         )
         #expect(
-            GitLabAPIError.bitbucket(.untrustedPaginationURL)
+            APIError.bitbucket(.untrustedPaginationURL)
                 == .invalidRequest(.untrustedPaginationURL)
         )
     }
@@ -520,7 +520,7 @@ struct BitbucketRESTClientTests {
 /// Scripted transport: outcomes are consumed in order and the last one
 /// repeats. Records every request; never touches the network.
 nonisolated final class BitbucketStubTransport:
-    GitLabHTTPTransport,
+    HTTPTransport,
     @unchecked Sendable
 {
     enum Outcome: Sendable {
