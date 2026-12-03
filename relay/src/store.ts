@@ -35,7 +35,8 @@ export interface ActivityRecord {
 }
 
 export interface Store extends Installs {
-  upsertActivity(input: NewActivity): Promise<void>;
+  /** Resolves to true when the row was created, false when refreshed. */
+  upsertActivity(input: NewActivity): Promise<boolean>;
   deleteActivity(installId: string, activityId: string): Promise<boolean>;
   /** Non-expired rows of one install (hook matching). */
   rowsForInstall(installId: string, now: Date): Promise<ActivityRecord[]>;
@@ -111,11 +112,11 @@ export class PgStore implements Store {
 
   // Live activities
 
-  async upsertActivity(input: NewActivity): Promise<void> {
+  async upsertActivity(input: NewActivity): Promise<boolean> {
     // A refresh keeps `hook_state` (the accumulated jobs) and
     // `created_at` (the TTL anchor) — only the push token and the
     // static attributes may change.
-    await this.pool.query(
+    const res = await this.pool.query(
       `INSERT INTO live_activities
          (install_id, activity_id, push_token, environment, provider,
           target, attributes)
@@ -125,7 +126,8 @@ export class PgStore implements Store {
          environment = EXCLUDED.environment,
          provider = EXCLUDED.provider,
          target = EXCLUDED.target,
-         attributes = EXCLUDED.attributes`,
+         attributes = EXCLUDED.attributes
+       RETURNING (xmax = 0) AS inserted`,
       [
         input.installId,
         input.activityId,
@@ -136,6 +138,7 @@ export class PgStore implements Store {
         JSON.stringify(input.attributes),
       ]
     );
+    return res.rows[0]?.inserted === true;
   }
 
   async deleteActivity(installId: string, activityId: string): Promise<boolean> {
@@ -235,7 +238,7 @@ export class MemoryStore implements Store {
     return this.installsData.get(installId)?.secretHash ?? null;
   }
 
-  async upsertActivity(input: NewActivity): Promise<void> {
+  async upsertActivity(input: NewActivity): Promise<boolean> {
     const key = `${input.installId}/${input.activityId}`;
     const existing = this.activities.get(key);
     if (existing) {
@@ -246,7 +249,7 @@ export class MemoryStore implements Store {
         target: input.target,
         attributes: input.attributes,
       });
-      return;
+      return false;
     }
     this.activities.set(key, {
       id: this.nextId++,
@@ -260,6 +263,7 @@ export class MemoryStore implements Store {
       createdAt: this.clock(),
       hookState: emptyHookState(),
     });
+    return true;
   }
 
   async deleteActivity(installId: string, activityId: string): Promise<boolean> {

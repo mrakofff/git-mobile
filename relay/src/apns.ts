@@ -22,6 +22,8 @@ export interface ApnsResult {
   unregistered: boolean;
   status: number;
   reason?: string;
+  /** `apns-id` response header, for correlating with Apple. */
+  apnsId?: string;
 }
 
 export interface PushMessage {
@@ -119,7 +121,7 @@ export class ApnsClient {
       buildPayload(msg)
     );
     if (res.status === 200 || res.status === 202) {
-      return { ok: true, unregistered: false, status: res.status };
+      return { ok: true, unregistered: false, status: res.status, apnsId: res.apnsId };
     }
     const reason =
       (res.json as { reason?: string } | null)?.reason ?? undefined;
@@ -127,7 +129,7 @@ export class ApnsClient {
       res.status === 410 ||
       (res.status === 400 &&
         (reason === "BadDeviceToken" || reason === "DeviceTokenNotForTopic"));
-    return { ok: false, unregistered, status: res.status, reason };
+    return { ok: false, unregistered, status: res.status, reason, apnsId: res.apnsId };
   }
 
   private async providerToken(now: Date): Promise<string> {
@@ -172,7 +174,7 @@ export interface ApnsHttp {
     path: string,
     headers: Record<string, string>,
     body: Record<string, unknown>
-  ): Promise<{ status: number; json: unknown }>;
+  ): Promise<{ status: number; json: unknown; apnsId?: string }>;
 }
 
 /** Real HTTP/2 transport; constructed lazily so tests never touch it. */
@@ -186,7 +188,7 @@ export class Http2ApnsHttp implements ApnsHttp {
     path: string,
     headers: Record<string, string>,
     body: Record<string, unknown>
-  ): Promise<{ status: number; json: unknown }> {
+  ): Promise<{ status: number; json: unknown; apnsId?: string }> {
     const h2 = await import("node:http2");
     if (!this.session || this.sessionHost !== addr.host || this.session.closed) {
       this.session?.close();
@@ -219,6 +221,8 @@ export class Http2ApnsHttp implements ApnsHttp {
             : Array.isArray(rawStatus)
               ? Number.parseInt(String(rawStatus[0]), 10)
               : 0;
+        const rawId = responseHeaders["apns-id"];
+        const apnsId = Array.isArray(rawId) ? rawId[0] : rawId;
         stream.on("data", (chunk) => (data += chunk));
         stream.on("end", () => {
           clearTimeout(timeout);
@@ -228,7 +232,7 @@ export class Http2ApnsHttp implements ApnsHttp {
           } catch {
             json = null;
           }
-          resolve({ status, json });
+          resolve({ status, json, apnsId });
         });
       });
       stream.on("error", (error) => {

@@ -1,4 +1,5 @@
 /** Hourly sweep of TTL-expired activity rows (24 h after registration). */
+import { consoleLogger, type Logger } from "./logger.js";
 import type { Store } from "./store.js";
 
 export const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
@@ -7,12 +8,17 @@ export const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 export function startSweeper(
   store: Store,
   now: () => Date,
-  intervalMs = SWEEP_INTERVAL_MS
+  intervalMs = SWEEP_INTERVAL_MS,
+  log: Logger = consoleLogger
 ): () => void {
   const timer = setInterval(() => {
-    store.deleteExpired(now()).catch(() => {
-      // The next tick retries; the sweep must never crash the process.
-    });
+    store
+      .deleteExpired(now())
+      .then((deleted) => log(`sweep ttl_deleted=${deleted}`))
+      .catch((error: unknown) => {
+        // The next tick retries; the sweep must never crash the process.
+        log(`sweep failed error=${error instanceof Error ? error.name : "unknown"}`);
+      });
   }, intervalMs);
   timer.unref();
   return () => clearInterval(timer);

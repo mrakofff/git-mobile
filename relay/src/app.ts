@@ -8,6 +8,7 @@ import type { Store } from "./store.js";
 import type { ApnsClient } from "./apns.js";
 import { handleHook } from "./hooks.js";
 import { hookToken } from "./signing.js";
+import { consoleLogger, installId8, redactPath, sanitize, type Logger } from "./logger.js";
 
 export interface AppEnv {
   store: Store;
@@ -17,6 +18,8 @@ export interface AppEnv {
   hookSecret: string;
   /** Public origin the hook URLs are built against (no trailing slash). */
   publicBaseURL: string;
+  /** One-line operational log sink (default: console). */
+  log?: Logger;
 }
 
 const PROVIDERS = new Set(["gitlab", "github", "bitbucket"]);
@@ -81,6 +84,16 @@ function isPositiveInt(v: unknown): boolean {
 
 export function createApp(env: AppEnv): Hono {
   const app = new Hono();
+  const log = env.log ?? consoleLogger;
+
+  // One line per request: method, redacted path, status, duration.
+  app.use("*", async (c, next) => {
+    const started = Date.now();
+    await next();
+    log(
+      `req ${sanitize(c.req.method, 10)} ${redactPath(c.req.path)} ${c.res.status} ${Date.now() - started}ms`
+    );
+  });
 
   app.get("/healthz", (c) => c.json({ ok: true }));
 
@@ -93,11 +106,15 @@ export function createApp(env: AppEnv): Hono {
     try {
       body = (await c.req.json()) as RegisterBody;
     } catch {
+      log(`register install=${installId8(installId)} rejected=400 reason=invalid_json`);
       return c.json({ error: "invalid JSON" }, 400);
     }
     const invalid = validate(body);
-    if (invalid) return c.json({ error: `invalid ${invalid}` }, 400);
-    await env.store.upsertActivity({
+    if (invalid) {
+      log(`register install=${installId8(installId)} rejected=400 reason=invalid_${invalid}`);
+      return c.json({ error: `invalid ${invalid}` }, 400);
+    }
+    const created = await env.store.upsertActivity({
       installId,
       activityId: body.activityId as string,
       pushToken: body.pushToken as string,
@@ -106,6 +123,9 @@ export function createApp(env: AppEnv): Hono {
       target: body.target as Record<string, unknown>,
       attributes: body.attributes as Record<string, unknown>,
     });
+    log(
+      `register install=${installId8(installId)} provider=${body.provider as string} env=${body.environment as string} ${created ? "new" : "updated"}`
+    );
     return c.json({
       hookURL: `${env.publicBaseURL}/v1/hooks/${encodeURIComponent(installId)}/${hookToken(
         env.hookSecret,
@@ -116,7 +136,8 @@ export function createApp(env: AppEnv): Hono {
 
   app.delete("/v1/live-activities/:activityId", async (c) => {
     const installId = c.get("installId") as string;
-    await env.store.deleteActivity(installId, c.req.param("activityId"));
+    const removed = await env.store.deleteActivity(installId, c.req.param("activityId"));
+    log(`unregister install=${installId8(installId)} ${removed ? "removed" : "absent"}`);
     return c.body(null, 204);
   });
 
@@ -135,10 +156,12 @@ export function createApp(env: AppEnv): Hono {
           apns: env.apns,
           hookSecret: env.hookSecret,
           now: env.now,
+          log,
         }
       );
-    } catch {
+    } catch (error) {
       // A hook must never fail loudly: the Git host would disable it.
+      log(`hook install=${installId8(c.req.param("installId"))} outcome=error error=${error instanceof Error ? error.name : "unknown"}`);
     }
     return c.body(null, 204);
   });

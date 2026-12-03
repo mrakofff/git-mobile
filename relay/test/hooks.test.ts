@@ -18,9 +18,11 @@ const HOOK_PATH = `/v1/hooks/${INSTALL_ID}/${installToken()}`;
 
 let store: MemoryStore;
 let apns: FakeApns;
+let lines: string[];
 let app: ReturnType<typeof createApp>;
 
 beforeEach(() => {
+  lines = [];
   store = new MemoryStore();
   store.clock = () => NOW;
   apns = new FakeApns();
@@ -30,6 +32,7 @@ beforeEach(() => {
     now: () => NOW,
     hookSecret: HOOK_SECRET,
     publicBaseURL: "https://relay.example.com",
+    log: (line) => lines.push(line),
   });
 });
 
@@ -199,6 +202,7 @@ describe("GitLab Pipeline Hook", () => {
       now: () => new Date(NOW.getTime() + 25 * 60 * 60 * 1000),
       hookSecret: HOOK_SECRET,
       publicBaseURL: "https://relay.example.com",
+      log: () => {},
     });
     await late.request(HOOK_PATH, {
       method: "POST",

@@ -14,6 +14,7 @@ function makeEnv(
     now: () => new Date("2026-06-01T12:00:00Z"),
     hookSecret: HOOK_SECRET,
     publicBaseURL: "https://relay.example.com",
+    log: () => {},
     ...overrides,
   };
   return { env, store };
