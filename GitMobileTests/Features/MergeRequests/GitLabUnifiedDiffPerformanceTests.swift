@@ -38,7 +38,11 @@ struct GitLabUnifiedDiffPerformanceTests {
         // Rebaselined 2026-11-21 on a calm simulator host: 10k
         // p95 measured 158–160 ms (stable across load levels);
         // budgets ≈ 2× the measured p95 per fixture size.
-        #expect(oneThousand < 10)
+        // 1k rebaselined 2026-12-03 (calm host, load < 10 at
+        // start, five suites run together): p95 3–13 ms over 7
+        // runs (20 samples at ms scale, one hiccup moves it);
+        // budget ≈ 2× the worst run. Alone it measures ~2.5 ms.
+        #expect(oneThousand < 26)
         #expect(tenThousand < 330)
         #expect(fiftyThousand < 260)
         #expect(warmCache < 2)

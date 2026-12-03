@@ -468,12 +468,16 @@ struct GitLabMarkdownPerformanceTests {
     }
 
     private var mediumParseBudget: Double {
-        // Rebaselined 2026-11-21 on a calm simulator host:
-        // measured p95 32–60 ms → budget ≈ 2× the typical run.
+        // Rebaselined 2026-12-03 on a calm host (load < 10 at
+        // start), five suites run together as in the full suite:
+        // measured p95 163–193 ms over 7 runs → budget ≈ 2× the
+        // worst run. The same suite alone measures 33–34 ms:
+        // parallel suites inflate it ~5×. RELEASE is scaled by the
+        // old 100:70 ratio and was not measured.
 #if DEBUG
-        100
+        380
 #else
-        70
+        265
 #endif
     }
 
