@@ -34,8 +34,13 @@ const stopSweeper = startSweeper(store, config.now);
 const server = serve({ fetch: app.fetch, port: config.port });
 console.log(`[relay] listening on :${config.port}`);
 
+// Railway sends SIGKILL `drainingSeconds` (30, railway.json) after SIGTERM;
+// exit on our own a bit earlier if a connection refuses to drain.
+const SHUTDOWN_TIMEOUT_MS = 25_000;
+
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.on(signal, () => {
+    setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
     stopSweeper();
     server.close(() => {
       void store.close().finally(() => process.exit(0));
