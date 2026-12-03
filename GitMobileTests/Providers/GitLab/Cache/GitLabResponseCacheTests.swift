@@ -261,7 +261,17 @@ struct GitLabResponseCacheTests {
 
             #expect(restored?.lastAccessedAt == accessedAt)
             #expect(dataAfterRead == dataBeforeRead)
-            #expect(modificationDate == accessedAt)
+            // mtime must move forward to the access stamp; comparing it
+            // to the in-memory Date with exact `==` flakes under load
+            // (metadata rounding/timing on the host FS), so assert a
+            // sub-second window instead. A swallowed setAttributes
+            // failure leaves mtime at the stored epoch (1_000) and
+            // still fails this range.
+            #expect(
+                modificationDate.map {
+                    abs($0.timeIntervalSince(accessedAt)) < 1
+                } ?? false
+            )
         }
     }
 
