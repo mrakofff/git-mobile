@@ -594,9 +594,18 @@ struct GitLabIssueCreationModelTests {
             "first"
         context.model.projectSearchText =
             " wallet "
-        try await Task.sleep(
-            for: .milliseconds(80)
-        )
+        // Wait for the debounced load to land instead of a fixed
+        // sleep: under host load the 10 ms debounce can fire late.
+        let deadline =
+            ContinuousClock.now + .seconds(10)
+        while context.model.projectsModel
+            .items.isEmpty,
+            ContinuousClock.now < deadline
+        {
+            try await Task.sleep(
+                for: .milliseconds(5)
+            )
+        }
 
         #expect(
             await service.projectSearches
