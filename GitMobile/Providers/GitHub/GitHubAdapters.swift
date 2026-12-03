@@ -717,8 +717,10 @@ nonisolated struct GitHubRepositoryLoaderAdapter<
         let entries: [GitHubContentEntry]
 
         do {
+            // The repository root is `/contents` with no trailing
+            // path; omitting it would hit the repository object.
             let pathComponent = path.isEmpty
-                ? ""
+                ? "/contents"
                 : "/contents/"
                     + path.split(separator: "/")
                     .map {
