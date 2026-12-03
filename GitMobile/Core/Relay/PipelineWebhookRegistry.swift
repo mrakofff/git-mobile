@@ -76,6 +76,7 @@ final class PipelineWebhookRegistry {
         hookURL: URL
     ) async -> Bool {
         let key = Self.key(service, target)
+        RelayLog.log("webhook track \(target.projectIdentifier)")
         let isFirst = trackers[key, default: []].isEmpty
         trackers[key, default: []].insert(activityID)
         // Later trackers of a verified project only join.
@@ -107,7 +108,7 @@ final class PipelineWebhookRegistry {
             if owner {
                 hooks[key] = nil
                 persist()
-                try? await service.removeHook(for: target, hookID: hookID)
+                await remove(hookID: hookID, target: target, service: service)
             }
             return false
         }
@@ -135,7 +136,23 @@ final class PipelineWebhookRegistry {
             return
         }
         persist()
-        try? await service.removeHook(for: target, hookID: record.hookID)
+        await remove(hookID: record.hookID, target: target, service: service)
+    }
+
+    private func remove(
+        hookID: String,
+        target: RelayLiveActivityRegistration.Target,
+        service: any PipelineWebhookManaging
+    ) async {
+        do {
+            try await service.removeHook(for: target, hookID: hookID)
+            RelayLog.log("webhook removed \(target.projectIdentifier) hook=\(hookID)")
+        } catch {
+            RelayLog.log(
+                "webhook remove failed \(target.projectIdentifier): "
+                    + RelayLog.describe(error)
+            )
+        }
     }
 
     private func createOrFind(
@@ -148,15 +165,20 @@ final class PipelineWebhookRegistry {
         // reset) is ours too, but dead: drop it before creating anew.
         if let old = hooks[key], old.hookURL != hookURL.absoluteString {
             hooks[key] = nil
-            try? await service.removeHook(for: target, hookID: old.hookID)
+            await remove(hookID: old.hookID, target: target, service: service)
         }
-        guard
-            let hookID = try? await service.ensureHook(
+        let hookID: String
+        do {
+            hookID = try await service.ensureHook(
                 for: target,
                 hookURL: hookURL,
                 secret: hookURL.lastPathComponent
             )
-        else {
+        } catch {
+            RelayLog.log(
+                "webhook ensure failed \(target.projectIdentifier): "
+                    + RelayLog.describe(error)
+            )
             return nil
         }
         hooks[key] = HookRecord(

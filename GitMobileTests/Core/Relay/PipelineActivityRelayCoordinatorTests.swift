@@ -149,6 +149,33 @@ private nonisolated final class FakeWebhookService:
     }
 }
 
+/// Collects `RelayLog` lines for the duration of one test. The sink
+/// closure captures only the storage, never the capture itself, so a
+/// replaced sink cannot trigger this object's deinit under the lock.
+private nonisolated final class LogCapture: @unchecked Sendable {
+    private final class Storage: @unchecked Sendable {
+        let lock = NSLock()
+        var lines: [String] = []
+    }
+
+    private let storage = Storage()
+
+    init() {
+        let storage = storage
+        RelayLog.setSink(owner: self) { line in
+            storage.lock.withLock { storage.lines.append(line) }
+        }
+    }
+
+    deinit {
+        RelayLog.clearSink(owner: self)
+    }
+
+    var text: String {
+        storage.lock.withLock { storage.lines.joined(separator: "\n") }
+    }
+}
+
 @Suite("Relay registration lifecycle", .serialized)
 @MainActor
 struct PipelineActivityRelayCoordinatorTests {
@@ -427,6 +454,92 @@ struct PipelineActivityRelayCoordinatorTests {
         #expect(RelayStubURLProtocol.requests.count == 1)
     }
 
+    @Test("A rejected registration says why, and leaks no secret into the log")
+    func rejectedRegistrationIsLoggedWithoutSecrets() async {
+        let log = LogCapture()
+        let coordinator = makeCoordinator(registerStatus: 500)
+        let (activity, tokens) = handle()
+        coordinator.observe(
+            activity,
+            descriptor: descriptor(webhooks: FakeWebhookService())
+        )
+
+        tokens.yield(Data([0xAB, 0xCD]))
+        await waitForRequests(count: 1)
+        try? await Task.sleep(for: .milliseconds(100))
+
+        #expect(log.text.contains("relay register failed: http(500) hookURL=no"))
+        #expect(log.text.contains("push token received length=4"))
+        #expect(!log.text.contains("abcd"))
+        #expect(!log.text.contains("secret"))
+        #expect(!log.text.contains("Bearer"))
+        #expect(!log.text.contains(identity.installID.uuidString))
+    }
+
+    @Test("A failing webhook is logged by reason without the hook token")
+    func webhookFailureIsLoggedWithoutSecrets() async {
+        let log = LogCapture()
+        let service = FakeWebhookService(failEnsure: true)
+        let coordinator = makeCoordinator()
+        let (activity, tokens) = handle()
+        coordinator.observe(
+            activity,
+            descriptor: descriptor(webhooks: service)
+        )
+
+        tokens.yield(Data([0x01]))
+        await waitForCalls(service, count: 1)
+        try? await Task.sleep(for: .milliseconds(100))
+
+        #expect(log.text.contains("relay register ok env=sandbox hookURL=yes"))
+        #expect(log.text.contains("webhook ensure failed gitlab:1: forbidden(403)"))
+        #expect(log.text.contains("webhook NOT in place"))
+        #expect(!log.text.contains("hook-token-1"))
+        #expect(!log.text.contains("/v1/hooks/"))
+    }
+
+    @Test("Client failures are told apart: HTTP status, network, identity")
+    func clientReportsFailureReason() async {
+        let registration = RelayLiveActivityRegistration(
+            activityID: "a",
+            pushToken: "ab",
+            environment: "sandbox",
+            target: .gitlab(projectID: 1, pipelineID: 2),
+            attributes: RelayActivityAttributes(
+                PipelineActivityAttributes(
+                    projectPath: "p",
+                    ref: "main",
+                    pipelineNumber: 1,
+                    webURL: nil
+                )
+            )
+        )
+        RelayStubURLProtocol.reset(registerStatus: 403)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RelayStubURLProtocol.self]
+        let identity = identity
+        let denied = RelayClient(
+            baseURL: URL(string: "https://relay.example.com")!,
+            session: URLSession(configuration: configuration),
+            identityProvider: { identity }
+        )
+        let noIdentity = RelayClient(
+            baseURL: URL(string: "https://relay.example.com")!,
+            session: URLSession(configuration: configuration),
+            identityProvider: { throw RelayKeychainError(status: -1) }
+        )
+
+        #expect(
+            await denied.registerReportingFailure(registration)
+                == .failure(.http(statusCode: 403))
+        )
+        #expect(await denied.register(registration) == nil)
+        #expect(
+            await noIdentity.registerReportingFailure(registration)
+                == .failure(.identityUnavailable)
+        )
+    }
+
     @Test("A hook recorded for an old relay URL is removed before the new one is created")
     func staleRecordedHookIsReplaced() async {
         let defaults = UserDefaults(suiteName: UUID().uuidString)!
@@ -475,6 +588,18 @@ struct PipelineWebhookServiceTests {
     private nonisolated static let hookURL = URL(
         string: "https://relay.example.com/v1/hooks/install-1/hook-token-1"
     )!
+
+    @Test("Failure descriptions name the status and carry no response text")
+    func logDescriptionsAreShort() {
+        #expect(RelayLog.describe(ProviderError.api(.forbidden)) == "forbidden(403)")
+        #expect(RelayLog.describe(ProviderError.api(.server(statusCode: 502))) == "server(502)")
+        #expect(
+            RelayLog.describe(ProviderError.insufficientAccess(required: .write))
+                == "insufficientAccess(write)"
+        )
+        #expect(RelayLog.describe(GitHubRESTClientError.notFound) == "notFound(404)")
+        #expect(RelayLog.describe(URLError(.notConnectedToInternet)) == "connectivity(-1009)")
+    }
 
     // GitHub
 

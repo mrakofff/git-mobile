@@ -223,6 +223,13 @@ final class PipelineActivityTracker {
         let attributes =
             PipelineActivityStateMapper.attributes(for: pipeline)
         do {
+            let wantsPushToken =
+                relayDescriptor != nil && relayCoordinator.isConfigured
+            RelayLog.log(
+                "activity request pushType=\(wantsPushToken ? "token" : "none") "
+                    + "descriptor=\(relayDescriptor != nil) "
+                    + "relayConfigured=\(relayCoordinator.isConfigured)"
+            )
             let activity = try host.request(
                 attributes: attributes,
                 state: PipelineActivityStateMapper.contentState(
@@ -231,8 +238,7 @@ final class PipelineActivityTracker {
                     now: now()
                 ),
                 staleDate: staleDate(),
-                wantsPushToken: relayDescriptor != nil
-                    && relayCoordinator.isConfigured
+                wantsPushToken: wantsPushToken
             )
             let id = activity?.id ?? ""
             if let activity, let relayDescriptor {

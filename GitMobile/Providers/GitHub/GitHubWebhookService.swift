@@ -67,8 +67,12 @@ nonisolated struct GitHubWebhookService<
         if let hook = existing.first(where: {
             $0.config?.url == hookURL.absoluteString
         }) {
+            RelayLog.log("webhook github \(owner)/\(repo) existing hook=\(hook.id)")
             return String(hook.id)
         }
+        RelayLog.log(
+            "webhook github \(owner)/\(repo) none among \(existing.count), creating"
+        )
         let created = try await client.send(
             Self.createRequest(
                 path: path,
@@ -76,6 +80,7 @@ nonisolated struct GitHubWebhookService<
                 secret: secret
             )
         )
+        RelayLog.log("webhook github \(owner)/\(repo) created hook=\(created.id)")
         return String(created.id)
     }
 

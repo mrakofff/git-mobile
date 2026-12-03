@@ -89,8 +89,12 @@ nonisolated struct GitLabWebhookService: PipelineWebhookManaging {
         if let hook = existing.first(where: {
             $0.url == hookURL.absoluteString
         }) {
+            RelayLog.log("webhook gitlab project=\(projectID) existing hook=\(hook.id)")
             return String(hook.id)
         }
+        RelayLog.log(
+            "webhook gitlab project=\(projectID) none among \(existing.count), creating"
+        )
         let created = try await client.send(
             GitLabWebhookEndpoints.create(
                 projectID: projectID,
@@ -98,6 +102,7 @@ nonisolated struct GitLabWebhookService: PipelineWebhookManaging {
                 token: secret
             )
         )
+        RelayLog.log("webhook gitlab project=\(projectID) created hook=\(created.id)")
         return String(created.id)
     }
 

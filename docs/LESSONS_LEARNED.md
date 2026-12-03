@@ -203,3 +203,8 @@ untracked, commit в воркспейсе, `git checkout --` + `git clean -fd` �
 - GitHub-вебхук подписывает **сырое тело**: HMAC считать по байтам запроса до JSON.parse; `content_type` обязан быть `json`, иначе payload придёт form-encoded.
 - Вебхуки приходят вразнобой (`workflow_job` completed может обогнать in_progress): статус джоба/рана только вперёд, иначе активность «откатывается».
 - Swift Testing: `#require` внутри аргумента другого `#require` падает «recursive expansion of macro» — разбивать на две строки. Вложенный `struct Body` в generic-функции не компилируется — выносить на уровень файла.
+
+## Диагностика relay (LSDGM-31)
+- Тихий `try?`/`return` в цепочке relay → «ничего не работает, непонятно где»: у каждого звена своя строка лога (`RelayLog` в приложении, `logger.ts` на сервере), причины отказа — значением (`Result<_, Failure>`), а не `nil`.
+- Логи relay и приложения — только факты: путь `/v1/hooks/<id8>/***`, статусы, причины; ни hookToken, ни bearer, ни push-токена. Тест на «секрет не в строке лога» обязателен для нового лог-места.
+- Test-seam на `nonisolated(unsafe) static var`, который пишут из теста и читают из осиротевших `Task`: гонка валит весь раннер («Crash: _applyScopingTraits»). Доступ — только под `NSLock`.

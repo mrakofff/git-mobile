@@ -127,7 +127,7 @@ nonisolated struct RelayEnvironment:
 /// Requests carry `X-Install-Id` + `Authorization: Bearer` from
 /// `RelayInstallIdentity`. A well-behaved failure mode matters more
 /// than completeness here: every failure is swallowed into `nil`/`false`
-/// and the app keeps updating locally.
+/// (the reason goes to `RelayLog`) and the app keeps updating locally.
 @MainActor
 final class RelayClient {
     private let baseURL: URL
@@ -153,6 +153,29 @@ final class RelayClient {
         return URLSession(configuration: configuration)
     }
 
+    /// Why a relay call produced nothing. Only facts, no secrets.
+    enum Failure: Error, Equatable, Sendable, CustomStringConvertible {
+        case encoding
+        case identityUnavailable
+        case network(URLError.Code)
+        case invalidResponse
+        case http(statusCode: Int)
+        case badResponseBody
+        case badHookURL
+
+        var description: String {
+            switch self {
+            case .encoding: "encoding"
+            case .identityUnavailable: "identity"
+            case let .network(code): "network(\(code.rawValue))"
+            case .invalidResponse: "invalidResponse"
+            case let .http(statusCode): "http(\(statusCode))"
+            case .badResponseBody: "badResponseBody"
+            case .badHookURL: "badHookURL"
+            }
+        }
+    }
+
     /// Registers or refreshes a tracked pipeline. Returns the webhook
     /// URL the relay wants the Git host to post to (`hookURL`), or
     /// `nil` when the relay did not accept the registration; the caller
@@ -160,22 +183,39 @@ final class RelayClient {
     func register(
         _ registration: RelayLiveActivityRegistration
     ) async -> URL? {
+        try? await registerReportingFailure(registration).get()
+    }
+
+    /// Same as `register`, but says why nothing came back.
+    func registerReportingFailure(
+        _ registration: RelayLiveActivityRegistration
+    ) async -> Result<URL, Failure> {
         guard let body = Self.encode(registration) else {
-            return nil
+            return .failure(.encoding)
         }
         let url = baseURL.appendingPathComponent("v1/live-activities")
+        let data: Data
+        switch await send(.post, url: url, body: body) {
+        case let .success(received):
+            data = received
+        case let .failure(failure):
+            return .failure(failure)
+        }
         guard
-            let data = await send(.post, url: url, body: body),
             let response = try? JSONDecoder().decode(
                 RegisterResponse.self,
                 from: data
-            ),
+            )
+        else {
+            return .failure(.badResponseBody)
+        }
+        guard
             let hookURL = URL(string: response.hookURL),
             ["https", "http"].contains(hookURL.scheme?.lowercased())
         else {
-            return nil
+            return .failure(.badHookURL)
         }
-        return hookURL
+        return .success(hookURL)
     }
 
     private struct RegisterResponse: Decodable {
@@ -195,7 +235,12 @@ final class RelayClient {
         let url = baseURL.appendingPathComponent(
             "v1/live-activities/\(encoded)"
         )
-        _ = await send(.delete, url: url, body: nil)
+        switch await send(.delete, url: url, body: nil) {
+        case .success:
+            RelayLog.log("relay unregister ok")
+        case let .failure(failure):
+            RelayLog.log("relay unregister failed: \(failure)")
+        }
     }
 
     private enum Method: String {
@@ -203,14 +248,14 @@ final class RelayClient {
         case delete
     }
 
-    /// The response body when the relay answered 2xx; `nil` otherwise.
+    /// The response body when the relay answered 2xx; the reason otherwise.
     private func send(
         _ method: Method,
         url: URL,
         body: Data?
-    ) async -> Data? {
+    ) async -> Result<Data, Failure> {
         guard let identity = try? identityProvider() else {
-            return nil
+            return .failure(.identityUnavailable)
         }
         var request = URLRequest(url: url)
         request.httpMethod = method.rawValue
@@ -221,18 +266,22 @@ final class RelayClient {
         do {
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else {
-                return nil
+                return .failure(.invalidResponse)
             }
             // 401 means the relay lost our row (restored from backup,
             // server reset). Delete and regenerate on next call.
             if http.statusCode == 401 {
                 RelayInstallIdentity.delete()
             }
-            return (200..<300).contains(http.statusCode) ? data : nil
+            return (200..<300).contains(http.statusCode)
+                ? .success(data)
+                : .failure(.http(statusCode: http.statusCode))
         } catch {
             // Network hiccups are normal; the activity keeps updating
             // locally while the app is alive.
-            return nil
+            return .failure(
+                .network((error as? URLError)?.code ?? .unknown)
+            )
         }
     }
 

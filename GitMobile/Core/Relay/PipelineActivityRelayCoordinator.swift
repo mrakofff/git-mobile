@@ -58,10 +58,15 @@ final class PipelineActivityRelayCoordinator {
         _ activity: PipelineActivityHandle,
         descriptor: PipelineActivityRelayDescriptor
     ) {
+        let activityID = activity.id
+        RelayLog.log(
+            "observe activity=\(Self.short(activityID)) "
+                + "client=\(client != nil) "
+                + "webhooks=\(descriptor.webhooks != nil)"
+        )
         guard client != nil else {
             return
         }
-        let activityID = activity.id
         let tokens = activity.pushTokens
         records[activityID] = Record(
             attributes: activity.attributes,
@@ -71,8 +76,10 @@ final class PipelineActivityRelayCoordinator {
             observationTask: Task { [weak self] in
                 for await tokenData in tokens {
                     guard let token = Self.tokenHex(tokenData) else {
+                        RelayLog.log("push token empty, ignored")
                         continue
                     }
+                    RelayLog.log("push token received length=\(token.count)")
                     await self?.register(
                         activityID: activityID,
                         token: token
@@ -88,6 +95,10 @@ final class PipelineActivityRelayCoordinator {
         guard let record = records.removeValue(forKey: activityID) else {
             return
         }
+        RelayLog.log(
+            "stop activity=\(Self.short(activityID)) "
+                + "hasTarget=\(record.target != nil)"
+        )
         record.observationTask?.cancel()
         let client = client
         let webhooks = webhooks
@@ -97,6 +108,7 @@ final class PipelineActivityRelayCoordinator {
                 let target = record.target,
                 let service = record.descriptor.webhooks
             {
+                RelayLog.log("untrack \(target.projectIdentifier)")
                 await webhooks.untrack(
                     activityID: activityID,
                     target: target,
@@ -113,19 +125,27 @@ final class PipelineActivityRelayCoordinator {
         guard
             let client,
             let record = records[activityID],
-            record.lastRegisteredToken != token,
-            let target = await record.descriptor.makeTarget()
+            record.lastRegisteredToken != token
         else {
+            RelayLog.log("register skipped: unknown activity or token already sent")
             return
         }
+        guard let target = await record.descriptor.makeTarget() else {
+            RelayLog.log("makeTarget returned nil, nothing registered")
+            return
+        }
+        RelayLog.log(
+            "target resolved \(target.provider) \(target.projectIdentifier)"
+        )
         // Tracking may have stopped while the target was resolved;
         // registering now would leave a row nobody unregisters.
         guard records[activityID] != nil else {
+            RelayLog.log("stopped while target resolved, not registering")
             return
         }
         records[activityID]?.lastRegisteredToken = token
         records[activityID]?.target = target
-        let hookURL = await client.register(
+        let registration = await client.registerReportingFailure(
             RelayLiveActivityRegistration(
                 activityID: activityID,
                 pushToken: token,
@@ -134,11 +154,27 @@ final class PipelineActivityRelayCoordinator {
                 attributes: RelayActivityAttributes(record.attributes)
             )
         )
+        let hookURL: URL?
+        switch registration {
+        case let .success(url):
+            hookURL = url
+            RelayLog.log(
+                "relay register ok env=\(environment.rawValue) hookURL=yes"
+            )
+        case let .failure(failure):
+            hookURL = nil
+            RelayLog.log(
+                "relay register failed: \(failure) hookURL=no"
+            )
+        }
         guard
             let hookURL,
             let service = record.descriptor.webhooks,
             records[activityID] != nil
         else {
+            if hookURL != nil {
+                RelayLog.log("no webhook step: provider has none or stopped")
+            }
             // FALLBACK POINT (silent-push stage, not built yet): the
             // relay did not accept the registration or the provider has
             // no webhook support, so nothing delivers events while the
@@ -152,11 +188,16 @@ final class PipelineActivityRelayCoordinator {
             service: service,
             hookURL: hookURL
         )
+        RelayLog.log("webhook \(hooked ? "in place" : "NOT in place")")
         if !hooked {
             // FALLBACK POINT (silent-push stage, not built yet): the
             // webhook could not be created (no Maintainer/admin rights,
             // host unreachable). Same local-only behaviour for now.
         }
+    }
+
+    private static func short(_ activityID: String) -> String {
+        String(activityID.prefix(8))
     }
 
     private static func tokenHex(
