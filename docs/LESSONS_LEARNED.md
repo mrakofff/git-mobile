@@ -197,3 +197,9 @@ untracked, commit в воркспейсе, `git checkout --` + `git clean -fd` �
 
 ## Приёмка
 - Воркспейс создавай только привязанным к тикету (`orca worktree` create c флагом Linear-issue); поимённый create без тикета оставляет worktree неприкреплённым к карточке.
+
+## Relay и вебхуки (LSDGM-28)
+- `POST /projects/:id/hooks` в GitLab включает `push_events` по умолчанию: при создании хука для relay явно слать `push_events:false`, иначе каждый push шлёт лишний вызов.
+- GitHub-вебхук подписывает **сырое тело**: HMAC считать по байтам запроса до JSON.parse; `content_type` обязан быть `json`, иначе payload придёт form-encoded.
+- Вебхуки приходят вразнобой (`workflow_job` completed может обогнать in_progress): статус джоба/рана только вперёд, иначе активность «откатывается».
+- Swift Testing: `#require` внутри аргумента другого `#require` падает «recursive expansion of macro» — разбивать на две строки. Вложенный `struct Body` в generic-функции не компилируется — выносить на уровень файла.
