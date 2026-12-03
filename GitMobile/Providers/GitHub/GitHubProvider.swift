@@ -881,7 +881,33 @@ nonisolated struct GitHubProvider: GitProvider {
             markdownImageLoader: markdownImageLoader,
             markdownMediaLoader: markdownMediaLoader,
             avatarImageLoader: avatarImageLoader,
-            diffRenderer: GitLabDiffRenderer()
+            diffRenderer: GitLabDiffRenderer(),
+            pipelineRelay: PipelineRelayDescriptorFactory { route in
+                PipelineActivityRelayDescriptor(
+                    makeTarget: {
+                        // GitHub routes carry the numeric repository
+                        // id; the relay matches by owner/name.
+                        guard
+                            let fullPath = try? await resolver.resolve(
+                                repositoryID: route.projectID
+                            ),
+                            let separator = fullPath.firstIndex(of: "/")
+                        else {
+                            return nil
+                        }
+                        return .github(
+                            owner: String(fullPath[..<separator]),
+                            repo: String(
+                                fullPath[
+                                    fullPath.index(after: separator)...
+                                ]
+                            ),
+                            runID: route.pipelineID
+                        )
+                    },
+                    webhooks: GitHubWebhookService(client: client)
+                )
+            }
         )
     }
 }

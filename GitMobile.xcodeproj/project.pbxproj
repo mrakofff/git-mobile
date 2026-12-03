@@ -50,6 +50,7 @@
 		A10000000000000000000008 /* GitMobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GitMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000009 /* GitMobileTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GitMobileTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000040 /* Pro.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Pro.plist; sourceTree = "<group>"; };
+		A10000000000000000000045 /* GitMobileApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GitMobileApp.entitlements; sourceTree = "<group>"; };
 		A10000000000000000000042 /* GitMobile.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = GitMobile.storekit; sourceTree = "<group>"; };
 		C10000000000000000000003 /* GitMobileWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GitMobileWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C10000000000000000000004 /* GitMobileWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GitMobileWidgets-Info.plist"; sourceTree = "<group>"; };
@@ -123,6 +124,7 @@
 			children = (
 				A10000000000000000000040 /* Pro.plist */,
 				A10000000000000000000042 /* GitMobile.storekit */,
+				A10000000000000000000045 /* GitMobileApp.entitlements */,
 				C10000000000000000000004 /* GitMobileWidgets-Info.plist */,
 				A10000000000000000000044 /* Shared.xcconfig */,
 			);
@@ -451,7 +453,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Configuration/GitMobile.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Configuration/GitMobileApp.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -493,7 +495,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Configuration/GitMobile.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Configuration/GitMobileApp.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;

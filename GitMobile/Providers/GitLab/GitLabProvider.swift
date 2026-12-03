@@ -212,7 +212,21 @@ nonisolated struct GitLabProvider: GitProvider {
                 accountID: accountID,
                 imageLoader: avatarBackingLoader
             ),
-            diffRenderer: GitLabDiffRenderer()
+            diffRenderer: GitLabDiffRenderer(),
+            pipelineRelay: PipelineRelayDescriptorFactory { route in
+                PipelineActivityRelayDescriptor(
+                    makeTarget: {
+                        .gitlab(
+                            projectID: route.projectID,
+                            pipelineID: route.pipelineID
+                        )
+                    },
+                    webhooks: GitLabWebhookService(
+                        client: client,
+                        apiBaseURL: session.host.apiBaseURL
+                    )
+                )
+            }
         )
     }
 }

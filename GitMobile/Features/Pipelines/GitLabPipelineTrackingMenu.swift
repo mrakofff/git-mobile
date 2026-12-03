@@ -2,7 +2,9 @@ import SwiftUI
 
 /// Toolbar menu on the pipeline detail: follow this pipeline on the Lock
 /// Screen, or follow every pipeline of its branch or project (Pro).
-/// Everything runs while the app is open; there is no push.
+/// Updates come from the running app; with the update relay configured
+/// the Lock Screen card keeps refreshing in the background too (the
+/// app sets up a Git host webhook that feeds the relay).
 struct GitLabPipelineTrackingMenu: View {
     let accountID: GitLabAccountID
     /// Route without a stage focus.
@@ -16,6 +18,8 @@ struct GitLabPipelineTrackingMenu: View {
     private var tracker: PipelineActivityTracker?
     @Environment(ProEntitlementStore.self)
     private var proStore: ProEntitlementStore?
+    @Environment(\.pipelineRelayDescriptors)
+    private var relayDescriptors
 
     private var key: PipelineActivityTracker.Key {
         PipelineActivityTracker.Key(accountID: accountID, route: route)
@@ -119,6 +123,7 @@ struct GitLabPipelineTrackingMenu: View {
         let loader = loader
         let pipeline = pipeline
         let stages = stages
+        let relayDescriptor = relayDescriptors.descriptor(route)
         Task {
             if tracker.isTracking(key) {
                 await tracker.stop(key)
@@ -130,7 +135,8 @@ struct GitLabPipelineTrackingMenu: View {
                     key,
                     pipeline: pipeline,
                     stages: stages,
-                    isProActive: proStore?.isProActive ?? false
+                    isProActive: proStore?.isProActive ?? false,
+                    relayDescriptor: relayDescriptor
                 ) {
                     PipelineDetailActivitySource(
                         accountID: accountID,

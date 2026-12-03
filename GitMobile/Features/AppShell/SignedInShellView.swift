@@ -710,6 +710,10 @@ struct SignedInShellView: View {
             pipelineActionService
         )
         .environment(
+            \.pipelineRelayDescriptors,
+            sessionProviders.pipelineRelay
+        )
+        .environment(
             \.providerManifest,
             providerManifest
         )
@@ -724,6 +728,7 @@ struct SignedInShellView: View {
         .task(id: accountID) {
             let accountID = accountID
             let loader = sessionProviders.pipelineLoader
+            let relayDescriptors = sessionProviders.pipelineRelay
             pipelineActivityTracker?.register(
                 accountID: accountID,
                 makeSource: { route in
@@ -733,6 +738,7 @@ struct SignedInShellView: View {
                         loader: loader
                     )
                 },
+                makeRelayDescriptor: relayDescriptors.descriptor,
                 finder: sessionProviders.projectOverviewLoader
                     as? any GitLabProjectPipelineFinding
             )

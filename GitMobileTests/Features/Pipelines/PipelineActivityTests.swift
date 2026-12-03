@@ -688,11 +688,12 @@ final class FakeActivityHost: PipelineActivityHosting {
     func request(
         attributes: PipelineActivityAttributes,
         state: PipelineActivityAttributes.ContentState,
-        staleDate: Date?
-    ) throws -> String {
+        staleDate: Date?,
+        wantsPushToken: Bool
+    ) throws -> PipelineActivityHandle? {
         let id = "activity-\(requests.count + 1)"
         requests.append(Request(id: id, attributes: attributes))
-        return id
+        return nil
     }
 
     func update(

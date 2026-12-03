@@ -23,12 +23,17 @@ protocol PipelineActivitySource {
 @MainActor
 protocol PipelineActivityHosting {
     var areActivitiesEnabled: Bool { get }
-    /// Returns the new activity's identifier.
+    /// Returns a handle to the new activity, including its push-token
+    /// stream when `wantsPushToken` is satisfied. Activities created
+    /// while a relay client is configured use `pushType: .token` so the
+    /// process gets a push token even while backgrounded; hosts that
+    /// cannot provide one run token-free.
     func request(
         attributes: PipelineActivityAttributes,
         state: PipelineActivityAttributes.ContentState,
-        staleDate: Date?
-    ) throws -> String
+        staleDate: Date?,
+        wantsPushToken: Bool
+    ) throws -> PipelineActivityHandle?
     func update(
         id: String,
         state: PipelineActivityAttributes.ContentState,
@@ -45,6 +50,15 @@ protocol PipelineActivityHosting {
 nonisolated enum PipelineActivityDismissal: Equatable, Sendable {
     case immediate
     case after(TimeInterval)
+}
+
+/// A started Live Activity without exposing ActivityKit to callers:
+/// identity plus the push-token stream (`pushType: .token` hosts only;
+/// token-free hosts yield an empty stream).
+nonisolated struct PipelineActivityHandle: Sendable {
+    let id: String
+    let attributes: PipelineActivityAttributes
+    var pushTokens: AsyncStream<Data>
 }
 
 /// Starts, updates and ends Live Activities for pipelines the user
@@ -88,6 +102,10 @@ final class PipelineActivityTracker {
         let source: any PipelineActivitySource
         /// Set when a subscription started this activity.
         let subscriptionID: String?
+        /// Present when the pipeline's provider supports the relay;
+        /// the tracker hands it to the coordinator together with the
+        /// requested activity.
+        let relayDescriptor: PipelineActivityRelayDescriptor?
         var task: Task<Void, Never>?
         var isPolling = false
     }
@@ -97,6 +115,9 @@ final class PipelineActivityTracker {
     private struct Binding {
         let makeSource:
             @MainActor (GitLabPipelineRoute) -> any PipelineActivitySource
+        let makeRelayDescriptor:
+            @MainActor (GitLabPipelineRoute)
+            -> PipelineActivityRelayDescriptor?
         let finder: (any GitLabProjectPipelineFinding)?
     }
 
@@ -114,6 +135,8 @@ final class PipelineActivityTracker {
     @ObservationIgnored private var nextOrder = 0
     @ObservationIgnored private let host: any PipelineActivityHosting
     @ObservationIgnored private let store: any PipelineSubscriptionStoring
+    @ObservationIgnored private let relayCoordinator:
+        PipelineActivityRelayCoordinator
     @ObservationIgnored private let pollInterval: Duration
     @ObservationIgnored private let subscriptionInterval: Duration
     @ObservationIgnored private let staleAfter: TimeInterval
@@ -125,6 +148,16 @@ final class PipelineActivityTracker {
             ActivityKitPipelineActivityHost(),
         store: any PipelineSubscriptionStoring =
             UserDefaultsPipelineSubscriptionStore(),
+        relayCoordinator: PipelineActivityRelayCoordinator =
+            PipelineActivityRelayCoordinator(
+                client: RelayConfiguration.baseURL().map {
+                    RelayClient(baseURL: $0)
+                },
+                environment: RelayEnvironment.current(
+                    isDebugConfiguration: PipelineActivityTracker
+                        .isDebugBuild
+                )
+            ),
         pollInterval: Duration = .seconds(15),
         subscriptionInterval: Duration = .seconds(30),
         staleAfter: TimeInterval = 90,
@@ -135,6 +168,7 @@ final class PipelineActivityTracker {
     ) {
         self.host = host
         self.store = store
+        self.relayCoordinator = relayCoordinator
         self.pollInterval = pollInterval
         self.subscriptionInterval = subscriptionInterval
         self.staleAfter = staleAfter
@@ -143,19 +177,29 @@ final class PipelineActivityTracker {
         subscriptions = store.load()
     }
 
+    private static var isDebugBuild: Bool {
+        #if DEBUG
+            true
+        #else
+            false
+        #endif
+    }
+
     func isTracking(_ key: Key) -> Bool {
         entries[key]?.phase == .tracking
     }
 
     /// Starts tracking `pipeline`. `makeSource` is called once per
     /// activity (and again if Retry restarts it) and supplies the
-    /// polling data.
+    /// polling data. `relayDescriptor` (optional) lets the provider
+    /// hand the relay the tracking target and the webhook service.
     func start(
         _ key: Key,
         pipeline: GitLabPipeline,
         stages: [GitLabPipelineStage],
         isProActive: Bool,
         subscriptionID: String? = nil,
+        relayDescriptor: PipelineActivityRelayDescriptor? = nil,
         makeSource:
             @escaping @MainActor () -> any PipelineActivitySource
     ) async -> StartResult {
@@ -179,15 +223,22 @@ final class PipelineActivityTracker {
         let attributes =
             PipelineActivityStateMapper.attributes(for: pipeline)
         do {
-            let id = try host.request(
+            let activity = try host.request(
                 attributes: attributes,
                 state: PipelineActivityStateMapper.contentState(
                     pipeline: pipeline,
                     stages: stages,
                     now: now()
                 ),
-                staleDate: staleDate()
+                staleDate: staleDate(),
+                wantsPushToken: relayDescriptor != nil
+                    && relayCoordinator.isConfigured
             )
+            let id = activity?.id ?? ""
+            if let activity, let relayDescriptor {
+                relayCoordinator.observe(activity, descriptor: relayDescriptor)
+            }
+
             nextOrder += 1
             entries[key] = Entry(
                 activityID: id,
@@ -195,7 +246,8 @@ final class PipelineActivityTracker {
                 order: nextOrder,
                 makeSource: makeSource,
                 source: makeSource(),
-                subscriptionID: subscriptionID
+                subscriptionID: subscriptionID,
+                relayDescriptor: relayDescriptor
             )
             startPolling(key)
             return .started
@@ -266,15 +318,21 @@ final class PipelineActivityTracker {
 
     /// Called by the signed-in shell: from now on the account's
     /// subscriptions can be followed while the app is open.
+    /// `makeRelayDescriptor` gives subscription-spawned activities the
+    /// provider's relay recipe (nil = provider has none).
     func register(
         accountID: GitLabAccountID,
         makeSource:
             @escaping @MainActor (GitLabPipelineRoute)
             -> any PipelineActivitySource,
+        makeRelayDescriptor:
+            @escaping @MainActor (GitLabPipelineRoute)
+            -> PipelineActivityRelayDescriptor? = { _ in nil },
         finder: (any GitLabProjectPipelineFinding)?
     ) {
         bindings[accountID] = Binding(
             makeSource: makeSource,
+            makeRelayDescriptor: makeRelayDescriptor,
             finder: finder
         )
         startSubscriptionPolling()
@@ -413,7 +471,8 @@ final class PipelineActivityTracker {
                 pipeline: pipeline,
                 stages: stages,
                 isProActive: true,
-                subscriptionID: subscription.id
+                subscriptionID: subscription.id,
+                relayDescriptor: binding.makeRelayDescriptor(route)
             ) { source }
         }
     }
@@ -443,6 +502,7 @@ final class PipelineActivityTracker {
             entries[key]?.phase = .finished
             entries[key]?.task?.cancel()
             entries[key]?.task = nil
+            relayCoordinator.stop(activityID: entry.activityID)
             await host.end(
                 id: entry.activityID,
                 state: state,
@@ -462,6 +522,7 @@ final class PipelineActivityTracker {
             state: nil,
             dismissal: .immediate
         )
+        relayCoordinator.stop(activityID: entry.activityID)
         entries[key] = nil
         _ = await start(
             key,
@@ -469,6 +530,7 @@ final class PipelineActivityTracker {
             stages: stages,
             isProActive: true,
             subscriptionID: entry.subscriptionID,
+            relayDescriptor: entry.relayDescriptor,
             makeSource: entry.makeSource
         )
     }
@@ -541,6 +603,7 @@ final class PipelineActivityTracker {
             return
         }
         entry.task?.cancel()
+        relayCoordinator.stop(activityID: entry.activityID)
         await host.end(
             id: entry.activityID,
             state: nil,
@@ -563,16 +626,41 @@ struct ActivityKitPipelineActivityHost: PipelineActivityHosting {
     func request(
         attributes: PipelineActivityAttributes,
         state: PipelineActivityAttributes.ContentState,
-        staleDate: Date?
-    ) throws -> String {
-        try Activity.request(
+        staleDate: Date?,
+        wantsPushToken: Bool
+    ) throws -> PipelineActivityHandle? {
+        let activity = try Activity.request(
             attributes: attributes,
             content: ActivityContent(
                 state: state,
                 staleDate: staleDate
             ),
-            pushType: nil
-        ).id
+            pushType: wantsPushToken ? .token : nil
+        )
+        return Self.handle(for: activity)
+    }
+
+    private static func handle(
+        for activity: Activity<PipelineActivityAttributes>?
+    ) -> PipelineActivityHandle? {
+        guard let activity else {
+            return nil
+        }
+        return PipelineActivityHandle(
+            id: activity.id,
+            attributes: activity.attributes,
+            pushTokens: AsyncStream { continuation in
+                let task = Task {
+                    for await token in activity.pushTokenUpdates {
+                        continuation.yield(token)
+                    }
+                    continuation.finish()
+                }
+                continuation.onTermination = { _ in
+                    task.cancel()
+                }
+            }
+        )
     }
 
     nonisolated func update(

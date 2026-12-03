@@ -210,6 +210,12 @@ where Transport: GitLabHTTPTransport {
         host.apiBaseURL
     }
 
+    /// The authorization requests currently go out with, including a
+    /// refreshed token after a reactive OAuth refresh.
+    func currentAuthorization() -> GitHubAuthorization {
+        authorizationBox.get()
+    }
+
     init(
         host: GitHubHost,
         authorization: GitHubAuthorization,

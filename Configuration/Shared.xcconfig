@@ -11,4 +11,5 @@
 //   GITHUB_COM_OAUTH_CLIENT_ID       → GitHubComOAuthClientID
 //   GITHUB_COM_OAUTH_CLIENT_SECRET   → GitHubComOAuthClientSecret
 //   SUBSCRIPTION_PRODUCT_ID          → SubscriptionProductID
+//   GITMOBILE_RELAY_BASE_URL         → GitMobileRelayBaseURL
 #include? "Secrets.xcconfig"

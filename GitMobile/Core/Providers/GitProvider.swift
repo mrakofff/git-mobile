@@ -304,6 +304,9 @@ nonisolated struct SessionProviders: Sendable {
     let markdownMediaLoader: any MarkdownMediaLoading
     let avatarImageLoader: any AvatarImageLoading
     let diffRenderer: any DiffRendering
+    /// Hands tracked pipelines to the update relay; `.none` for
+    /// providers the relay has no webhook for.
+    let pipelineRelay: PipelineRelayDescriptorFactory
 
     init(
         issueLoader: any IssueLoading,
@@ -355,7 +358,8 @@ nonisolated struct SessionProviders: Sendable {
         markdownMediaLoader: any
             MarkdownMediaLoading,
         avatarImageLoader: any AvatarImageLoading,
-        diffRenderer: any DiffRendering
+        diffRenderer: any DiffRendering,
+        pipelineRelay: PipelineRelayDescriptorFactory = .none
     ) {
         self.issueLoader = issueLoader
         self.mergeRequestLoader = mergeRequestLoader
@@ -397,6 +401,7 @@ nonisolated struct SessionProviders: Sendable {
         self.markdownMediaLoader = markdownMediaLoader
         self.avatarImageLoader = avatarImageLoader
         self.diffRenderer = diffRenderer
+        self.pipelineRelay = pipelineRelay
     }
 }
 
