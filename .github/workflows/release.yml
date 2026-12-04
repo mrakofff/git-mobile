@@ -20,7 +20,9 @@ permissions:
 jobs:
   testflight:
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: macos-15
+    # Self-hosted (station) — GitHub-hosted macos-15 starves in the
+    # hosted queue during capacity crunches.
+    runs-on: [self-hosted]
     # Owner sets branch/tag protection and reviewers on this environment.
     environment: release
     timeout-minutes: 90
