@@ -54,11 +54,14 @@ jobs:
           echo "$(brew --prefix ruby)/bin" >> "$GITHUB_PATH"
           bundle install
 
+      # The xcconfig keys must keep their app names (GITHUB_COM_*), but
+      # Actions rejects secret names starting with GITHUB_ - hence the
+      # GH_COM_* secrets mapped into the GITHUB_COM_* env vars below.
       - name: Write Configuration/Secrets.xcconfig from repository secrets
         env:
           GITLAB_COM_OAUTH_APPLICATION_ID: ${{ secrets.GITLAB_COM_OAUTH_APPLICATION_ID }}
-          GITHUB_COM_OAUTH_CLIENT_ID: ${{ secrets.GITHUB_COM_OAUTH_CLIENT_ID }}
-          GITHUB_COM_OAUTH_CLIENT_SECRET: ${{ secrets.GITHUB_COM_OAUTH_CLIENT_SECRET }}
+          GITHUB_COM_OAUTH_CLIENT_ID: ${{ secrets.GH_COM_OAUTH_CLIENT_ID }}
+          GITHUB_COM_OAUTH_CLIENT_SECRET: ${{ secrets.GH_COM_OAUTH_CLIENT_SECRET }}
           SUBSCRIPTION_PRODUCT_ID: ${{ secrets.SUBSCRIPTION_PRODUCT_ID }}
           GITMOBILE_RELAY_BASE_URL: ${{ secrets.GITMOBILE_RELAY_BASE_URL }}
         run: |
