@@ -111,7 +111,7 @@ platform :ios do
 
     build_app(
       scheme: "GitMobile",
-      export_method: "app-store-connect",
+      export_method: "app-store",
       export_options: signing[:export_options],
       xcargs: signing_xcargs(signing, creds),
       derived_data_path: File.join(PROJECT_ROOT, ".deriveddata"),
@@ -133,7 +133,7 @@ platform :ios do
 
     build_app(
       scheme: "GitMobile",
-      export_method: "app-store-connect",
+      export_method: "app-store",
       export_options: signing[:export_options],
       xcargs: signing_xcargs(signing, creds),
       derived_data_path: File.join(PROJECT_ROOT, ".deriveddata"),
