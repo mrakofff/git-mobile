@@ -123,6 +123,9 @@ private struct PipelineStatusIcon: View {
         let style = PipelineActivityStyle(status: status)
         Image(systemName: style.systemImage)
             .foregroundStyle(style.color)
+            // WidgetKit проигрывает indefinite-эффекты сам, обновления из
+            // приложения не нужны.
+            .symbolEffect(.rotate, isActive: status == .running)
             .accessibilityLabel(status.title)
     }
 }
