@@ -191,6 +191,11 @@ platform :ios do
     require "base64"
     keychain_password = SecureRandom.hex(24)
     keychain_path = File.join(Dir.tmpdir, "gitmobile-signing.keychain")
+    # The self-hosted runner is not ephemeral: a keychain left behind by
+    # a previous run makes create_keychain skip creation and then fail
+    # to unlock it with this run's password. Delete the leftover first.
+    require "fileutils"
+    FileUtils.rm_f(keychain_path)
     UI.message("Creating temporary signing keychain #{keychain_path}")
     create_keychain(
       # :path (full path), not :name — the two conflict in create_keychain.
