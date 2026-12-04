@@ -2,8 +2,8 @@ name: CI (app)
 
 # Swift build of the iOS app. Relay changes run in their own workflow
 # (relay-ci.yml); the signed release runs on the self-hosted runner
-# (release.yml). Everything in CI waits in the GitHub-hosted queue —
-# only the deploy pins our own machine.
+# (release.yml). All macOS jobs run on the self-hosted runner: hosted
+# macos-15 starves in the queue, Linux jobs stay hosted.
 
 on:
   push:
@@ -20,7 +20,9 @@ permissions:
 jobs:
   app-build:
     name: app · build
-    runs-on: macos-15
+    # Hosted macos-15 starves in the queue under capacity crunches; the
+    # app build works fine on our own runner, same as the release job.
+    runs-on: [self-hosted]
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
