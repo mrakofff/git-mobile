@@ -214,6 +214,40 @@ describe("GitLab webhook starts a card", () => {
     expect(apns.sent).toHaveLength(2);
   });
 
+  it("an already-tracked pipeline does not get a second card", async () => {
+    await store.ensureInstall(INSTALL_ID, sha256("secret"));
+    await startRegistration({
+      pushToken: "e".repeat(64),
+      environment: "sandbox",
+      subscriptions: GITLAB_SUBSCRIPTIONS,
+    });
+    // The pipeline is already tracked via a registered activity row.
+    await store.upsertActivity({
+      installId: INSTALL_ID,
+      activityId: "tracked",
+      pushToken: "d".repeat(64),
+      environment: "sandbox",
+      provider: "gitlab",
+      target: { gitlab: { projectID: 7, pipelineID: 31 } },
+      attributes: { projectPath: "acme/web", ref: "main", pipelineNumber: 3 },
+    });
+    await postGitLab(gitlabHook("running-progress")); // pipeline id 31
+    // Only the regular update push to the tracked card — no start push.
+    expect(apns.sent).toHaveLength(1);
+    expect((apns.sent[0] as { activityId?: string }).activityId).toBe("tracked");
+    // An untracked pipeline of the same project still starts a card.
+    const fresh = JSON.parse(gitlabHook("running-progress")) as {
+      object_attributes: { id: number };
+    };
+    fresh.object_attributes.id = 43;
+    await postGitLab(JSON.stringify(fresh));
+    expect(apns.sent).toHaveLength(2);
+    expect(
+      (apns.sent[1] as { attributesType?: string }).attributesType
+    ).toBe("PipelineActivityAttributes");
+    expect(apns.sent[1]).not.toHaveProperty("activityId");
+  });
+
   it("a ref-filtered subscription only starts that ref", async () => {
     await store.ensureInstall(INSTALL_ID, sha256("secret"));
     await startRegistration({

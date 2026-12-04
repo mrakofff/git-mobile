@@ -147,6 +147,18 @@ webhook is removed when the project has no tracked pipelines left.
   ones. The app sends which one it is, and a mismatch shows up on the relay
   as `BadDeviceToken`/410 and silently drops the activity. Test background
   updates with a **TestFlight build**, not only with a Debug run.
+- **Push-to-start** (iOS 17.2+ only, older installs never use it): while the
+  app runs it also registers the device's APNs push-to-start token with the
+  relay plus the standing subscriptions ("all pipelines of project X on
+  branch Y"). When a webhook then announces a pipeline **nobody tracks
+  yet**, the relay can start a Lock Screen card by itself (`event: start`)
+  — without the app opening. The push-to-start token and the subscription
+  list are stored on the relay, carry no Git secrets (same Privacy list as
+  below, see also [PRIVACY.md](../PRIVACY.md)), and are dropped on
+  unregister, on a dead token or after 7 days. Contract details:
+  [relay/CONTRACT.md](../relay/CONTRACT.md), the "Push-to-start (v3)"
+  section; a TestFlight device check: subscribe to a project, background
+  the app, start a fresh pipeline and confirm the card appears.
 - **Privacy.** Git host tokens never leave the device: the relay does not
   receive, store or use them (it does not call GitLab/GitHub at all). It
   stores: the random install id and the hash of the install secret, the

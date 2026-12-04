@@ -50,11 +50,11 @@ nonisolated struct GitHubWebhookService<
     }
 
     func ensureHook(
-        for target: RelayLiveActivityRegistration.Target,
+        project: PipelineWebhookProject,
         hookURL: URL,
         secret: String
     ) async throws -> String {
-        guard case let .github(owner, repo, _) = target else {
+        guard case let .github(owner, repo) = project else {
             throw PipelineWebhookError.unsupportedTarget
         }
         let path = "repos/\(owner)/\(repo)/hooks"
@@ -85,10 +85,10 @@ nonisolated struct GitHubWebhookService<
     }
 
     func removeHook(
-        for target: RelayLiveActivityRegistration.Target,
+        project: PipelineWebhookProject,
         hookID: String
     ) async throws {
-        guard case let .github(owner, repo, _) = target else {
+        guard case let .github(owner, repo) = project else {
             throw PipelineWebhookError.unsupportedTarget
         }
         try await client.send(

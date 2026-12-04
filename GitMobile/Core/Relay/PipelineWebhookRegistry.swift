@@ -12,15 +12,41 @@ nonisolated protocol PipelineWebhookManaging: Sendable {
     /// `hookURL`, creating one (pipeline events only, `secret` as the
     /// shared secret) when none exists.
     func ensureHook(
-        for target: RelayLiveActivityRegistration.Target,
+        project: PipelineWebhookProject,
         hookURL: URL,
         secret: String
     ) async throws -> String
 
     func removeHook(
-        for target: RelayLiveActivityRegistration.Target,
+        project: PipelineWebhookProject,
         hookID: String
     ) async throws
+}
+
+/// The project (not the pipeline) a webhook lives on: tracked
+/// pipelines and subscriptions of one project share the hook. The Git
+/// host itself is identified by the service's `scope`, so only the
+/// project ids live here.
+nonisolated enum PipelineWebhookProject:
+    Equatable,
+    Hashable,
+    Sendable
+{
+    case gitlab(projectID: Int)
+    case github(owner: String, repo: String)
+    case bitbucket(workspace: String, repoSlug: String)
+
+    /// Stable registry key: same scope + same project is the same hook.
+    var identifier: String {
+        switch self {
+        case let .gitlab(projectID):
+            "gitlab:\(projectID)"
+        case let .github(owner, repo):
+            "github:\(owner)/\(repo)".lowercased()
+        case let .bitbucket(workspace, repoSlug):
+            "bitbucket:\(workspace)/\(repoSlug)".lowercased()
+        }
+    }
 }
 
 nonisolated enum PipelineWebhookError: Error, Equatable {
@@ -75,8 +101,24 @@ final class PipelineWebhookRegistry {
         service: any PipelineWebhookManaging,
         hookURL: URL
     ) async -> Bool {
-        let key = Self.key(service, target)
-        RelayLog.log("webhook track \(target.projectIdentifier)")
+        await track(
+            activityID: activityID,
+            project: Self.project(target),
+            service: service,
+            hookURL: hookURL
+        )
+    }
+
+    /// Subscription variant: the project target of a subscription.
+    @discardableResult
+    func track(
+        activityID: String,
+        project: PipelineWebhookProject,
+        service: any PipelineWebhookManaging,
+        hookURL: URL
+    ) async -> Bool {
+        let key = "\(service.scope)|\(project.identifier)"
+        RelayLog.log("webhook track \(project.identifier)")
         let isFirst = trackers[key, default: []].isEmpty
         trackers[key, default: []].insert(activityID)
         // Later trackers of a verified project only join.
@@ -90,7 +132,7 @@ final class PipelineWebhookRegistry {
             ?? Task { [self] in
                 await createOrFind(
                     key: key,
-                    target: target,
+                    project: project,
                     service: service,
                     hookURL: hookURL
                 )
@@ -108,7 +150,7 @@ final class PipelineWebhookRegistry {
             if owner {
                 hooks[key] = nil
                 persist()
-                await remove(hookID: hookID, target: target, service: service)
+                await remove(hookID: hookID, project: project, service: service)
             }
             return false
         }
@@ -122,7 +164,20 @@ final class PipelineWebhookRegistry {
         target: RelayLiveActivityRegistration.Target,
         service: any PipelineWebhookManaging
     ) async {
-        let key = Self.key(service, target)
+        await untrack(
+            activityID: activityID,
+            project: Self.project(target),
+            service: service
+        )
+    }
+
+    /// Subscription variant: the project target of a subscription.
+    func untrack(
+        activityID: String,
+        project: PipelineWebhookProject,
+        service: any PipelineWebhookManaging
+    ) async {
+        let key = "\(service.scope)|\(project.identifier)"
         guard trackers[key]?.remove(activityID) != nil else {
             return
         }
@@ -136,20 +191,20 @@ final class PipelineWebhookRegistry {
             return
         }
         persist()
-        await remove(hookID: record.hookID, target: target, service: service)
+        await remove(hookID: record.hookID, project: project, service: service)
     }
 
     private func remove(
         hookID: String,
-        target: RelayLiveActivityRegistration.Target,
+        project: PipelineWebhookProject,
         service: any PipelineWebhookManaging
     ) async {
         do {
-            try await service.removeHook(for: target, hookID: hookID)
-            RelayLog.log("webhook removed \(target.projectIdentifier) hook=\(hookID)")
+            try await service.removeHook(project: project, hookID: hookID)
+            RelayLog.log("webhook removed \(project.identifier) hook=\(hookID)")
         } catch {
             RelayLog.log(
-                "webhook remove failed \(target.projectIdentifier): "
+                "webhook remove failed \(project.identifier): "
                     + RelayLog.describe(error)
             )
         }
@@ -157,7 +212,7 @@ final class PipelineWebhookRegistry {
 
     private func createOrFind(
         key: String,
-        target: RelayLiveActivityRegistration.Target,
+        project: PipelineWebhookProject,
         service: any PipelineWebhookManaging,
         hookURL: URL
     ) async -> String? {
@@ -165,18 +220,18 @@ final class PipelineWebhookRegistry {
         // reset) is ours too, but dead: drop it before creating anew.
         if let old = hooks[key], old.hookURL != hookURL.absoluteString {
             hooks[key] = nil
-            await remove(hookID: old.hookID, target: target, service: service)
+            await remove(hookID: old.hookID, project: project, service: service)
         }
         let hookID: String
         do {
             hookID = try await service.ensureHook(
-                for: target,
+                project: project,
                 hookURL: hookURL,
                 secret: hookURL.lastPathComponent
             )
         } catch {
             RelayLog.log(
-                "webhook ensure failed \(target.projectIdentifier): "
+                "webhook ensure failed \(project.identifier): "
                     + RelayLog.describe(error)
             )
             return nil
@@ -196,10 +251,18 @@ final class PipelineWebhookRegistry {
         )
     }
 
-    private static func key(
-        _ service: any PipelineWebhookManaging,
+    /// The project a tracked pipeline's webhook lives on (the pipeline
+    /// id is dropped — hooks belong to projects).
+    static func project(
         _ target: RelayLiveActivityRegistration.Target
-    ) -> String {
-        "\(service.scope)|\(target.projectIdentifier)"
+    ) -> PipelineWebhookProject {
+        switch target {
+        case let .gitlab(projectID, _):
+            .gitlab(projectID: projectID)
+        case let .github(owner, repo, _):
+            .github(owner: owner, repo: repo)
+        case let .bitbucket(workspace, repoSlug, _):
+            .bitbucket(workspace: workspace, repoSlug: repoSlug)
+        }
     }
 }

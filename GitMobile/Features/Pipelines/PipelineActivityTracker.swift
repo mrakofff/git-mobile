@@ -45,6 +45,11 @@ protocol PipelineActivityHosting {
         dismissal: PipelineActivityDismissal
     ) async
     func endAll() async
+    /// The device's push-to-start token stream (iOS 17.2+); an empty
+    /// stream on hosts that cannot provide one.
+    var pushToStartTokens: AsyncStream<Data> { get }
+    /// Activities started outside the app (push-to-start) show up here.
+    func adoptRunning() async -> [PipelineActivityHandle]
 }
 
 nonisolated enum PipelineActivityDismissal: Equatable, Sendable {
@@ -118,7 +123,18 @@ final class PipelineActivityTracker {
         let makeRelayDescriptor:
             @MainActor (GitLabPipelineRoute)
             -> PipelineActivityRelayDescriptor?
+        /// Same recipe, but for a whole project (push-to-start
+        /// subscriptions); `nil` keeps the project local.
+        let makeProjectDescriptor:
+            @MainActor (PipelineSubscription)
+            -> PipelineProjectRelayDescriptor?
         let finder: (any GitLabProjectPipelineFinding)?
+
+        func makeSubscriptionDescriptor(
+            _ subscription: PipelineSubscription
+        ) -> PipelineProjectRelayDescriptor? {
+            makeProjectDescriptor(subscription)
+        }
     }
 
     private var entries: [Key: Entry] = [:]
@@ -315,9 +331,40 @@ final class PipelineActivityTracker {
     }
 
     /// Activities outlive the process but cannot be refreshed after a
-    /// relaunch, so a fresh launch clears them.
+    /// relaunch, so a fresh launch clears what the app started — except
+    /// an activity a push-to-start booted for a standing subscription,
+    /// which is adopted instead (its content comes from the subscription's
+    /// newest pipeline and keeps updating locally while the app runs).
     func endLeftoverActivities() async {
+        await adoptPushedToStart()
         await host.endAll()
+    }
+
+    /// Push-to-start: observes the device's push-to-start tokens and
+    /// syncs standing subscriptions to the relay while the app is alive
+    /// (Pro gate checked per subscription at start time). Without the
+    /// relay nothing happens: the polling path stays as it was.
+    func observePushToStart(
+        subscriptions: [PipelineSubscription] = [],
+        makeDescriptor:
+            @escaping @MainActor (PipelineSubscription)
+            -> PipelineProjectRelayDescriptor? = { _ in nil }
+    ) {
+        relayCoordinator.observePushToStart(
+            tokens: host.pushToStartTokens,
+            subscriptions: subscriptions,
+            makeDescriptor: makeDescriptor
+        )
+    }
+
+    /// One subscription was added through the UI.
+    func relaySubscribe(_ subscription: PipelineSubscription) {
+        let descriptor = bindings[subscription.accountID]?
+            .makeSubscriptionDescriptor(subscription)
+        relayCoordinator.subscribe(
+            subscription,
+            descriptor: descriptor
+        )
     }
 
     // MARK: - Subscriptions
@@ -325,7 +372,9 @@ final class PipelineActivityTracker {
     /// Called by the signed-in shell: from now on the account's
     /// subscriptions can be followed while the app is open.
     /// `makeRelayDescriptor` gives subscription-spawned activities the
-    /// provider's relay recipe (nil = provider has none).
+    /// provider's relay recipe (nil = provider has none);
+    /// `makeProjectDescriptor` does the same for the whole project
+    /// (push-to-start subscriptions).
     func register(
         accountID: GitLabAccountID,
         makeSource:
@@ -334,11 +383,15 @@ final class PipelineActivityTracker {
         makeRelayDescriptor:
             @escaping @MainActor (GitLabPipelineRoute)
             -> PipelineActivityRelayDescriptor? = { _ in nil },
+        makeProjectDescriptor:
+            @escaping @MainActor (PipelineSubscription)
+            -> PipelineProjectRelayDescriptor? = { _ in nil },
         finder: (any GitLabProjectPipelineFinding)?
     ) {
         bindings[accountID] = Binding(
             makeSource: makeSource,
             makeRelayDescriptor: makeRelayDescriptor,
+            makeProjectDescriptor: makeProjectDescriptor,
             finder: finder
         )
         startSubscriptionPolling()
@@ -372,6 +425,7 @@ final class PipelineActivityTracker {
             subscriptions.append(subscription)
             store.save(subscriptions)
         }
+        relaySubscribe(subscription)
         startSubscriptionPolling()
         await sweepSubscriptions()
         return .started
@@ -384,6 +438,7 @@ final class PipelineActivityTracker {
         where entry.subscriptionID == subscription.id {
             await remove(key, dismissal: .immediate)
         }
+        await relayCoordinator.unsubscribe(subscription)
         if subscriptions.isEmpty {
             subscriptionTask?.cancel()
             subscriptionTask = nil
@@ -617,6 +672,196 @@ final class PipelineActivityTracker {
         )
     }
 
+    // MARK: - Push-to-start adoption
+
+    /// Activities the push booted show up in `activityUpdates` while
+    /// the app is briefly awake, or at the next launch. They are
+    /// matched to a standing subscription via the pipeline web URL;
+    /// matched ones become tracked entries (local polling takes over
+    /// and the activity registers its own update token with the
+    /// relay), unmatched ones are ended.
+    private func adoptPushedToStart() async {
+        let pushed = await host.adoptRunning()
+        guard !pushed.isEmpty else {
+            return
+        }
+        RelayLog.log("adopting \(pushed.count) pushed-to-start activities")
+        for activity in pushed {
+            if
+                let path = adoptedRoute(
+                    webURL: activity.attributes.webURL
+                )?.pathWithNamespace
+            {
+                activityAttributesRef[path] = activity.attributes.ref
+            }
+            await adoptOne(activity)
+        }
+    }
+
+    /// Builds the tracked entry for one pushed-to-start activity, or
+    /// ends it when no standing subscription matches.
+    private func adoptOne(_ activity: PipelineActivityHandle) async {
+        guard
+            let url = activity.attributes.webURL,
+            let match = matchingSubscription(webURL: url)
+        else {
+            RelayLog.log("adopt unmatched, ending activity=\(activity.id.prefix(8))")
+            await host.end(
+                id: activity.id,
+                state: nil,
+                dismissal: .immediate
+            )
+            return
+        }
+        let (subscription, route) = match
+        guard let binding = bindings[subscription.accountID] else {
+            await host.end(
+                id: activity.id,
+                state: nil,
+                dismissal: .immediate
+            )
+            return
+        }
+        let key = Key(accountID: subscription.accountID, route: route)
+        if entries[key] != nil {
+            // Already tracked by hand; the pushed card is redundant.
+            await host.end(
+                id: activity.id,
+                state: nil,
+                dismissal: .immediate
+            )
+            return
+        }
+        await makeRoom()
+        nextOrder += 1
+        let relayDescriptor = binding.makeRelayDescriptor(route)
+        // One activity per subscription: the new pipeline replaces the
+        // previous one, like the sweep does.
+        for (otherKey, entry) in entries
+        where entry.subscriptionID == subscription.id && otherKey != key {
+            await remove(otherKey, dismissal: .immediate)
+        }
+        let source = binding.makeSource(route)
+        entries[key] = Entry(
+            activityID: activity.id,
+            phase: .tracking,
+            order: nextOrder,
+            makeSource: { source },
+            source: source,
+            subscriptionID: subscription.id,
+            relayDescriptor: relayDescriptor
+        )
+        if let relayDescriptor {
+            relayCoordinator.observe(activity, descriptor: relayDescriptor)
+        }
+        startPolling(key)
+        RelayLog.log(
+            "adopted activity=\(activity.id.prefix(8)) "
+                + "subscription=\(subscription.id.prefix(8))"
+        )
+    }
+
+    /// The subscription covering the pipeline at `webURL`, with its
+    /// route.
+    private func matchingSubscription(
+        webURL: URL
+    ) -> (PipelineSubscription, GitLabPipelineRoute)? {
+        for subscription in subscriptions {
+            guard
+                let route = adoptRoute(webURL, subscription)
+            else {
+                continue
+            }
+            return (subscription, route)
+        }
+        return nil
+    }
+
+    /// The pipeline route of the pushed activity's web URL. The URL
+    /// carries the project path and the pipeline id, but not the
+    /// numeric project id, so the pipeline id alone travels here; the
+    /// caller matches on the subscription's ids and builds the real
+    /// route with its project id.
+    private func adoptedRoute(
+        webURL: URL?
+    ) -> (pathWithNamespace: String, pipelineID: Int)? {
+        guard let webURL else {
+            return nil
+        }
+        guard let components = URLComponents(
+            url: webURL,
+            resolvingAgainstBaseURL: false
+        ) else {
+            return nil
+        }
+        let segments = (components.percentEncodedPath as NSString)
+            .pathComponents
+            .filter { $0 != "/" && !$0.isEmpty }
+        // GitLab: `group/project/-/pipelines/<id>`; GitHub:
+        // `owner/repo/actions/runs/<id>`.
+        if
+            let marker = segments.firstIndex(of: "-"),
+            marker >= 2,
+            segments.count == marker + 3,
+            segments[marker + 1] == "pipelines",
+            let pipelineID = Int(segments[marker + 2]),
+            pipelineID > 0
+        {
+            return (
+                segments[..<marker].joined(separator: "/"),
+                pipelineID
+            )
+        }
+        if
+            segments.count >= 5,
+            segments[2] == "actions",
+            segments[3] == "runs",
+            let pipelineID = Int(segments[4]),
+            pipelineID > 0
+        {
+            return (
+                segments[..<2].joined(separator: "/"),
+                pipelineID
+            )
+        }
+        return nil
+    }
+
+    /// `webURL` names a pipeline of the subscription's project (and of
+    /// its ref filter when it has one); the numeric project id comes
+    /// from the subscription — URLs do not carry it.
+    private func adoptRoute(
+        _ webURL: URL,
+        _ subscription: PipelineSubscription
+    ) -> GitLabPipelineRoute? {
+        guard
+            let adopted = adoptedRoute(webURL: webURL),
+            let route = GitLabPipelineRoute(
+                projectID: subscription.projectID,
+                pipelineID: adopted.pipelineID
+            ),
+            subscription.ref == nil
+                || activityRef(adopted.pathWithNamespace, subscription)
+                    == subscription.ref
+        else {
+            return nil
+        }
+        return route
+    }
+
+    /// The wanted ref comes from the activity's attributes (`ref` in
+    /// the start push): the URL carries none.
+    private func activityRef(
+        _ pathWithNamespace: String,
+        _ subscription: PipelineSubscription
+    ) -> String? {
+        activityAttributesRef[pathWithNamespace]
+    }
+
+    /// Refs per pipeline's `pathWithNamespace`, filled by
+    /// `adoptPushedToStart` from the pushed attributes.
+    private var activityAttributesRef: [String: String] = [:]
+
     private func staleDate() -> Date {
         now().addingTimeInterval(staleAfter)
     }
@@ -703,6 +948,63 @@ struct ActivityKitPipelineActivityHost: PipelineActivityHosting {
     ) -> Activity<PipelineActivityAttributes>? {
         Activity<PipelineActivityAttributes>.activities.first {
             $0.id == id
+        }
+    }
+
+    nonisolated var pushToStartTokens: AsyncStream<Data> {
+        if #available(iOS 17.2, *) {
+            return AsyncStream { continuation in
+                let task = Task {
+                    for await token in Activity<
+                        PipelineActivityAttributes
+                    >.pushToStartTokenUpdates {
+                        continuation.yield(token)
+                    }
+                    continuation.finish()
+                }
+                continuation.onTermination = { _ in
+                    task.cancel()
+                }
+            }
+        }
+        return AsyncStream { continuation in
+            continuation.finish()
+        }
+    }
+
+    func adoptRunning() async -> [PipelineActivityHandle] {
+        Activity<PipelineActivityAttributes>.activities.map {
+            activity in Self.adoptHandle(activity)
+        }
+    }
+
+    /// Mirrors `handle(for:)` for already-running activities.
+    private static func adoptHandle(
+        _ activity: Activity<PipelineActivityAttributes>
+    ) -> PipelineActivityHandle {
+        PipelineActivityHandle(
+            id: activity.id,
+            attributes: activity.attributes,
+            pushTokens: activity.pushTokens
+        )
+    }
+}
+
+private extension Activity<PipelineActivityAttributes> {
+    /// The push-token stream of the activity, as a finite stream the
+    /// tracker can hand around. Same shape as the host's `handle(for:)`.
+    @MainActor
+    var pushTokens: AsyncStream<Data> {
+        AsyncStream { continuation in
+            let task = Task {
+                for await token in pushTokenUpdates {
+                    continuation.yield(token)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in
+                task.cancel()
+            }
         }
     }
 }

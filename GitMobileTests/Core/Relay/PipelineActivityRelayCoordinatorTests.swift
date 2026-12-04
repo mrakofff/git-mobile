@@ -115,7 +115,7 @@ private nonisolated final class FakeWebhookService:
     }
 
     func ensureHook(
-        for target: RelayLiveActivityRegistration.Target,
+        project: PipelineWebhookProject,
         hookURL: URL,
         secret: String
     ) async throws -> String {
@@ -124,7 +124,7 @@ private nonisolated final class FakeWebhookService:
         return try lock.withLock {
             recorded.append(
                 .ensure(
-                    project: target.projectIdentifier,
+                    project: project.identifier,
                     hookURL: hookURL.absoluteString,
                     secret: secret
                 )
@@ -138,12 +138,12 @@ private nonisolated final class FakeWebhookService:
     }
 
     func removeHook(
-        for target: RelayLiveActivityRegistration.Target,
+        project: PipelineWebhookProject,
         hookID: String
     ) async throws {
         lock.withLock {
             recorded.append(
-                .remove(project: target.projectIdentifier, hookID: hookID)
+                .remove(project: project.identifier, hookID: hookID)
             )
         }
     }
@@ -618,12 +618,10 @@ struct PipelineWebhookServiceTests {
         return (GitHubWebhookService(client: client), transport)
     }
 
-    private nonisolated static let gitHubTarget =
-        RelayLiveActivityRegistration.Target.github(
-            owner: "acme",
-            repo: "web",
-            runID: 9
-        )
+    private nonisolated static let gitHubTarget = PipelineWebhookProject.github(
+        owner: "acme",
+        repo: "web"
+    )
 
     @Test("GitHub: creates a workflow_run + workflow_job hook signed with the relay token")
     func gitHubCreatesHook() async throws {
@@ -636,7 +634,7 @@ struct PipelineWebhookServiceTests {
         ])
 
         let id = try await service.ensureHook(
-            for: Self.gitHubTarget,
+            project: Self.gitHubTarget,
             hookURL: Self.hookURL,
             secret: "hook-token-1"
         )
@@ -673,7 +671,7 @@ struct PipelineWebhookServiceTests {
         ])
 
         let id = try await service.ensureHook(
-            for: Self.gitHubTarget,
+            project: Self.gitHubTarget,
             hookURL: Self.hookURL,
             secret: "hook-token-1"
         )
@@ -687,7 +685,7 @@ struct PipelineWebhookServiceTests {
         let (service, transport) = Self.gitHub(routes: [
             "/repos/acme/web/hooks/55": .init(body: Data(), statusCode: 204)
         ])
-        try await service.removeHook(for: Self.gitHubTarget, hookID: "55")
+        try await service.removeHook(project: Self.gitHubTarget, hookID: "55")
         let request = try #require(transport.requests.first)
         #expect(request.httpMethod == "DELETE")
         #expect(request.url?.path == "/repos/acme/web/hooks/55")
@@ -700,7 +698,7 @@ struct PipelineWebhookServiceTests {
         ])
         await #expect(throws: GitHubRESTClientError.forbidden) {
             try await denied.ensureHook(
-                for: Self.gitHubTarget,
+                project: Self.gitHubTarget,
                 hookURL: Self.hookURL,
                 secret: "hook-token-1"
             )
@@ -709,11 +707,9 @@ struct PipelineWebhookServiceTests {
 
     // GitLab
 
-    private nonisolated static let gitLabTarget =
-        RelayLiveActivityRegistration.Target.gitlab(
-            projectID: 7,
-            pipelineID: 31
-        )
+    private nonisolated static let gitLabTarget = PipelineWebhookProject.gitlab(
+        projectID: 7
+    )
 
     @Test("GitLab: creates a pipeline-events-only hook with the relay token")
     func gitLabCreatesHook() async throws {
@@ -724,7 +720,7 @@ struct PipelineWebhookServiceTests {
         )
 
         let id = try await service.ensureHook(
-            for: Self.gitLabTarget,
+            project: Self.gitLabTarget,
             hookURL: Self.hookURL,
             secret: "hook-token-1"
         )
@@ -758,11 +754,11 @@ struct PipelineWebhookServiceTests {
         )
 
         let id = try await service.ensureHook(
-            for: Self.gitLabTarget,
+            project: Self.gitLabTarget,
             hookURL: Self.hookURL,
             secret: "hook-token-1"
         )
-        try await service.removeHook(for: Self.gitLabTarget, hookID: id)
+        try await service.removeHook(project: Self.gitLabTarget, hookID: id)
 
         #expect(id == "9")
         let sent = await sender.sent

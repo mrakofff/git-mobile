@@ -10,41 +10,11 @@ import {
   isActivelyChanging,
   type ContentState,
 } from "./mapper.js";
-import type { StartPushMessage } from "./apns.js";
-import type { PushToStartSubscription, StartTokenRecord } from "./store.js";
+import type { PushToStartSubscription } from "./store.js";
 
 /** Bundle-relative type name of the activity's static attributes. */
 export const ATTRIBUTES_TYPE =
   "PipelineActivityAttributes";
-
-/** Events that mean "a pipeline just appeared"; anything else is ignored. */
-export const START_EVENTS = new Set(["requested", "in_progress"]);
-
-/**
- * The static attributes of the activity a start push creates,built from
- * the payload and the subscription (project path and pipeline number
- * come from GitLab's own fields; GitHub fills the run display name).
- */
-export function makeStartMessage(
-  subscription: PushToStartSubscription,
-  startedKey: string,
-  pipelineID: number,
-  attributes: StartActivityAttributes,
-  contentState: ContentState,
-  record: StartTokenRecord,
-  now: Date
-): StartPushMessage {
-  void subscription;
-  return {
-    environment: record.environment,
-    pushToken: record.pushToken,
-    attributesType: ATTRIBUTES_TYPE,
-    attributes: encodeStartAttributes(attributes),
-    contentState,
-    priority: 10,
-    now,
-  };
-}
 
 interface GitLabStart {
   projectID: number;

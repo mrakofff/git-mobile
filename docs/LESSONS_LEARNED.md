@@ -208,3 +208,7 @@ untracked, commit в воркспейсе, `git checkout --` + `git clean -fd` �
 - Тихий `try?`/`return` в цепочке relay → «ничего не работает, непонятно где»: у каждого звена своя строка лога (`RelayLog` в приложении, `logger.ts` на сервере), причины отказа — значением (`Result<_, Failure>`), а не `nil`.
 - Логи relay и приложения — только факты: путь `/v1/hooks/<id8>/***`, статусы, причины; ни hookToken, ни bearer, ни push-токена. Тест на «секрет не в строке лога» обязателен для нового лог-места.
 - Test-seam на `nonisolated(unsafe) static var`, который пишут из теста и читают из осиротевших `Task`: гонка валит весь раннер («Crash: _applyScopingTraits»). Доступ — только под `NSLock`.
+
+## Push-to-start (LSDGM-33)
+- В wire-фикстуре с `ref: null` Swift `JSONEncoder` молча опускает поле при опционале: фикс-тест приложения против fixture через `JSONSerialization` падает «невидимой» разницей (NSNull vs absent). `null` в общем fixture не писать — только опущенное поле или не-optional; relay-валидатор обязан принимать оба варианта (`s.ref == null || s.ref === undefined`).
+- Незакоммиченный дифф предыдущего агента сначала прогонять через `xcodebuild build`: недописанный код часто не собирается (несуществующие API, redeclaration), и «ревью» мёртвого кода теряет смысл до компиляции.

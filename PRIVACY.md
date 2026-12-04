@@ -73,6 +73,24 @@ does not control that service. Use the account and privacy controls supplied
 by your GitLab administrator or GitLab.com for server-side access, correction,
 export, and deletion requests.
 
+## Optional update relay (Live Activities)
+
+If you use pipeline Live Activities and enable background updates, Git Mobile
+registers the tracked pipeline with an update relay operated as part of this
+open-source project. The relay receives and stores: a random per-install
+identifier and a hash of its paired secret, the pipeline's or device's Apple
+Push Notification service tokens (opaque to Git Mobile, no content), the
+public identifiers needed to match webhook events (provider, project and
+pipeline IDs or repository and run IDs), the static activity fields shown on
+the card (project path, branch, pipeline number, URL), and the public job
+states the Git host posts. On iOS 17.2+ it also stores the device's
+push-to-start token and your standing pipeline subscriptions (provider,
+project, optional branch) so a new pipeline can start a card without opening
+the app. No Git credential, password or private data is ever sent to or stored
+on the relay. Stored entries are deleted at the final activity update, when
+you unregister or remove the subscriptions, when a push token becomes dead,
+or after 24 hours (7 days for the push-to-start registration).
+
 ## Changes and questions
 
 Material changes to this policy will be published in this repository with an

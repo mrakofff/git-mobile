@@ -66,6 +66,46 @@ nonisolated struct RelayActivityAttributes:
     }
 }
 
+/// One standing "All on ref / All in project" subscription handed to the
+/// relay together with the push-to-start token. Only identifiers: a
+/// subscription never carries a Git credential.
+nonisolated struct RelayPushToStartSubscription:
+    Equatable,
+    Encodable,
+    Sendable
+{
+    /// The project (not the pipeline) the webhook lives on.
+    enum Target: Equatable, Sendable {
+        case gitlab(projectID: Int)
+        case github(owner: String, repo: String)
+
+        var provider: String {
+            switch self {
+            case .gitlab: "gitlab"
+            case .github: "github"
+            }
+        }
+    }
+
+    let target: Target
+    /// Branch or tag; `nil` follows the whole project.
+    let ref: String?
+}
+
+/// The push-to-start token plus the subscription list it covers, sent
+/// on every subscription change. Mirrors `relay/CONTRACT.md` →
+/// `POST /v1/push-to-start`.
+nonisolated struct RelayPushToStartRegistration:
+    Equatable,
+    Encodable,
+    Sendable
+{
+    let pushToken: String
+    /// `sandbox` / `production`, same rules as the activity token.
+    let environment: String
+    let subscriptions: [RelayPushToStartSubscription]
+}
+
 extension RelayLiveActivityRegistration.Target:
     Encodable
 {
@@ -97,6 +137,31 @@ extension RelayLiveActivityRegistration.Target:
             try container.encode(workspace, forKey: .workspace)
             try container.encode(repoSlug, forKey: .repoSlug)
             try container.encode(pipelineUUID, forKey: .pipelineUUID)
+        }
+    }
+}
+
+extension RelayPushToStartSubscription.Target: Encodable {
+    private enum ProviderKeys: String, CodingKey {
+        case gitlab, github
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case projectID
+        case owner, repo
+    }
+
+    /// Same nesting as the activity target, but only project ids.
+    func encode(to encoder: any Encoder) throws {
+        var outer = encoder.container(keyedBy: ProviderKeys.self)
+        switch self {
+        case let .gitlab(projectID):
+            var container = outer.nestedContainer(keyedBy: CodingKeys.self, forKey: .gitlab)
+            try container.encode(projectID, forKey: .projectID)
+        case let .github(owner, repo):
+            var container = outer.nestedContainer(keyedBy: CodingKeys.self, forKey: .github)
+            try container.encode(owner, forKey: .owner)
+            try container.encode(repo, forKey: .repo)
         }
     }
 }
@@ -230,6 +295,59 @@ final class RelayClient {
         let hookURL: String
     }
 
+    /// Registers (or replaces) the install's push-to-start token and its
+    /// subscription list. Returns the webhook URL the Git host should
+    /// post to, or `nil` when the relay refused; the caller stays local
+    /// either way.
+    func registerPushToStartReportingFailure(
+        _ registration: RelayPushToStartRegistration
+    ) async -> Result<URL, Failure> {
+        guard let body = Self.encode(registration) else {
+            return .failure(.encoding)
+        }
+        let url = baseURL.appendingPathComponent("v1/push-to-start")
+        let data: Data
+        switch await send(.post, url: url, body: body) {
+        case let .success(received):
+            data = received
+        case let .failure(failure):
+            return .failure(failure)
+        }
+        guard
+            let response = try? JSONDecoder().decode(
+                RegisterResponse.self,
+                from: data
+            )
+        else {
+            return .failure(.badResponseBody)
+        }
+        guard
+            let hookURL = URL(string: response.hookURL),
+            ["https", "http"].contains(hookURL.scheme?.lowercased())
+        else {
+            return .failure(.badHookURL)
+        }
+        return .success(hookURL)
+    }
+
+    /// Convenience wrapper: `nil` instead of the failure reason.
+    func registerPushToStart(
+        _ registration: RelayPushToStartRegistration
+    ) async -> URL? {
+        try? await registerPushToStartReportingFailure(registration).get()
+    }
+
+    /// Removes the push-to-start registration (token + subscriptions).
+    func removePushToStart() async {
+        let url = baseURL.appendingPathComponent("v1/push-to-start")
+        switch await send(.delete, url: url, body: nil) {
+        case .success:
+            RelayLog.log("relay push-to-start unregistered")
+        case let .failure(failure):
+            RelayLog.log("relay push-to-start unregistration failed: \(failure)")
+        }
+    }
+
     /// Stops server-side tracking for an activity.
     func unregister(activityID: String) async {
         guard
@@ -316,6 +434,35 @@ final class RelayClient {
             provider: registration.target.provider,
             target: registration.target,
             attributes: registration.attributes
+        )
+        return try? JSONEncoder().encode(wire)
+    }
+
+    static func encode(
+        _ registration: RelayPushToStartRegistration
+    ) -> Data? {
+        /// A subscription's provider key is redundant with its target;
+        /// the wire shape expects it as a sibling field.
+        struct Subscribed: Encodable {
+            let provider: String
+            let target: RelayPushToStartSubscription.Target
+            let ref: String?
+        }
+        struct WireBody: Encodable {
+            let pushToken: String
+            let environment: String
+            let subscriptions: [Subscribed]
+        }
+        let wire = WireBody(
+            pushToken: registration.pushToken,
+            environment: registration.environment,
+            subscriptions: registration.subscriptions.map {
+                Subscribed(
+                    provider: $0.target.provider,
+                    target: $0.target,
+                    ref: $0.ref
+                )
+            }
         )
         return try? JSONEncoder().encode(wire)
     }

@@ -1,4 +1,8 @@
-# Relay ↔ app contract (v2)
+# Relay ↔ app contract (v3)
+
+WebSocket — none; HTTP only. v3 adds push-to-start (`POST/DELETE
+/v1/push-to-start` and APNs `event: start`), see the section at the end.
+Everything from v2 below is unchanged.
 
 The relay exists so Live Activities (and later push alerts) keep updating
 after iOS suspends the app. **The relay never receives or stores a Git
@@ -227,3 +231,111 @@ are replayed in order (`jobs-in-parts` → `github-jobs-partial.json` after step
   access to the repository.
 - The hook is removed (`DELETE …/hooks/:id`) when the project has no tracked
   pipelines left; only hooks whose URL equals the relay `hookURL` are touched.
+
+## Push-to-start (v3) — `POST /v1/push-to-start`
+
+While a card normally starts when the app asks for one (`POST
+/v1/live-activities`), push-to-start lets the **relay** boot a brand-new
+Live Activity on the lock screen: the app hands over its APNs
+push-to-start token plus a list of standing subscriptions, and when a
+webhook announces a pipeline nobody tracks yet, the relay sends an
+APNs `event: start`. Needs iOS 17.2+ (`Activity.request(pushType: .token)`).
+Auth, `Content-Type`, error codes: same as `POST /v1/live-activities`.
+
+Body (golden files: `relay/fixtures/push-to-start/register-gitlab.json`,
+`register-github.json` — the app's encoder must produce exactly these):
+
+```json
+{
+  "pushToken": "hex push-to-start token of the app (APNs, not ActivityKit)",
+  "environment": "sandbox | production",
+  "subscriptions": [
+    { "provider": "gitlab", "target": { "gitlab": { "projectID": 7 } } },
+    { "provider": "gitlab", "target": { "gitlab": { "projectID": 9 } }, "ref": "release" },
+    { "provider": "github", "target": { "github": { "owner": "acme", "repo": "web" } } }
+  ]
+}
+```
+
+- Same provider-key nesting as the activity `target`, but project-level:
+  `gitlab.projectID`, `github.owner/repo`, no pipeline/run ids. `provider`
+  is redundant with the target key but required as a sibling field.
+- `ref` optional: `null`/absent follows the **whole project**, a string
+  matches the branch exactly (GitLab `object_attributes.ref`, GitHub
+  `workflow_run.head_branch`). The app encoder omits absent refs — the
+  fixture files carry no explicit `null`.
+- The whole registration replaces the previous one (idempotent per
+  install); an empty `subscriptions` list keeps only the token. Response
+  `200 {"hookURL": …}` like a live-activity register — the webhook the
+  relay names covers the subscription projects too, so the app tracks
+  those projects with the same hook.
+
+Response `200`. Validation errors `400` (bad token length, unknown
+environment, malformed subscription), auth `401`.
+
+## DELETE /v1/push-to-start
+
+Removes the registration (token + subscriptions). `204`, also when
+unknown.
+
+## Start matching and de-duplication
+
+A GitLab `Pipeline Hook` or a GitHub `workflow_run` with
+`action ∈ {requested, in_progress}` is also matched against the install's
+subscriptions. The relay starts a card **only when**
+
+- the subscription matches the project (and `ref`, when it has one),
+- the pipeline is actually changing (not a first event with a terminal
+  status),
+- **no registered activity row matched the same pipeline** — an
+  already-tracked pipeline is served by the normal update path and never
+  gets a second card,
+- this `(subscription target, pipeline)` pair has not started already
+  (`claimStart` de-duplication).
+
+The first event of a starting pipeline usually carries no jobs; the
+content state is the same reduction as for updates (GitLab: the full
+`gitlabPipelineHook` projection; GitHub: run status only, no jobs yet).
+
+## APNs start payload
+
+Headers like the Live Activity push (`liveactivity`, priority 10), but
+`event: start` and the static attributes instead of an activity id
+(golden files: `relay/fixtures/push-to-start/start-gitlab.json`,
+`start-github.json`; the relay test compares its built payload byte for
+byte, the app test decodes the same files into
+`PipelineActivityAttributes`/`ContentState`):
+
+```json
+{
+  "aps": {
+    "timestamp": 1780315200,
+    "event": "start",
+    "attributes-type": "PipelineActivityAttributes",
+    "attributes": {
+      "projectPath": "acme/web",
+      "ref": "main",
+      "pipelineNumber": 3,
+      "webURL": "https://gitlab.example.com/acme/web/-/pipelines/31"
+    },
+    "content-state": { "…as in the update section…" },
+    "stale-date": 1780315320
+  }
+}
+```
+
+`attributes-type` is the bundle-relative type name; the app adopts the
+started activity from `Activity<PipelineActivityAttributes>.activityUpdates`,
+parses `webURL` back into the pipeline it tracks and joins it with the
+local update path.
+
+## Push-to-start storage and TTL
+
+Stored per install: `push_to_start` — push token, environment, the
+subscription list, TTL anchor (refreshed on every registration), and the
+last started pipeline per subscription target (de-duplication; reset when
+a start push bounces with APNs `410`/`BadDeviceToken`, which also drops
+the registration). **No Git credential ever enters this table.** A
+registration is deleted on `DELETE`, on APNs `410`/`BadDeviceToken`, or
+7 days after the last registration refresh (same hourly sweep as the
+activities; expired registrations are ignored by the hook handler).

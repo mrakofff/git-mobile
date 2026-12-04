@@ -35,6 +35,7 @@ import type {
   StartTokenRecord,
 } from "./store.js";
 import {
+  ATTRIBUTES_TYPE,
   encodeStartAttributes,
   gitlabStart,
   isStarting,
@@ -172,7 +173,10 @@ export async function handleHook(
   else done(`${result.terminal ? "terminal" : "delivered"}(${result.count})`, event);
 
   // Push-to-start: the same delivery may boot a card for a standing
-  // subscription that has no activity row yet.
+  // subscription that has no activity row yet — but only when no activity
+  // row matched this very pipeline; an already-tracked pipeline gets its
+  // updates from the registration path above, not a second card.
+  if (result.count > 0) return result.count;
   if (gitlabEvent === "Pipeline Hook") {
     await startFromPipelineHook(req.installId, payload, deps, log);
   } else if (githubEvent === "workflow_run") {
@@ -305,7 +309,7 @@ async function sendStart(
       pushToken: record.pushToken,
       priority: 10,
       now,
-      attributesType: "PipelineActivityAttributes",
+      attributesType: ATTRIBUTES_TYPE,
       attributes,
       contentState,
     })

@@ -673,6 +673,9 @@ final class FakeActivityHost: PipelineActivityHosting {
     var areActivitiesEnabled = true
     private(set) var requests: [Request] = []
     private(set) var ended: [String: Ended] = [:]
+    /// Adopted running activities, served by `adoptRunning`.
+    var running: [PipelineActivityHandle] = []
+    var pushToStartTokenStream = AsyncStream<Data> { $0.finish() }
 
     /// Requested and not yet ended with an immediate dismissal.
     var live: [String] {
@@ -711,6 +714,14 @@ final class FakeActivityHost: PipelineActivityHosting {
     }
 
     func endAll() async {}
+
+    var pushToStartTokens: AsyncStream<Data> {
+        pushToStartTokenStream
+    }
+
+    func adoptRunning() async -> [PipelineActivityHandle] {
+        running
+    }
 }
 
 @MainActor

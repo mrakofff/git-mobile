@@ -8,8 +8,7 @@
         "gitlab": {
           "projectID": 7
         }
-      },
-      "ref": null
+      }
     },
     {
       "provider": "gitlab",
