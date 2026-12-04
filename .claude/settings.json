@@ -14,7 +14,8 @@
       "Bash(git branch -d *)",
       "Bash(xcodebuild *)",
       "Bash(xcrun simctl list *)",
-      "Bash(orca *)"
+      "Bash(orca *)",
+      "Bash(bun .claude/scripts/agent/*)"
     ]
   },
   "hooks": {
@@ -34,6 +35,15 @@
           {
             "type": "command",
             "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.ts\""
+          }
+        ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-agent-launch.ts\""
           }
         ]
       }

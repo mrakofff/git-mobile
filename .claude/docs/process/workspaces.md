@@ -7,9 +7,13 @@ Git worktree — штатный инструмент параллельной р
 
 ## Когда воркспейс, когда нет
 
-- Делегированный агент **с правкой кода** — в дочернем воркспейсе (orca
-  или raw git worktree при разовой работе), не в main-дереве.
-- Ресёрч/in-session агенты — обычный Agent tool, без воркспейсов.
+- Делегированный агент **с правкой кода** — сессия воркера **внутри**
+  дочернего orca-воркспейса (запуск — `/start`, см. «Запуск воркера»), а
+  **не** in-process субагент (Agent tool) и не main-дерево. Воркспейс без
+  сессии в нём и Agent tool с абсолютными путями — не соблюдение правила
+  (инцидент LSDGM-33, 2026-12-04: раннер висел в сессии координатора, воркспейс
+  пустовал). Raw git worktree — только для разовой работы без orca-стейта.
+- Ресёрч/in-session агенты (read-only) — обычный Agent tool, без воркспейсов.
 - Малая правка или «сделай сам» пользователя — прямо в main-дереве
   ([coordinator.md](coordinator.md) §1).
 
@@ -24,11 +28,22 @@ Git worktree — штатный инструмент параллельной р
 `worktree-agent-<slug>` / `docs/<slug>` (исторический формат; новый —
 `feature/lsdgm-N-slug`, `bugfix/lsdgm-N-slug`, по надобности).
 
-## Создание
+## Запуск воркера
 
 ```bash
-orca worktree create --linear-issue <ID> --agent claude --setup skip --base-branch main
+bun .claude/scripts/agent/start.ts LSDGM-N --model <id>   # /start
 ```
+
+Скрипт делает всё: дубли и пересечения → create без агента → статусы →
+`Secrets.xcconfig` → бриф `.claude/BRIEF.md` → воркер в воркспейсе
+(`orca agent launch --agent claude --worktree path:… --surface terminal
+--prompt …`) → подсказка мониторинга. Вручную те же шаги — только при
+сбое скрипта. **`orca worktree create --agent claude` без `--prompt` агента
+не запускает** — воркспейс остаётся без сессии. Сдача воркера —
+`/finish`, приёмка — `/accept`, состояние — `status.ts`
+([coordinator.md](coordinator.md) §2.0).
+
+## Создание
 
 - **Создание воркспейса — только через `--linear-issue`**: поимённый
   `--repo/--name` создаёт worktree без привязки к тикету (Linear-карточка
@@ -49,7 +64,7 @@ orca worktree create --linear-issue <ID> --agent claude --setup skip --base-bran
 
 - **`Configuration/Secrets.xcconfig` в новый воркспейс НЕ копируется**
   (git-ignored): сборка воркспейса с GitHub-ветками падает или работает
-  без секрета — скопировать вручную из main-репо перед запуском
+  без секрета — `start.ts` копирует сам, вручную — из main-репо перед запуском
   воркера, в бриф не вставлять значение.
 - Derived data проектов — общий каталог переиспользуется; при сомнениях
   в стейл-точности сборки (небитые артефакты от другой ветки) — чистая

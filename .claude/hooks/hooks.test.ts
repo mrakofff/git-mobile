@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { isAllowedInMain, decideEdit } from './guard-edit';
 import { isFullXcodebuildTest, decideBash } from './guard-bash';
 import { decideAgentBash } from './guard-agent-bash';
+import { decideAgentLaunch } from './guard-agent-launch';
 
 const input = (command: string, overrides: Record<string, unknown> = {}) =>
   ({ tool_input: { command, ...overrides } }) as never;
@@ -75,5 +76,20 @@ describe('guard-agent-bash', () => {
     expect(decideAgentBash(input('git branch -D feature/x')).kind).toBe('deny');
     expect(decideAgentBash(input('orca linear status set LSDGM-27 --to Done')).kind).toBe('deny');
     expect(decideAgentBash(input('xcodebuild -scheme GitMobile test')).kind).toBe('deny');
+  });
+});
+
+describe('guard-agent-launch', () => {
+  const launch = (subagent_type: string, prompt: string) => decideAgentLaunch({ tool_input: { subagent_type, prompt } });
+
+  test('универсальный агент с правкой кода в воркспейсе — deny', () => {
+    expect(launch('general-purpose', 'Реализуй тикет в воркспейсе /Users/andrei/orca/workspaces/glab-ios/x, коммит не делай').kind).toBe('deny');
+    expect(launch('', 'implement the feature in the worktree').kind).toBe('deny');
+  });
+
+  test('ресёрч и роли — allow', () => {
+    expect(launch('general-purpose', 'Найди, где в проекте создаётся Live Activity').kind).toBe('allow');
+    expect(launch('researcher', 'Реализуй сравнение в воркспейсе').kind).toBe('allow');
+    expect(launch('Explore', 'worktree commit fix').kind).toBe('allow');
   });
 });
