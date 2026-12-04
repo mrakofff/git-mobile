@@ -1,49 +1,32 @@
-name: CI
+name: CI (app)
 
-# Build and test on every push to main and every PR. No secrets: this
-# job runs on GitHub-hosted runners and proves the repo builds and the
-# suites pass before a release tag is cut.
+# Swift build of the iOS app. Relay changes run in their own workflow
+# (relay-ci.yml); the signed release runs on the self-hosted runner
+# (release.yml). Everything in CI waits in the GitHub-hosted queue —
+# only the deploy pins our own machine.
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+    paths-ignore:
+      - "relay/**"
   pull_request:
+    paths-ignore:
+      - "relay/**"
 
 permissions:
   contents: read
 
 jobs:
-  swift-build:
-    # Hosted at first; switch to [self-hosted] if hosted macos queues
-    # starve. Xcode build proves the app compiles; tests run in the
-    # second job to keep failures attributable.
+  app-build:
+    name: app · build
     runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+        with: { persist-credentials: false }
       - name: Build (iOS Simulator)
         run: |
           xcodebuild -project GitMobile.xcodeproj -scheme GitMobile \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath .build build
-
-  relay-tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: relay
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: relay/package-lock.json
-      - run: npm ci
-      - run: npm test

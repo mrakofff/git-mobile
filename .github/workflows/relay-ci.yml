@@ -1,0 +1,34 @@
+name: CI (relay)
+
+# The relay is plain Node/TypeScript — build and tests run on a hosted
+# Linux runner, only when relay/ itself changes.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "relay/**"
+      - ".github/workflows/relay-ci.yml"
+  pull_request:
+    paths:
+      - "relay/**"
+      - ".github/workflows/relay-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  relay-test:
+    name: relay · build + test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: relay/package-lock.json }
+      - run: npm ci
+      - run: npm test
