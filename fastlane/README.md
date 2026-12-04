@@ -103,9 +103,18 @@ described in [docs/TESTFLIGHT.md](../docs/TESTFLIGHT.md).
 [.github/workflows/release.yml](../.github/workflows/release.yml)
 triggers on pushing a `v*` tag. It verifies the tag points at main,
 checks out, writes `Configuration/Secrets.xcconfig` from repository
-secrets and calls `fastlane beta` on a macOS runner, inside the
+secrets and calls `fastlane beta`, inside the
 **`release` environment** (owner sets protection rules on it:
 [repository settings](https://github.com/mrakofff/git-mobile/settings/environments)).
+
+The runner is today a **self-hosted Mac**: GitHub-hosted macOS runners
+are unavailable without a billing plan (tag runs queued out at
+"capacity constraints on macOS arm64"). The runner is set up from this
+repo by [ci/runner/setup.sh](../ci/runner/setup.sh) — see
+[ci/runner/README.md](../ci/runner/README.md). Falling back to
+GitHub-hosted: change `runs-on` back to `macos-15` once a billing plan
+exists — nothing else in this pipeline depends on the runner being
+self-hosted.
 
 Repository secrets to set
 ([environment secrets page](https://github.com/mrakofff/git-mobile/settings/environments)
@@ -127,6 +136,8 @@ bump commit is needed on the release path.
 2. If the marketing version should change: `bundle exec fastlane
    release_copy type:patch`, review the commit, push.
 3. Tag and push the tag: `git tag v1.2.3 && git push origin v1.2.3`.
+   That is the whole release from anywhere (iPad, another Mac, phone
+   browser) — the self-hosted runner builds and uploads.
 4. CI archives and uploads the build; TestFlight processes it
    (5–30 min).
 5. `release` (App Store review) runs manually where you control CI, or

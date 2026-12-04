@@ -14,6 +14,7 @@ per signing storage, part 2 on every release.
 | App Group | `group.com.low-skilled-developers.git-mobile` |
 | Signing | Manual on CI from secrets: `.p12` + 2 profiles base64 → throwaway keychain ([fastlane/Fastfile](../fastlane/Fastfile)); automatic locally |
 | Lane | `bundle exec fastlane beta` — CI calls it from a `v*` tag ([.github/workflows/release.yml](../.github/workflows/release.yml)) |
+| CI runner | **Self-hosted Mac** ([ci/runner/](../ci/runner/)) — GitHub-hosted `macos-15` is the fallback once a billing plan exists |
 | Credentials | Environment on CI; files outside the repo (`~/.appstoreconnect/`) locally |
 
 The repo is public: **no key, token or `Secrets.xcconfig` is ever
@@ -138,13 +139,28 @@ ships without them.
 
 The tag path (CI): **tag → TestFlight**. `.github/workflows/release.yml`
 runs on a `v*` tag push to main, writes `Configuration/Secrets.xcconfig`
-from repository secrets and calls `fastlane beta` on a macOS runner.
-The build number is taken from TestFlight (`latest + 1`) — **no bump
-commit is needed**:
+from repository secrets and calls `fastlane beta` on the **self-hosted
+runner** — a Mac set up once by
+[ci/runner/setup.sh](../ci/runner/setup.sh) (see
+[ci/runner/README.md](../ci/runner/README.md): requirements, service
+mode, token, removal). The build number is taken from TestFlight
+(`latest + 1`) — **no bump commit is needed**:
 
 ```sh
 git tag v1.2.3 && git push origin v1.2.3   # → CI builds and uploads
 ```
+
+That is the whole release from **anywhere**: push the tag from an
+iPad, another Mac or a phone browser (anything signed into GitHub) —
+the runner Mac does the build. It only has to be awake and on the
+network at that moment (keep it plugged in, `caffeinate -dis` during
+the run, or install the runner as a service). No signing secrets live
+on the runner: the job brings them from the `release` environment.
+
+GitHub-hosted (`macos-15`) remains the fallback — it needs a billing
+plan on the account; without it tag runs queue out at "capacity
+constraints on macOS arm64". Switching back is a one-line `runs-on`
+change in the workflow.
 
 The local path (when CI is not available):
 
@@ -269,6 +285,8 @@ Docs: [TestFlight overview](https://developer.apple.com/testflight/),
 | `Missing ASC credentials: …` | Part 1.3 not done; on CI one of `ASC_KEY_ID`/`ASC_ISSUER_ID`/`ASC_KEY_CONTENT` is unset; locally `ASC_API_KEY_PATH` is wrong. |
 | `Missing private key: …AuthKey_<id>.p8` | The `.p8` is not in `~/.appstoreconnect/asc/` (or the legacy `private_keys/`) or `key_id` in the json does not match its name. |
 | `… is inside the repo — keep it outside` | The lane refuses repo-local credentials on purpose. |
+| CI: run stuck in "Queued" forever | No self-hosted runner is online — start it (`run.sh` or `./svc.sh start` on the runner Mac; see [ci/runner/README.md](../ci/runner/README.md)). |
+| CI: run fails at "Preflight" | The runner Mac lost Xcode or Ruby (macOS update, PATH change) — rerun `ci/runner/setup.sh` checks or fix `brew install ruby`. |
 | CI: "Missing signing env on CI" | One of the four `IOS_DIST_CERT_*`/`IOS_PROFILE_*` secrets is unset — they are all-or-nothing. |
 | CI: profile/certificate import fails | The base64 got truncated or a password changed — re-encode (`base64 -i … | pbcopy`) and update the secret (part 1.3.1). `IOS_PROFILE_APP_BASE64` and `IOS_PROFILE_WIDGETS_BASE64` swapped also fails loudly: the lane reads the bundle id from each profile. |
 | Export: "no valid signing certificate matching the profile" | The profile references a revoked/expired certificate — create a fresh pair (part 1.3.1). |
