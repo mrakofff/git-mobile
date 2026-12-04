@@ -1,0 +1,13 @@
+{
+  "activityId": "activity-2",
+  "pushToken": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+  "environment": "production",
+  "provider": "github",
+  "target": { "github": { "owner": "acme", "repo": "web", "runID": 99 } },
+  "attributes": {
+    "projectPath": "acme/web",
+    "ref": "main",
+    "pipelineNumber": 5,
+    "webURL": "https://github.com/acme/web/actions/runs/99"
+  }
+}

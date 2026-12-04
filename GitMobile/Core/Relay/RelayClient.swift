@@ -69,23 +69,31 @@ nonisolated struct RelayActivityAttributes:
 extension RelayLiveActivityRegistration.Target:
     Encodable
 {
+    private enum ProviderKeys: String, CodingKey {
+        case gitlab, github, bitbucket
+    }
+
     private enum CodingKeys: String, CodingKey {
         case projectID, pipelineID
         case owner, repo, runID
         case workspace, repoSlug, pipelineUUID
     }
 
+    /// `relay/CONTRACT.md`: exactly one provider key holding the ids.
     func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
+        var outer = encoder.container(keyedBy: ProviderKeys.self)
         switch self {
         case let .gitlab(projectID, pipelineID):
+            var container = outer.nestedContainer(keyedBy: CodingKeys.self, forKey: .gitlab)
             try container.encode(projectID, forKey: .projectID)
             try container.encode(pipelineID, forKey: .pipelineID)
         case let .github(owner, repo, runID):
+            var container = outer.nestedContainer(keyedBy: CodingKeys.self, forKey: .github)
             try container.encode(owner, forKey: .owner)
             try container.encode(repo, forKey: .repo)
             try container.encode(runID, forKey: .runID)
         case let .bitbucket(workspace, repoSlug, pipelineUUID):
+            var container = outer.nestedContainer(keyedBy: CodingKeys.self, forKey: .bitbucket)
             try container.encode(workspace, forKey: .workspace)
             try container.encode(repoSlug, forKey: .repoSlug)
             try container.encode(pipelineUUID, forKey: .pipelineUUID)
@@ -285,10 +293,15 @@ final class RelayClient {
         }
     }
 
-    private static func encode(
+    static func encode(
         _ registration: RelayLiveActivityRegistration
     ) -> Data? {
         struct WireBody: Encodable {
+            private enum CodingKeys: String, CodingKey {
+                case activityID = "activityId"
+                case pushToken, environment, provider, target, attributes
+            }
+
             let activityID: String
             let pushToken: String
             let environment: String

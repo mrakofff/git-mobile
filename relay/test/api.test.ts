@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createApp, type AppEnv } from "../src/app.js";
 import { MemoryStore } from "../src/store.js";
@@ -212,4 +213,26 @@ describe("GET /healthz", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
   });
+});
+
+// The same files are encoded by the app in
+// GitMobileTests/Core/Relay/RelayRegistrationFixtureTests.swift: a drift in
+// key names or nesting on either side fails one of the two suites.
+describe("register fixtures shared with the app", () => {
+  for (const name of ["gitlab", "github"]) {
+    it(`accepts the ${name} registration the app sends`, async () => {
+      const { env } = makeEnv();
+      const app = createApp(env);
+      const body = readFileSync(
+        new URL(`../fixtures/register/${name}.json`, import.meta.url),
+        "utf8"
+      );
+      const res = await app.request("/v1/live-activities", {
+        method: "POST",
+        headers: authHeaders(),
+        body,
+      });
+      expect(res.status).toBe(200);
+    });
+  }
 });

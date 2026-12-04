@@ -275,14 +275,14 @@ struct PipelineActivityRelayCoordinatorTests {
             JSONSerialization.jsonObject(with: bodyData)
                 as? [String: Any]
         )
-        #expect(body["activityID"] as? String == "activity-1")
+        #expect(body["activityId"] as? String == "activity-1")
         #expect(body["pushToken"] as? String == "abcd")
         #expect(body["environment"] as? String == "sandbox")
         #expect(body["provider"] as? String == "gitlab")
         #expect(body["accessToken"] == nil)
         #expect(body["apiBaseURL"] == nil)
-        let target = body["target"] as? [String: Int]
-        #expect(target == ["projectID": 1, "pipelineID": 2])
+        let target = body["target"] as? [String: [String: Int]]
+        #expect(target == ["gitlab": ["projectID": 1, "pipelineID": 2]])
         let attributes = body["attributes"] as? [String: Any]
         #expect(attributes?["projectPath"] as? String == "acme/web")
         #expect(attributes?["pipelineNumber"] as? Int == 7)

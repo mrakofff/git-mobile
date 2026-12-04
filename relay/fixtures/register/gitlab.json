@@ -1,0 +1,13 @@
+{
+  "activityId": "activity-1",
+  "pushToken": "abababababababababababababababababababababababababababababababab",
+  "environment": "sandbox",
+  "provider": "gitlab",
+  "target": { "gitlab": { "projectID": 1, "pipelineID": 2 } },
+  "attributes": {
+    "projectPath": "acme/web",
+    "ref": "main",
+    "pipelineNumber": 7,
+    "webURL": "https://gitlab.example.com/p/1"
+  }
+}
