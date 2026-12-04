@@ -5,8 +5,9 @@
 #   CURRENT_PROJECT_VERSION  CFBundleVersion (monotonic build number)
 #
 # Run through bundler so the toolchain stays pinned:
-#   bundle exec fastlane bump patch|minor|major
-#   bundle exec fastlane release_copy   (bump + version bump commit)
+#   bundle exec fastlane beta      → TestFlight
+#   bundle exec fastlane release   → App Store review submission
+#   bundle exec fastlane bump [type:patch]
 #
 # Requires a newer Ruby than the macOS system one (brew install ruby).
 
@@ -21,13 +22,19 @@ default_platform(:ios)
 PROJECT_ROOT = File.expand_path("..", __dir__)
 PROJECT_PATH = File.join(PROJECT_ROOT, "GitMobile.xcodeproj")
 INFO_PLIST_PATH = File.join(PROJECT_ROOT, "Configuration", "GitMobile-Info.plist")
-# Public repo: App Store Connect credentials live outside it. api_key.json
-# holds {"key_id": ..., "issuer_id": ...}; the matching AuthKey_<key_id>.p8
-# sits in Apple's standard private_keys folder. One config file per
-# developer account — override per run with ASC_API_KEY_PATH or
-# `api_key_path:` when working with another account.
+APP_BUNDLE_ID = "com.low-skilled-developers.git-mobile"
+WIDGET_BUNDLE_ID = "#{APP_BUNDLE_ID}.widgets"
+DEVELOPMENT_TEAM_ID = "TLTJ8262D5"
+
+# App Store Connect credentials come from the environment (CI; see
+# fastlane/README.md) with a local files fallback (~/.appstoreconnect/).
+# The repo is public: credentials inside it are always refused.
 API_KEY_PATH = File.expand_path(ENV["ASC_API_KEY_PATH"] || "~/.appstoreconnect/api_key.json")
-PRIVATE_KEYS_DIR = File.expand_path("~/.appstoreconnect/private_keys")
+# Legacy layout and the current one (asc/): pick whichever holds the key.
+PRIVATE_KEYS_DIRS = [
+  File.expand_path("~/.appstoreconnect/private_keys"),
+  File.expand_path("~/.appstoreconnect/asc")
+].freeze
 
 # Keep everything a run creates inside the repo: spaceship (the ASC
 # client) would otherwise store session cookies in ~/.fastlane. The
@@ -91,49 +98,244 @@ platform :ios do
     UI.success("Committed release #{version} (build #{build}) — review and push manually.")
   end
 
-  # App Store upload lane, ready for when the subscription ships:
-  #   bundle exec fastlane beta         → TestFlight
-  #   bundle exec fastlane release      → App Store review submission
-  # Needs ~/.appstoreconnect/api_key.json plus the matching .p8 in
-  # ~/.appstoreconnect/private_keys/ (see the constants above).
-  desc "Upload a TestFlight build"
-  lane :beta do |options|
-    config_path = File.expand_path(options[:api_key_path] || API_KEY_PATH)
-    UI.user_error!("Missing ASC config: #{config_path}") unless File.exist?(config_path)
-    # The repo is public: refuse credentials that sit inside it.
-    if config_path.start_with?("#{PROJECT_ROOT}/")
-      UI.user_error!("#{config_path} is inside the repo — keep it outside")
-    end
-    config = JSON.parse(File.read(config_path))
-    key_id = config.fetch("key_id")
-    p8_path = File.join(PRIVATE_KEYS_DIR, "AuthKey_#{key_id}.p8")
-    UI.user_error!("Missing private key: #{p8_path}") unless File.exist?(p8_path)
-    api_key = app_store_connect_api_key(
-      key_id: key_id,
-      issuer_id: config.fetch("issuer_id"),
-      key_filepath: p8_path
-    )
+  # TestFlight upload — the release entry point:
+  #   bundle exec fastlane beta
+  # On CI the build number comes from TestFlight (latest + 1) instead of
+  # project.pbxproj, so a tag build can never collide with a locally
+  # bumped one; locally you bump yourself (`fastlane bump`).
+  desc "Archive, export and upload a TestFlight build"
+  lane :beta do
+    creds = load_asc_credentials
+    signing = setup_signing
+    set_ci_build_number(creds[:api_key])
+
     build_app(
       scheme: "GitMobile",
-      export_method: "app-store",
-      # Lets Xcode create the Distribution cert/profiles for the app and
-      # the widget extension on first archive (automatic signing). The
-      # export step needs the same API key: without xcode-level credentials
-      # it can't regenerate stale profiles (e.g. after adding the Push
-      # Notifications capability) and fails with "profile doesn't include
-      # the aps-environment entitlement".
-      xcargs:
-        "-allowProvisioningUpdates " \
-        "-authenticationKeyPath #{p8_path} " \
-        "-authenticationKeyID #{key_id} " \
-        "-authenticationKeyIssuerID #{config.fetch('issuer_id')}",
+      export_method: "app-store-connect",
+      export_options: signing[:export_options],
+      xcargs: signing_xcargs(signing, creds),
       derived_data_path: File.join(PROJECT_ROOT, ".deriveddata"),
       output_directory: File.join(PROJECT_ROOT, "build")
     )
     upload_to_testflight(
-      api_key: api_key,
+      api_key: creds[:api_key],
       changelog: read_release_notes(get_version_number(target: "GitMobile")).lines.first.to_s.strip
     )
+  end
+
+  # Ship the build to App Store review (metadata and screenshots are out
+  # of scope: the store listing is managed in App Store Connect).
+  desc "Ship a build to App Store review"
+  lane :release do
+    creds = load_asc_credentials
+    signing = setup_signing
+    set_ci_build_number(creds[:api_key])
+
+    build_app(
+      scheme: "GitMobile",
+      export_method: "app-store-connect",
+      export_options: signing[:export_options],
+      xcargs: signing_xcargs(signing, creds),
+      derived_data_path: File.join(PROJECT_ROOT, ".deriveddata"),
+      output_directory: File.join(PROJECT_ROOT, "build")
+    )
+    deliver(
+      api_key: creds[:api_key],
+      app_identifier: APP_BUNDLE_ID,
+      build_number: get_build_number(xcodeproj: PROJECT_PATH),
+      submit_for_review: true,
+      automatic_release: false,
+      force: true, # no "review the changes" HTML report prompt
+      skip_metadata: true, # the listing is managed in App Store Connect
+      skip_screenshots: true
+    )
+  end
+
+  # Signing, env-driven on CI (no certificate storage anywhere): the
+  # Apple Distribution .p12 and the two App Store profiles arrive
+  # base64-encoded in the environment, get installed into a throwaway
+  # keychain + the profiles directory, and the two shipped targets are
+  # switched to manual signing so xcodebuild never talks to the
+  # Developer Portal (no -allowProvisioningUpdates on CI). Returns the
+  # build_app options.
+  # Locally (env unset) the developer's ordinary keychain and automatic
+  # signing are left untouched.
+  #
+  # Env: IOS_DIST_CERT_P12_BASE64, IOS_DIST_CERT_PASSWORD,
+  # IOS_PROFILE_APP_BASE64, IOS_PROFILE_WIDGETS_BASE64.
+  def setup_signing
+    p12_b64 = ENV["IOS_DIST_CERT_P12_BASE64"]
+    p12_password = ENV["IOS_DIST_CERT_PASSWORD"]
+    profiles = {
+      APP_BUNDLE_ID => ENV["IOS_PROFILE_APP_BASE64"],
+      WIDGET_BUNDLE_ID => ENV["IOS_PROFILE_WIDGETS_BASE64"]
+    }
+
+    if profiles.values.any?(&:nil?) || (p12_password && !p12_b64) || (p12_b64 && !p12_password)
+      # Some but not all of the secrets are set — refuse loudly instead
+      # of silently falling back to a broken half-state.
+      UI.user_error!("Set all of IOS_DIST_CERT_P12_BASE64, IOS_DIST_CERT_PASSWORD, IOS_PROFILE_APP_BASE64 and IOS_PROFILE_WIDGETS_BASE64 (or none of them for local automatic signing)")
+    end
+
+    unless p12_b64
+      if is_ci
+        UI.user_error!("Missing signing env on CI: IOS_DIST_CERT_P12_BASE64, IOS_DIST_CERT_PASSWORD, IOS_PROFILE_APP_BASE64, IOS_PROFILE_WIDGETS_BASE64")
+      end
+      # Local path: automatic signing with the developer keychain (the
+      # f634164 path; ASC-key xcargs come from load_asc_credentials in
+      # build_app below).
+      return { export_options: {}, xcargs: nil, local_asc_export: true }
+    end
+
+    require "securerandom"
+    require "base64"
+    keychain_password = SecureRandom.hex(24)
+    keychain_path = File.join(Dir.tmpdir, "gitmobile-signing.keychain")
+    UI.message("Creating temporary signing keychain #{keychain_path}")
+    create_keychain(
+      # :path (full path), not :name — the two conflict in create_keychain.
+      path: keychain_path,
+      password: keychain_password,
+      default_keychain: false,
+      unlock: true,
+      timeout: 3600
+    )
+
+    p12_path = File.join(Dir.tmpdir, "gitmobile-dist.p12")
+    decode_env_file(p12_b64, p12_path)
+    import_certificate(
+      certificate_path: p12_path,
+      certificate_password: p12_password,
+      keychain_path: keychain_path
+    )
+
+    mapping = {}
+    profiles.each do |bundle_id, profile_b64|
+      mapping[bundle_id] = install_ci_profile(profile_b64, bundle_id)
+    end
+
+    # Manual signing for the two shipped targets; xcodebuild then signs
+    # from the installed material without any portal round-trips.
+    {
+      APP_BUNDLE_ID => "GitMobile",
+      WIDGET_BUNDLE_ID => "GitMobileWidgets"
+    }.each do |bundle_id, target|
+      update_code_signing_settings(
+        path: PROJECT_PATH,
+        use_automatic_signing: false,
+        targets: [target],
+        team_id: DEVELOPMENT_TEAM_ID,
+        code_sign_identity: "Apple Distribution",
+        bundle_identifier: bundle_id,
+        profile_name: mapping[bundle_id]
+      )
+    end
+
+    {
+      export_options: { provisioningProfiles: mapping },
+      # CI never regenerates profiles: everything is signed from what
+      # was installed above.
+      xcargs: nil
+    }
+  end
+
+  # Installs one base64 provisioning profile and returns its name for
+  # the export mapping. The bundle id is read from the profile's
+  # entitlements so a swapped app/widgets secret fails loudly here.
+  def install_ci_profile(profile_b64, expected_bundle_id)
+    profile_path = File.join(Dir.tmpdir, "gitmobile-profile.mobileprovision")
+    decode_env_file(profile_b64, profile_path)
+
+    plist = sh("security cms -D -i #{profile_path.shellescape}")
+    name = plist[/\s<key>Name<\/key>\s*<string>([^<]+)/, 1]
+    UI.user_error!("No name in provisioning profile") if name.to_s.empty?
+    # application-identifier is "<team_id>.<bundle_id>"; match the
+    # team-id prefix explicitly so dots inside the bundle id survive.
+    app_id = plist[/\s<key>application-identifier<\/key>\s*<string>#{DEVELOPMENT_TEAM_ID}\.([A-Za-z0-9.\-]+)<\/string>/, 1]
+    if app_id != expected_bundle_id
+      UI.user_error!("Profile '#{name}' covers #{app_id}, expected #{expected_bundle_id} — check the profile secrets")
+    end
+
+    profiles_dir = File.expand_path("~/Library/MobileDevice/Provisioning Profiles")
+    require "fileutils"
+    FileUtils.mkdir_p(profiles_dir)
+    uuid = plist[/\s<key>UUID<\/key>\s*<string>([^<]+)/, 1]
+    FileUtils.cp(profile_path, File.join(profiles_dir, "#{uuid}.mobileprovision"))
+    UI.success("Installed profile #{name} (#{uuid})")
+    name
+  end
+
+  # xcodebuild args for the archive/export. The manual-signed CI path
+  # needs no extra args. The local automatic path keeps f634164's
+  # -allowProvisioningUpdates with the ASC key, so a stale profile (e.g.
+  # after a capability change) is regenerated at export time.
+  def signing_xcargs(signing, creds)
+    return signing[:xcargs] unless signing[:local_asc_export]
+    return "-allowProvisioningUpdates" unless creds[:p8_path]
+
+    "-allowProvisioningUpdates " \
+      "-authenticationKeyPath #{creds[:p8_path].shellescape} " \
+      "-authenticationKeyID #{creds[:key_id]} " \
+      "-authenticationKeyIssuerID #{creds[:issuer_id]}"
+  end
+
+  # Helper: the ASC API key from env (ASC_KEY_ID / ASC_ISSUER_ID /
+  # ASC_KEY_CONTENT = base64 .p8) with the local files fallback
+  # (~/.appstoreconnect/api_key.json + an AuthKey_<id>.p8 in
+  # ~/.appstoreconnect/asc/ or the legacy private_keys/).
+  # Returns a hash: :api_key for fastlane actions, plus :p8_path and
+  # :issuer_id when the local file path provided them (used to arm the
+  # local -allowProvisioningUpdates export).
+  def load_asc_credentials
+    if ENV["ASC_KEY_ID"] && ENV["ASC_ISSUER_ID"] && ENV["ASC_KEY_CONTENT"]
+      return { api_key: app_store_connect_api_key(
+        key_id: ENV.fetch("ASC_KEY_ID"),
+        issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+        key_content: ENV.fetch("ASC_KEY_CONTENT"),
+        is_key_content_base64: true
+      ) }
+    end
+
+    UI.user_error!("Missing ASC credentials: set ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_CONTENT, or provide #{API_KEY_PATH}") unless File.exist?(API_KEY_PATH)
+    if API_KEY_PATH.start_with?("#{PROJECT_ROOT}/")
+      UI.user_error!("#{API_KEY_PATH} is inside the repo — keep it outside")
+    end
+    config = JSON.parse(File.read(API_KEY_PATH))
+    key_id = config.fetch("key_id")
+    candidates = PRIVATE_KEYS_DIRS.map { |dir| File.join(dir, "AuthKey_#{key_id}.p8") }
+    p8_path = candidates.find { |path| File.exist?(path) }
+    UI.user_error!("Missing private key: tried #{candidates.join(', ')}") unless p8_path
+    {
+      api_key: app_store_connect_api_key(
+        key_id: key_id,
+        issuer_id: config.fetch("issuer_id"),
+        key_filepath: p8_path
+      ),
+      p8_path: p8_path,
+      issuer_id: config.fetch("issuer_id"),
+      key_id: key_id
+    }
+  end
+
+  def decode_env_file(base64_value, path)
+    UI.user_error!("Empty base64 payload for #{path}") if base64_value.to_s.empty?
+    File.binwrite(path, Base64.decode64(base64_value))
+  end
+
+  # CI only, before the archive (the number is baked into the app at
+  # archiving time): take the next build number from TestFlight so a tag
+  # build never collides with a locally bumped project.pbxproj. Local
+  # runs keep the number from the project file (the `bump` lane).
+  def set_ci_build_number(api_key)
+    return unless is_ci
+
+    build_number = latest_testflight_build_number(
+      app_identifier: APP_BUNDLE_ID,
+      api_key: api_key
+    ) + 1
+    increment_build_number(xcodeproj: PROJECT_PATH, build_number: build_number.to_s)
+    restore_plist_placeholders
+    UI.success("CI build number: #{build_number}")
   end
 
   def restore_plist_placeholders

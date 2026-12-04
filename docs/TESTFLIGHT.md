@@ -1,10 +1,10 @@
 # TestFlight: setup, testing and publishing
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
 How a Git Mobile build gets from this repo to testers' phones, so none of
-it has to be rediscovered. Part 1 is done once per developer account,
-part 2 on every build.
+it has to be rediscovered. Part 1 is done once per developer account and
+per signing storage, part 2 on every release.
 
 | Fact | Value |
 | --- | --- |
@@ -12,13 +12,13 @@ part 2 on every build.
 | App bundle ID | `com.low-skilled-developers.git-mobile` |
 | Widget extension | `com.low-skilled-developers.git-mobile.widgets` |
 | App Group | `group.com.low-skilled-developers.git-mobile` |
-| Signing | Automatic (`-allowProvisioningUpdates`); Xcode creates the Distribution certificate and profiles on first archive |
-| Lane | `bundle exec fastlane beta` ([fastlane/Fastfile](../fastlane/Fastfile)) |
-| Credentials | Outside the repo, in `~/.appstoreconnect/` |
+| Signing | Manual on CI from secrets: `.p12` + 2 profiles base64 → throwaway keychain ([fastlane/Fastfile](../fastlane/Fastfile)); automatic locally |
+| Lane | `bundle exec fastlane beta` — CI calls it from a `v*` tag ([.github/workflows/release.yml](../.github/workflows/release.yml)) |
+| Credentials | Environment on CI; files outside the repo (`~/.appstoreconnect/`) locally |
 
 The repo is public: **no key, token or `Secrets.xcconfig` is ever
-committed.** The `beta` lane refuses an API-key config that sits inside
-the repo.
+committed.** The lanes refuse an API-key config that sits inside the
+repo.
 
 ## 1. One-time setup
 
@@ -30,8 +30,9 @@ the repo.
    ([Identifiers](https://developer.apple.com/account/resources/identifiers/list)).
    Both need the **App Groups** capability with the group above. The app
    ID also needs **Push Notifications** (Live Activity push through the
-   update relay). Automatic signing regenerates profiles after you change
-   capabilities.
+   update relay). After a capability change, regenerate the profile and
+   refresh the CI secret (part 1.3.1); local signing regenerates
+   profiles itself.
 3. The app's entitlements are in
    [Configuration/GitMobileApp.entitlements](../Configuration/GitMobileApp.entitlements)
    (App Group + `aps-environment`). The widget and tests use
@@ -57,15 +58,59 @@ compliance prompt appears per build.
 
    ```text
    ~/.appstoreconnect/api_key.json                     {"key_id": "...", "issuer_id": "..."}
-   ~/.appstoreconnect/private_keys/AuthKey_<key_id>.p8
+   ~/.appstoreconnect/asc/AuthKey_<key_id>.p8          (or the legacy private_keys/)
    ```
 
-   `issuer_id` is shown at the top of the API keys page. Another account:
-   `ASC_API_KEY_PATH=/path/to/api_key.json bundle exec fastlane beta`
-   (the `.p8` must still sit in `~/.appstoreconnect/private_keys/`).
+   On this machine the keys are `~/.appstoreconnect/asc/` (CI key
+   B48YG5X73D, local fastlane key KA49ZXNTVB); a README there maps
+   every file to its secret.
+
+   `issuer_id` is shown at the top of the API keys page. On CI the same
+   key is passed as `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_CONTENT`
+   (base64 of the `.p8`); locally the file fallback above is used.
+   Another account: `ASC_API_KEY_PATH=/path/to/api_key.json bundle exec
+   fastlane beta` (the `.p8` must still sit in
+   `~/.appstoreconnect/asc/`).
 
 Docs: [app_store_connect_api_key](https://docs.fastlane.tools/actions/app_store_connect_api_key/),
 [Creating API keys](https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api).
+
+### 1.3.1 Distribution certificate and profiles (code signing)
+
+No certificate storage: the signing material travels through CI secrets
+in base64 ([fastlane/README.md](../fastlane/README.md) has the full
+name list):
+
+1. Create (or reuse) an **Apple Distribution** certificate:
+   [Certificates](https://developer.apple.com/account/resources/certificates/list)
+   → + → Apple Distribution; download the `.cer`, double-click to install,
+   then in Keychain Access export the **private key together with the
+   certificate as a `.p12`** and set an export password.
+2. Create two **App Store** provisioning profiles for
+   `com.low-skilled-developers.git-mobile` and
+   `com.low-skilled-developers.git-mobile.widgets`:
+   [Profiles](https://developer.apple.com/account/resources/profiles/list)
+   → + → App Store → pick the App ID → pick the certificate → download.
+3. Encode everything for the secrets:
+
+   ```sh
+   base64 -i dist.p12 | pbcopy           # → IOS_DIST_CERT_P12_BASE64
+   # the export password → IOS_DIST_CERT_PASSWORD
+   base64 -i app.mobileprovision | pbcopy    # → IOS_PROFILE_APP_BASE64
+   base64 -i widgets.mobileprovision | pbcopy # → IOS_PROFILE_WIDGETS_BASE64
+   ```
+
+4. Put the four values into the CI secrets, environment `release`
+   ([environments](https://github.com/mrakofff/git-mobile/settings/environments)).
+
+   On this machine the files live in `~/.appstoreconnect/certs/`
+   (`distribution.p12` uses the password from the password manager); a
+   README there maps every file to its secret.
+
+On CI these are installed into a throwaway keychain and the profiles
+directory; the build signs manually. Profiles live one year — rotate
+before expiry (see the rotation section in
+[fastlane/README.md](../fastlane/README.md)).
 
 ### 1.4 Local tooling
 
@@ -91,6 +136,18 @@ ships without them.
 
 ## 2. Every release
 
+The tag path (CI): **tag → TestFlight**. `.github/workflows/release.yml`
+runs on a `v*` tag push to main, writes `Configuration/Secrets.xcconfig`
+from repository secrets and calls `fastlane beta` on a macOS runner.
+The build number is taken from TestFlight (`latest + 1`) — **no bump
+commit is needed**:
+
+```sh
+git tag v1.2.3 && git push origin v1.2.3   # → CI builds and uploads
+```
+
+The local path (when CI is not available):
+
 ```sh
 bundle exec fastlane bump               # build number +1
 bundle exec fastlane bump type:patch    # also patch|minor|major
@@ -99,13 +156,19 @@ bundle exec fastlane beta               # archive, export, upload to TestFlight
 ```
 
 - **Build numbers must strictly increase** per version
-  (`CURRENT_PROJECT_VERSION`); App Store Connect rejects a repeat. Bump
-  before every upload, even after a failed one that got through.
-- `beta` archives the `GitMobile` scheme (Release), exports with the
-  `app-store` method into `build/` (git-ignored), reuses `.deriveddata/`,
-  then uploads with the API key. The TestFlight "What to Test" text is the
-  first line of `fastlane/release_notes/<version>.md`, or
+  (`CURRENT_PROJECT_VERSION`); App Store Connect rejects a repeat. On CI
+  the number comes from TestFlight, so tag builds cannot collide; locally
+  bump before every upload, even after a failed one that got through.
+- `beta` installs the signing secrets on CI (or uses the local keychain),
+  archives the `GitMobile` scheme (Release), exports with the
+  `app-store-connect` method into `build/` (git-ignored), reuses
+  `.deriveddata/`, then uploads with the API key. The TestFlight
+  "What to Test" text is the first line of
+  `fastlane/release_notes/<version>.md`, or
   "Bug fixes and improvements." when the file is absent.
+- **App Store review**: `bundle exec fastlane release` on a machine with
+  credentials submits the latest TestFlight build for review (store
+  listing is managed in App Store Connect).
 - After the upload App Store Connect **processes** the build (usually
   5–30 minutes). The build shows under
   [TestFlight](https://appstoreconnect.apple.com/apps) → iOS Builds; you get
@@ -113,7 +176,9 @@ bundle exec fastlane beta               # archive, export, upload to TestFlight
 - Commit the version bump (`release_copy` does) and push **only when you
   decide to**.
 
-Docs: [upload_to_testflight](https://docs.fastlane.tools/actions/upload_to_testflight/).
+Docs: [upload_to_testflight](https://docs.fastlane.tools/actions/upload_to_testflight/),
+[fastlane/README.md](../fastlane/README.md) (env names, rotation, other
+CI platforms).
 
 ## 3. Update relay and Live Activity push (when a build uses it)
 
@@ -201,12 +266,15 @@ Docs: [TestFlight overview](https://developer.apple.com/testflight/),
 
 | Symptom | Cause / fix |
 | --- | --- |
-| `Missing ASC config: …/api_key.json` | Part 1.3 not done, or `ASC_API_KEY_PATH` is wrong. |
-| `Missing private key: …AuthKey_<id>.p8` | The `.p8` is not in `~/.appstoreconnect/private_keys/` or `key_id` in the json does not match its name. |
+| `Missing ASC credentials: …` | Part 1.3 not done; on CI one of `ASC_KEY_ID`/`ASC_ISSUER_ID`/`ASC_KEY_CONTENT` is unset; locally `ASC_API_KEY_PATH` is wrong. |
+| `Missing private key: …AuthKey_<id>.p8` | The `.p8` is not in `~/.appstoreconnect/asc/` (or the legacy `private_keys/`) or `key_id` in the json does not match its name. |
 | `… is inside the repo — keep it outside` | The lane refuses repo-local credentials on purpose. |
-| Upload fails: build number already used | Run `bundle exec fastlane bump`, then `beta` again. |
-| Provisioning/profile error at archive | A capability changed in the portal (Push, App Groups) — rerun; `-allowProvisioningUpdates` regenerates profiles. Check the team in Xcode → Signing. |
-| Build works but sign-in or relay is "not configured" | `Secrets.xcconfig` was empty/missing at archive time. In a worktree copy it from the main checkout first. |
+| CI: "Missing signing env on CI" | One of the four `IOS_DIST_CERT_*`/`IOS_PROFILE_*` secrets is unset — they are all-or-nothing. |
+| CI: profile/certificate import fails | The base64 got truncated or a password changed — re-encode (`base64 -i … | pbcopy`) and update the secret (part 1.3.1). `IOS_PROFILE_APP_BASE64` and `IOS_PROFILE_WIDGETS_BASE64` swapped also fails loudly: the lane reads the bundle id from each profile. |
+| Export: "no valid signing certificate matching the profile" | The profile references a revoked/expired certificate — create a fresh pair (part 1.3.1). |
+| Upload fails: build number already used | Local path: run `bundle exec fastlane bump`, then `beta` again. Tag path takes the number from TestFlight — check no parallel run bumped past it. |
+| Provisioning/profile error at archive (local run) | A capability changed in the portal (Push, App Groups) — rerun with `-allowProvisioningUpdates` (local `beta` does this), then regenerate the profiles for the CI secrets (part 1.3.1). |
+| Build works but sign-in or relay is "not configured" | `Secrets.xcconfig` was empty/missing at archive time. In a worktree copy it from the main checkout first; on CI check the repository secrets. |
 | Live Activity never updates in background on TestFlight | Relay URL missing in that build, APNs key not set on the relay, Push Notifications capability missing on the App ID (part 1.1 / 3), or the webhook could not be created (no Maintainer/admin rights on the project — check the project's Webhooks settings for a hook to the relay URL). |
 | `ruby`/`bundle` errors | Use the Homebrew Ruby (`which ruby`), then `bundle install`. |
 | fastlane wrote files outside the repo | It should not: analytics are off and spaceship cookies go to `fastlane/local/`. |

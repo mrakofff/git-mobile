@@ -1,24 +1,87 @@
-name: Publish Release
+name: Release
+
+# The release pipeline: a push of a v* tag that points at main builds
+# the app and uploads it to TestFlight via fastlane. Runs only here —
+# not on PRs or forks — because the runner needs the signing secrets
+# (the repo is public). The `release` environment carries the owner's
+# protection rules (tag filter, reviewers). Moving to another CI
+# platform (GitLab, Bitbucket) is a one-line job: call the same
+# `fastlane beta` lane there and feed it the same env names (see
+# fastlane/README.md).
 
 on:
   push:
     tags:
-      - "**"
+      - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    if: github.event.deleted == false
-    runs-on: ubuntu-latest
+  testflight:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-15
+    # Owner sets branch/tag protection and reviewers on this environment.
+    environment: release
+    timeout-minutes: 90
 
     steps:
-      - name: Create GitHub release
+      - name: Check out the tagged commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tag→main check needs history
+          persist-credentials: false
+
+      - name: Verify the tag points at main
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: >-
-          gh release create "$GITHUB_REF_NAME"
-          --repo "$GITHUB_REPOSITORY"
-          --generate-notes
-          --verify-tag
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch origin main --no-tags
+          merge_base="$(git merge-base origin/main "${TAG_NAME}")"
+          tag_commit="$(git rev-list -1 "${TAG_NAME}")"
+          if [ "${merge_base}" != "${tag_commit}" ]; then
+            echo "Tag ${TAG_NAME} is not on main (${tag_commit} vs main tip ${merge_base}) — refusing to release."
+            exit 1
+          fi
+
+      - name: Install Ruby and fastlane
+        run: |
+          brew install ruby
+          echo "$(brew --prefix ruby)/bin" >> "$GITHUB_PATH"
+          bundle install
+
+      - name: Write Configuration/Secrets.xcconfig from repository secrets
+        env:
+          GITLAB_COM_OAUTH_APPLICATION_ID: ${{ secrets.GITLAB_COM_OAUTH_APPLICATION_ID }}
+          GITHUB_COM_OAUTH_CLIENT_ID: ${{ secrets.GITHUB_COM_OAUTH_CLIENT_ID }}
+          GITHUB_COM_OAUTH_CLIENT_SECRET: ${{ secrets.GITHUB_COM_OAUTH_CLIENT_SECRET }}
+          SUBSCRIPTION_PRODUCT_ID: ${{ secrets.SUBSCRIPTION_PRODUCT_ID }}
+          GITMOBILE_RELAY_BASE_URL: ${{ secrets.GITMOBILE_RELAY_BASE_URL }}
+        run: |
+          cp Configuration/Secrets.xcconfig.example Configuration/Secrets.xcconfig
+          ruby -e '
+            values = {
+              "GITLAB_COM_OAUTH_APPLICATION_ID" => ENV["GITLAB_COM_OAUTH_APPLICATION_ID"],
+              "GITHUB_COM_OAUTH_CLIENT_ID" => ENV["GITHUB_COM_OAUTH_CLIENT_ID"],
+              "GITHUB_COM_OAUTH_CLIENT_SECRET" => ENV["GITHUB_COM_OAUTH_CLIENT_SECRET"],
+              "SUBSCRIPTION_PRODUCT_ID" => ENV["SUBSCRIPTION_PRODUCT_ID"],
+              "GITMOBILE_RELAY_BASE_URL" => ENV["GITMOBILE_RELAY_BASE_URL"]
+            }
+            path = "Configuration/Secrets.xcconfig"
+            File.write(path, File.read(path).gsub(/^([A-Z_]+) =\s*$/) {
+              key = Regexp.last_match(1)
+              values.key?(key) ? "#{key} = #{values[key]}" : Regexp.last_match(0)
+            })
+          '
+
+      - name: Archive, export and upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+          IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_PROFILE_APP_BASE64: ${{ secrets.IOS_PROFILE_APP_BASE64 }}
+          IOS_PROFILE_WIDGETS_BASE64: ${{ secrets.IOS_PROFILE_WIDGETS_BASE64 }}
+        run: bundle exec fastlane beta
