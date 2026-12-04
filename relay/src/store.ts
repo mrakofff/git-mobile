@@ -34,6 +34,32 @@ export interface ActivityRecord {
   hookState: HookState;
 }
 
+/**
+ * One "All on ref / All in project" subscription the app syncs together
+ * with its push-to-start token. `target` is the project (not the
+ * pipeline) the webhook lives on; `ref` null follows the whole project.
+ */
+export interface PushToStartSubscription {
+  provider: Provider;
+  target: Record<string, unknown>;
+  ref: string | null;
+}
+
+export interface NewStartToken {
+  installId: string;
+  pushToken: string;
+  environment: Environment;
+  subscriptions: PushToStartSubscription[];
+}
+
+export interface StartTokenRecord extends NewStartToken {
+  createdAt: Date;
+  /** TTL anchor: refreshed on every registration from the app. */
+  updatedAt: Date;
+  /** Last started pipeline per subscription target, start de-duplication. */
+  started: Record<string, number>;
+}
+
 export interface Store extends Installs {
   /** Resolves to true when the row was created, false when refreshed. */
   upsertActivity(input: NewActivity): Promise<boolean>;
@@ -51,9 +77,34 @@ export interface Store extends Installs {
   deleteById(id: number): Promise<void>;
   /** Sweeps TTL-expired rows; returns deleted count. */
   deleteExpired(now: Date): Promise<number>;
+  /** Registers or refreshes the install's push-to-start credential. */
+  upsertStartToken(input: NewStartToken): Promise<boolean>;
+  deleteStartToken(installId: string): Promise<boolean>;
+  /** The install's non-expired push-to-start row, if any. */
+  startToken(installId: string, now: Date): Promise<StartTokenRecord | null>;
+  /**
+   * Marks `pipelineID` as the last started pipeline of one target;
+   * resolves to true when this call was the first (the start push
+   * belongs to it).
+   */
+  claimStart(
+    installId: string,
+    startedKey: string,
+    pipelineID: number
+  ): Promise<boolean>;
+  forgetStarted(
+    installId: string,
+    startedKey: string,
+    pipelineID: number
+  ): Promise<void>;
+  /** Sweeps TTL-expired push-to-start rows; returns deleted count. */
+  deleteExpiredStartTokens(now: Date): Promise<number>;
 }
 
 export const ACTIVITY_TTL_MS = 24 * 60 * 60 * 1000;
+/** A day-by-day app keeps refreshing its subscriptions; phone-off longer
+ * than this lets the sweep drop them (a later hook answers stop anyway). */
+export const START_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export class PgStore implements Store {
   private pool: Pool;
@@ -72,6 +123,14 @@ export class PgStore implements Store {
         install_id TEXT PRIMARY KEY,
         secret_hash TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+      CREATE TABLE IF NOT EXISTS push_to_start (
+        install_id TEXT PRIMARY KEY REFERENCES installs (install_id) ON DELETE CASCADE,
+        push_token TEXT NOT NULL,
+        environment TEXT NOT NULL,
+        subscriptions JSONB NOT NULL,
+        started JSONB NOT NULL DEFAULT '{}',
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
       CREATE TABLE IF NOT EXISTS live_activities (
         id BIGSERIAL PRIMARY KEY,
@@ -198,6 +257,105 @@ export class PgStore implements Store {
     );
     return res.rowCount ?? 0;
   }
+
+  // Push-to-start
+
+  async upsertStartToken(input: NewStartToken): Promise<boolean> {
+    const res = await this.pool.query(
+      `INSERT INTO push_to_start
+         (install_id, push_token, environment, subscriptions, started, updated_at)
+       VALUES ($1,$2,$3,$4,'{}',now())
+       ON CONFLICT (install_id) DO UPDATE SET
+         push_token = EXCLUDED.push_token,
+         environment = EXCLUDED.environment,
+         subscriptions = EXCLUDED.subscriptions,
+         started = EXCLUDED.started,
+         updated_at = now()
+       RETURNING (xmax = 0) AS inserted`,
+      [
+        input.installId,
+        input.pushToken,
+        input.environment,
+        JSON.stringify(input.subscriptions),
+      ]
+    );
+    return res.rows[0]?.inserted === true;
+  }
+
+  async deleteStartToken(installId: string): Promise<boolean> {
+    const res = await this.pool.query(
+      `DELETE FROM push_to_start WHERE install_id = $1`,
+      [installId]
+    );
+    return (res.rowCount ?? 0) > 0;
+  }
+
+  async startToken(installId: string, now: Date): Promise<StartTokenRecord | null> {
+    const res = await this.pool.query(
+      `SELECT * FROM push_to_start
+         WHERE install_id = $1 AND updated_at > $2
+         LIMIT 1`,
+      [installId, new Date(now.getTime() - START_TTL_MS)]
+    );
+    return res.rows[0] ? rowToStartRecord(res.rows[0]) : null;
+  }
+
+  async claimStart(
+    installId: string,
+    startedKey: string,
+    pipelineID: number
+  ): Promise<boolean> {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        `SELECT 1 FROM push_to_start WHERE install_id = $1 FOR UPDATE`,
+        [installId]
+      );
+      const inserted = await client.query(
+        `UPDATE push_to_start
+           SET started = jsonb_set(started, $2, $3, true)
+         WHERE install_id = $1
+           AND (started ->> $4) IS DISTINCT FROM $3::text
+         RETURNING 1`,
+        [
+          installId,
+          `{${JSON.stringify(startedKey)}}`,
+          String(pipelineID),
+          startedKey,
+        ]
+      );
+      await client.query("COMMIT");
+      return inserted.rowCount === 1;
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async forgetStarted(
+    installId: string,
+    startedKey: string,
+    pipelineID: number
+  ): Promise<void> {
+    // Only cleared when it holds this pipeline; a newer claim must win.
+    await this.pool.query(
+      `UPDATE push_to_start
+         SET started = started - $2
+         WHERE install_id = $1 AND started ->> $2 = $3`,
+      [installId, startedKey, String(pipelineID)]
+    );
+  }
+
+  async deleteExpiredStartTokens(now: Date): Promise<number> {
+    const res = await this.pool.query(
+      `DELETE FROM push_to_start WHERE updated_at <= $1`,
+      [new Date(now.getTime() - START_TTL_MS)]
+    );
+    return res.rowCount ?? 0;
+  }
 }
 
 function normalizeState(value: unknown): HookState {
@@ -220,12 +378,25 @@ function rowToRecord(r: Record<string, unknown>): ActivityRecord {
   };
 }
 
+function rowToStartRecord(r: Record<string, unknown>): StartTokenRecord {
+  return {
+    installId: r.install_id as string,
+    pushToken: r.push_token as string,
+    environment: r.environment as Environment,
+    subscriptions: (r.subscriptions as PushToStartSubscription[]) ?? [],
+    createdAt: r.updated_at as Date,
+    updatedAt: r.updated_at as Date,
+    started: (r.started as Record<string, number>) ?? {},
+  };
+}
+
 /** In-memory store for tests. Same shapes, no SQL. */
 export class MemoryStore implements Store {
   installsData = new Map<string, { secretHash: string }>();
   activities = new Map<string, ActivityRecord>();
+  startTokens = new Map<string, StartTokenRecord>();
   private nextId = 1;
-  /** Test seam: the clock `createdAt` is stamped with. */
+  /** Test seam: the clock `createdAt`/`updatedAt` are stamped with. */
   clock: () => Date = () => new Date();
 
   async ensureInstall(installId: string, secretHash: string): Promise<boolean> {
@@ -302,6 +473,77 @@ export class MemoryStore implements Store {
     for (const [k, a] of this.activities) {
       if (now.getTime() - a.createdAt.getTime() >= ACTIVITY_TTL_MS) {
         this.activities.delete(k);
+        n += 1;
+      }
+    }
+    return n;
+  }
+
+  async upsertStartToken(input: NewStartToken): Promise<boolean> {
+    const existing = this.startTokens.get(input.installId);
+    const now = this.clock();
+    if (existing) {
+      Object.assign(existing, {
+        pushToken: input.pushToken,
+        environment: input.environment,
+        subscriptions: input.subscriptions,
+        updatedAt: now,
+      });
+      return false;
+    }
+    this.startTokens.set(input.installId, {
+      installId: input.installId,
+      pushToken: input.pushToken,
+      environment: input.environment,
+      subscriptions: input.subscriptions,
+      createdAt: now,
+      updatedAt: now,
+      started: {},
+    });
+    return true;
+  }
+
+  async deleteStartToken(installId: string): Promise<boolean> {
+    return this.startTokens.delete(installId);
+  }
+
+  async startToken(installId: string, now: Date): Promise<StartTokenRecord | null> {
+    const row = this.startTokens.get(installId);
+    if (!row || now.getTime() - row.updatedAt.getTime() >= START_TTL_MS) {
+      return null;
+    }
+    return row;
+  }
+
+  async claimStart(
+    installId: string,
+    startedKey: string,
+    pipelineID: number
+  ): Promise<boolean> {
+    const row = this.startTokens.get(installId);
+    if (!row) return false;
+    if (row.started[startedKey] === pipelineID) return false;
+    row.started[startedKey] = pipelineID;
+    return true;
+  }
+
+  forgetStarted(
+    installId: string,
+    startedKey: string,
+    pipelineID: number
+  ): Promise<void> {
+    const row = this.startTokens.get(installId);
+    if (row && row.started[startedKey] === pipelineID) {
+      delete row.started[startedKey];
+    }
+    return Promise.resolve();
+  }
+
+  async deleteExpiredStartTokens(now: Date): Promise<number> {
+    let n = 0;
+    for (const [k, row] of this.startTokens) {
+      if (now.getTime() - row.updatedAt.getTime() >= START_TTL_MS) {
+        this.startTokens.delete(k);
         n += 1;
       }
     }

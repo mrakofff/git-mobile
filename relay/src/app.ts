@@ -24,6 +24,35 @@ export interface AppEnv {
 
 const PROVIDERS = new Set(["gitlab", "github", "bitbucket"]);
 
+/** A subscription target's project identifiers: what a webhook is
+ * matched against. No secret can appear here (validated keys only). */
+function validateSubscriptionTarget(
+  provider: string,
+  target: Record<string, unknown>
+): string | null {
+  if (provider === "gitlab") {
+    // A subscription matches every pipeline of the project, so only the
+    // project id is required, not a pipeline id.
+    const g = target.gitlab as { projectID?: unknown } | undefined;
+    return isPositiveInt(g?.projectID) ? null : "subscriptions.gitlab";
+  }
+  if (provider === "github") {
+    const g = target.github as { owner?: unknown; repo?: unknown } | undefined;
+    return typeof g?.owner === "string" && g.owner && typeof g?.repo === "string" && g.repo
+      ? null
+      : "subscriptions.github";
+  }
+  const b = target.bitbucket as
+    | { workspace?: unknown; repoSlug?: unknown }
+    | undefined;
+  return typeof b?.workspace === "string" &&
+    b.workspace &&
+    typeof b?.repoSlug === "string" &&
+    b.repoSlug
+    ? null
+    : "subscriptions.bitbucket";
+}
+
 declare module "hono" {
   interface ContextVariableMap {
     installId: string;
@@ -37,6 +66,39 @@ interface RegisterBody {
   provider?: unknown;
   target?: unknown;
   attributes?: unknown;
+}
+
+interface StartRegistrationBody {
+  pushToken?: unknown;
+  environment?: unknown;
+  subscriptions?: unknown;
+}
+
+function validateStartRegistration(body: StartRegistrationBody): string | null {
+  if (typeof body.pushToken !== "string" || !/^[0-9a-fA-F]{32,256}$/.test(body.pushToken))
+    return "pushToken";
+  if (body.environment !== "sandbox" && body.environment !== "production")
+    return "environment";
+  if (!Array.isArray(body.subscriptions)) return "subscriptions";
+  for (const raw of body.subscriptions) {
+    if (typeof raw !== "object" || raw == null) return "subscriptions";
+    const s = raw as {
+      provider?: unknown;
+      target?: unknown;
+      ref?: unknown;
+    };
+    if (typeof s.provider !== "string" || !PROVIDERS.has(s.provider))
+      return "subscriptions.provider";
+    const target = s.target;
+    if (typeof target !== "object" || target == null) return "subscriptions.target";
+    const t = target as Record<string, any>;
+    const count = ["gitlab", "github", "bitbucket"].filter((k) => t[k] != null).length;
+    if (count !== 1) return "subscriptions.target";
+    const problem = validateSubscriptionTarget(s.provider as string, t);
+    if (problem) return problem;
+    if (s.ref != null && typeof s.ref !== "string") return "subscriptions.ref";
+  }
+  return null;
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -99,6 +161,7 @@ export function createApp(env: AppEnv): Hono {
 
   app.use("/v1/live-activities", authMiddleware(env.store as unknown as Installs));
   app.use("/v1/live-activities/*", authMiddleware(env.store as unknown as Installs));
+  app.use("/v1/push-to-start", authMiddleware(env.store as unknown as Installs));
 
   app.post("/v1/live-activities", async (c) => {
     const installId = c.get("installId") as string;
@@ -138,6 +201,57 @@ export function createApp(env: AppEnv): Hono {
     const installId = c.get("installId") as string;
     const removed = await env.store.deleteActivity(installId, c.req.param("activityId"));
     log(`unregister install=${installId8(installId)} ${removed ? "removed" : "absent"}`);
+    return c.body(null, 204);
+  });
+
+  /** Registers or replaces the install's push-to-start token together
+   * with the full subscription list (a replace, not a merge: the app is
+   * the single source of truth for what it follows). */
+  app.post("/v1/push-to-start", async (c) => {
+    const installId = c.get("installId") as string;
+    let body: StartRegistrationBody;
+    try {
+      body = (await c.req.json()) as StartRegistrationBody;
+    } catch {
+      log(`start-reg install=${installId8(installId)} rejected=400 reason=invalid_json`);
+      return c.json({ error: "invalid JSON" }, 400);
+    }
+    const invalid = validateStartRegistration(body);
+    if (invalid) {
+      log(`start-reg install=${installId8(installId)} rejected=400 reason=invalid_${invalid}`);
+      return c.json({ error: `invalid ${invalid}` }, 400);
+    }
+    const subscriptions = (body.subscriptions as Array<{
+      provider: "gitlab" | "github" | "bitbucket";
+      target: Record<string, unknown>;
+      ref?: string;
+    }>).map((s) => ({
+      provider: s.provider,
+      target: s.target,
+      ref: s.ref ?? null,
+    }));
+    const created = await env.store.upsertStartToken({
+      installId,
+      pushToken: body.pushToken as string,
+      environment: body.environment as "sandbox" | "production",
+      subscriptions,
+    });
+    log(
+      `start-reg install=${installId8(installId)} subscriptions=${subscriptions.length} ${created ? "new" : "updated"}`
+    );
+    return c.json({
+      hookURL: `${env.publicBaseURL}/v1/hooks/${encodeURIComponent(installId)}/${hookToken(
+        env.hookSecret,
+        installId
+      )}`,
+    });
+  });
+
+  /** Removes the push-to-start registration (token + subscriptions). */
+  app.delete("/v1/push-to-start", async (c) => {
+    const installId = c.get("installId") as string;
+    const removed = await env.store.deleteStartToken(installId);
+    log(`start-unreg install=${installId8(installId)} ${removed ? "removed" : "absent"}`);
     return c.body(null, 204);
   });
 

@@ -7,9 +7,15 @@ export const INSTALL_ID = "11111111-1111-4111-8111-111111111111";
 
 /** Records pushes; `result` shapes the APNs answer. */
 export class FakeApns {
-  sent: PushMessage[] = [];
+  sent: Array<PushMessage & { attributesType?: string; attributes?: unknown }> = [];
   unregistered = false;
   async send(msg: PushMessage) {
+    this.sent.push(msg);
+    return { ok: !this.unregistered, unregistered: this.unregistered, status: 200 };
+  }
+  async sendStart(
+    msg: PushMessage & { attributesType: string; attributes: unknown }
+  ) {
     this.sent.push(msg);
     return { ok: !this.unregistered, unregistered: this.unregistered, status: 200 };
   }

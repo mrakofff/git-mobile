@@ -1,0 +1,24 @@
+{
+  "pushToken": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+  "environment": "sandbox",
+  "subscriptions": [
+    {
+      "provider": "gitlab",
+      "target": {
+        "gitlab": {
+          "projectID": 7
+        }
+      },
+      "ref": null
+    },
+    {
+      "provider": "gitlab",
+      "target": {
+        "gitlab": {
+          "projectID": 9
+        }
+      },
+      "ref": "release"
+    }
+  ]
+}

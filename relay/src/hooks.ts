@@ -11,8 +11,11 @@ import type { ApnsClient, ApnsResult } from "./apns.js";
 import {
   applyWorkflowJob,
   applyWorkflowRun,
+  contentState as makeContentState,
+  gitHubCiStatus,
   gitlabPipelineHook,
   githubRunState,
+  parseTimestamp,
   parseWorkflowJob,
   parseWorkflowRun,
   type ContentState,
@@ -25,7 +28,43 @@ import {
   verifyGitLabToken,
 } from "./signing.js";
 import { consoleLogger, installId8, sanitize, type Logger } from "./logger.js";
-import type { ActivityRecord, Store } from "./store.js";
+import type {
+  ActivityRecord,
+  PushToStartSubscription,
+  Store,
+  StartTokenRecord,
+} from "./store.js";
+import {
+  encodeStartAttributes,
+  gitlabStart,
+  isStarting,
+  matchGitHub,
+  matchGitLab,
+  parseGitHubRun,
+  targetKey,
+} from "./pushtostart.js";
+
+/** GitHub actions meaning "a run just appeared". */
+export const START_RUN_ACTIONS = new Set(["requested", "in_progress"]);
+
+/** A run that just appeared: no jobs known yet, only the run status. */
+function githubStartState(
+  event: NonNullable<ReturnType<typeof parseGitHubRun>>,
+  now: Date
+): ContentState {
+  const startedAt =
+    parseTimestamp(event.run.runStartedAt) ?? parseTimestamp(event.run.createdAt);
+  return makeContentState(
+    {
+      status: gitHubCiStatus(event.run.status, event.run.conclusion),
+      startedAt,
+      createdAt: startedAt ?? now,
+      duration: null,
+    },
+    [],
+    now
+  );
+}
 
 /** GitHub payloads can reach 25 MB; the events used here are tens of KB. */
 export const MAX_HOOK_BODY_BYTES = 2_000_000;
@@ -131,7 +170,162 @@ export async function handleHook(
   }
   if (result.count === 0) done("no_matching_row", event);
   else done(`${result.terminal ? "terminal" : "delivered"}(${result.count})`, event);
+
+  // Push-to-start: the same delivery may boot a card for a standing
+  // subscription that has no activity row yet.
+  if (gitlabEvent === "Pipeline Hook") {
+    await startFromPipelineHook(req.installId, payload, deps, log);
+  } else if (githubEvent === "workflow_run") {
+    await startFromWorkflowRun(req.installId, payload, deps, log);
+  }
   return result.count;
+}
+
+/** The branch watermark for GitLab start attributes: `projectPath`,
+ * `ref`, pipeline number and web URL all come straight from the hook
+ * payload. Derives what the activity shows before its first update. */
+function gitlabStartAttributes(
+  payload: Record<string, unknown>,
+  state: { pipelineNumber: number; ref: string | null }
+): {
+  projectPath: string;
+  ref: string;
+  pipelineNumber: number;
+  webURL: string | null;
+} | null {
+  const attrs = payload.object_attributes as
+    | { iid?: unknown; ref?: unknown; url?: unknown }
+    | undefined;
+  const path = (payload.project as { path_with_namespace?: unknown } | undefined)
+    ?.path_with_namespace;
+  if (typeof path !== "string" || !path) return null;
+  return {
+    projectPath: path,
+    ref: state.ref ?? (typeof attrs?.ref === "string" ? attrs.ref : "main"),
+    pipelineNumber: typeof attrs?.iid === "number" ? attrs.iid : state.pipelineNumber,
+    webURL: typeof attrs?.url === "string" ? attrs.url : null,
+  };
+}
+
+/** One standing subscription may start a card for a brand-new pipeline. */
+async function startFromPipelineHook(
+  installId: string,
+  payload: unknown,
+  deps: HookDeps,
+  log: Logger
+): Promise<void> {
+  const now = deps.now();
+  const start = gitlabStart(payload, now);  if (!start) return;
+  const record = await deps.store.startToken(installId, now);
+  if (!record || record.subscriptions.length === 0) return;
+  const subscription = matchGitLab(record.subscriptions, start);
+  if (!subscription) return;
+  const attributes = gitlabStartAttributes(
+    payload as Record<string, unknown>,
+    { pipelineNumber: start.pipelineID, ref: start.ref }
+  );
+  if (!attributes || !isStarting(start.state.status)) {
+    log(`start install=${installId8(installId)} skipped=not_startable`);
+    return;
+  }
+  await sendStart(
+    record,
+    subscription,
+    start.pipelineID,
+    encodeStartAttributes(attributes),
+    start.state,
+    deps,
+    now,
+    log
+  );
+}
+
+/** A fresh `workflow_run requested/in_progress` may start a card. */
+async function startFromWorkflowRun(
+  installId: string,
+  payload: unknown,
+  deps: HookDeps,
+  log: Logger
+): Promise<void> {
+  const now = deps.now();
+  const event = parseGitHubRun(payload);
+  if (!event || !START_RUN_ACTIONS.has(event.action)) return;
+  const record = await deps.store.startToken(installId, now);
+  if (!record || record.subscriptions.length === 0) return;
+  const subscription = matchGitHub(record.subscriptions, event);
+  if (!subscription) return;
+  if (!isStarting(gitHubCiStatus(event.run.status, event.run.conclusion))) {
+    log(`start install=${installId8(installId)} skipped=not_startable`);
+    return;
+  }
+  await sendStart(
+    record,
+    subscription,
+    event.runID,
+    encodeStartAttributes({
+      projectPath: event.repo,
+      ref: event.branch ?? "main",
+      pipelineNumber: event.runID,
+      webURL: `https://github.com/${event.repo}/actions/runs/${event.runID}`,
+    }),
+    githubStartState(event, now),
+    deps,
+    now,
+    log
+  );
+}
+
+async function sendStart(
+  record: StartTokenRecord,
+  subscription: PushToStartSubscription,
+  pipelineID: number,
+  attributes: Record<string, unknown>,
+  contentState: ContentState,
+  deps: HookDeps,
+  now: Date,
+  log: Logger
+): Promise<void> {
+  const head = `start install=${installId8(record.installId)}`;
+  const key = targetKey(subscription);
+  const first = await deps.store.claimStart(record.installId, key, pipelineID);
+  if (!first) {
+    log(`${head} skipped=already_started target=${sanitize(key, 40)}`);
+    return;
+  }
+  const { apns, store } = deps;
+  if (!apns) {
+    log(`${head} skipped=no_apns target=${sanitize(key, 40)}`);
+    await store.forgetStarted(record.installId, key, pipelineID);
+    return;
+  }
+  let error: unknown = null;
+  const sent = await apns
+    .sendStart({
+      environment: record.environment,
+      pushToken: record.pushToken,
+      priority: 10,
+      now,
+      attributesType: "PipelineActivityAttributes",
+      attributes,
+      contentState,
+    })
+    .catch((e: unknown) => {
+      error = e;
+      return null;
+    });
+  if (sent?.unregistered) {
+    await store.forgetStarted(record.installId, key, pipelineID);
+    await store.deleteStartToken(record.installId);
+  }
+  const name = error instanceof Error ? error.name : "unknown";
+  log(
+    sent
+      ? `${head} status=${sent.status} reason=${sanitize(sent.reason)} apns-id=${sanitize(sent.apnsId, 40)} target=${sanitize(key, 40)}`
+      : `${head} failed error=${name} target=${sanitize(key, 40)}`
+  );
+  if (!sent?.ok && sent != null) {
+    await store.forgetStarted(record.installId, key, pipelineID);
+  }
 }
 
 async function gitlabHook(

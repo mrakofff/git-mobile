@@ -30,11 +30,30 @@ export interface PushMessage {
   environment: "sandbox" | "production";
   pushToken: string;
   activityId: string;
-  /** update | end */
-  event: "update" | "end";
+  /** start (push-to-start token) | update | end */
+  event: "start" | "update" | "end";
   contentState: ContentState;
   /** High priority for finals/status changes, 5 for progress-only. */
   priority: 5 | 10;
+  now: Date;
+}
+
+/**
+ * What a start push carries besides the content state: the static
+ * attributes the popped-up activity is created from, keyed by the
+ * attributes type the Live Activity extension declares.
+ */
+export interface StartAttributes {
+  attributesType: string;
+  attributes: Record<string, unknown>;
+}
+
+export interface StartPushMessage extends StartAttributes {
+  environment: "sandbox" | "production";
+  pushToken: string;
+  contentState: ContentState;
+  /** Start pushes are always loud. */
+  priority: 10;
   now: Date;
 }
 
@@ -53,6 +72,26 @@ export function buildPayload(msg: PushMessage): Record<string, unknown> {
     );
   }
   return { aps };
+}
+
+/**
+ * Push-to-start: `event: start`, no `activityId` in the request — the
+ * activity does not exist yet. The payload must carry `attributes-type`
+ * and `attributes` or iOS discards the start.
+ */
+export function buildStartPayload(msg: StartPushMessage): Record<string, unknown> {
+  return {
+    aps: {
+      timestamp: Math.floor(msg.now.getTime() / 1000),
+      event: "start",
+      "attributes-type": msg.attributesType,
+      attributes: msg.attributes,
+      "content-state": encodeContentState(msg.contentState),
+      "stale-date": Math.floor(
+        (msg.now.getTime() + STALE_AFTER_SECONDS * 1000) / 1000
+      ),
+    },
+  };
 }
 
 /** Numbers 0…6 for stage status; omit nulls; stay under 4 KB. */
@@ -102,23 +141,37 @@ export class ApnsClient {
   ) {}
 
   async send(msg: PushMessage): Promise<ApnsResult> {
+    return this.post(msg.environment, msg.pushToken, buildPayload(msg), msg.priority);
+  }
+
+  /** Sends a push-to-start (`event: start` with the static attributes). */
+  async sendStart(msg: StartPushMessage): Promise<ApnsResult> {
+    return this.post(msg.environment, msg.pushToken, buildStartPayload(msg), msg.priority);
+  }
+
+  private async post(
+    environment: "sandbox" | "production",
+    pushToken: string,
+    payload: Record<string, unknown>,
+    priority: number
+  ): Promise<ApnsResult> {
     const host =
-      msg.environment === "sandbox"
+      environment === "sandbox"
         ? "api.sandbox.push.apple.com"
         : "api.push.apple.com";
-    const jwt = await this.providerToken(msg.now);
+    const jwt = await this.providerToken(msgNow(payload));
     const res = await this.http.request(
       { host, port: 443 },
       "POST",
-      `/3/device/${msg.pushToken}`,
+      `/3/device/${pushToken}`,
       {
         authorization: `bearer ${jwt}`,
         "apns-topic": LIVE_ACTIVITY_TOPIC,
         "apns-push-type": "liveactivity",
-        "apns-priority": String(msg.priority),
+        "apns-priority": String(priority),
         "apns-expiration": "0",
       },
-      buildPayload(msg)
+      payload
     );
     if (res.status === 200 || res.status === 202) {
       return { ok: true, unregistered: false, status: res.status, apnsId: res.apnsId };
@@ -165,6 +218,12 @@ function defaultSignJWT(
       .setExpirationTime(claims.exp)
       .sign(key);
   };
+}
+
+/** The `timestamp` the payload carries, so tests can pin the clock. */
+function msgNow(payload: Record<string, unknown>): Date {
+  const seconds = (payload.aps as { timestamp?: number }).timestamp ?? 0;
+  return new Date(seconds * 1000);
 }
 
 export interface ApnsHttp {

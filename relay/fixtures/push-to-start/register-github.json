@@ -1,0 +1,7 @@
+{
+  "pushToken": "ababababababababababababababababababababababababababababababababab",
+  "environment": "production",
+  "subscriptions": [
+    { "provider": "github", "target": { "github": { "owner": "acme", "repo": "web" } }, "ref": null }
+  ]
+}

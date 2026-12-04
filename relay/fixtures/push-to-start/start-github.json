@@ -1,0 +1,24 @@
+{
+  "aps": {
+    "timestamp": 1780315200,
+    "event": "start",
+    "attributes-type": "PipelineActivityAttributes",
+    "attributes": {
+      "projectPath": "acme/web",
+      "ref": "main",
+      "pipelineNumber": 9001,
+      "webURL": "https://github.com/acme/web/actions/runs/9001"
+    },
+    "content-state": {
+      "status": "running",
+      "stages": [],
+      "hiddenStages": 0,
+      "stagesDone": 0,
+      "stagesTotal": 0,
+      "completedJobs": 0,
+      "totalJobs": 0,
+      "startedAt": 802006200
+    },
+    "stale-date": 1780315320
+  }
+}
