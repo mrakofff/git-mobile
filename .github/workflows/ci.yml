@@ -1,0 +1,49 @@
+name: CI
+
+# Build and test on every push to main and every PR. No secrets: this
+# job runs on GitHub-hosted runners and proves the repo builds and the
+# suites pass before a release tag is cut.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  swift-build:
+    # Hosted at first; switch to [self-hosted] if hosted macos queues
+    # starve. Xcode build proves the app compiles; tests run in the
+    # second job to keep failures attributable.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build (iOS Simulator)
+        run: |
+          xcodebuild -project GitMobile.xcodeproj -scheme GitMobile \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath .build build
+
+  relay-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: relay/package-lock.json
+      - run: npm ci
+      - run: npm test
