@@ -121,7 +121,12 @@ async function main(): Promise<void> {
   }
 
   const branch = worktree.branch.replace('refs/heads/', '');
-  const wtDirty = git(worktree.path, ['status', '--porcelain']).out.trim();
+  // BRIEF.md пишет start.ts в воркспейс, это не изменение воркера.
+  const wtDirty = git(worktree.path, ['status', '--porcelain'])
+    .out.split('\n')
+    .filter((line) => line.trim() !== '' && !line.endsWith('.claude/BRIEF.md'))
+    .join('\n')
+    .trim();
   if (wtDirty.length > 0) {
     fail('в воркспейсе есть незакоммиченные изменения', [
       `${wtDirty.split('\n').length} строк: закоммить (за координатором) или убери`,
