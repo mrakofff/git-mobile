@@ -3,10 +3,12 @@ name: Release
 # The release pipeline: a push of a v* tag that points at main builds
 # the app and uploads it to TestFlight via fastlane. Runs only here —
 # not on PRs or forks — because the runner needs the signing secrets
-# (the repo is public). The `release` environment carries the owner's
-# protection rules (tag filter, reviewers). Moving to another CI
-# platform (GitLab, Bitbucket) is a one-line job: call the same
-# `fastlane beta` lane there and feed it the same env names (see
+# (the repo is public) AND because a public repo can never expose a
+# self-hosted runner to PR triggers (see ci/runner/README.md). The
+# `release` environment carries the owner's protection rules (tag
+# filter, reviewers). The runner itself is a self-hosted Mac set up by
+# ci/runner/setup.sh; falling back to GitHub-hosted `macos-15` is a
+# one-line `runs-on` change (needs a billing plan, see
 # fastlane/README.md).
 
 on:
@@ -20,9 +22,9 @@ permissions:
 jobs:
   release-testflight:
     if: startsWith(github.ref, 'refs/tags/v')
-    # Self-hosted (station) — GitHub-hosted macos-15 starves in the
-    # hosted queue during capacity crunches.
-    runs-on: [self-hosted]
+    # Self-hosted Mac, set up by ci/runner/setup.sh (labels macOS,ARM64
+    # / macOS,X64). Fallback once a billing plan exists: `macos-15`.
+    runs-on: [self-hosted, macOS, ARM64]
     # Owner sets branch/tag protection and reviewers on this environment.
     environment: release
     timeout-minutes: 90
@@ -34,23 +36,26 @@ jobs:
           fetch-depth: 0 # tag→main check needs history
           persist-credentials: false
 
-      - name: Preflight - the runner meets the build requirements
+      - name: Preflight — the runner meets the build requirements
         run: |
           # Fail loudly with a fix, not with a confusing build error 30
           # minutes later. ci/runner/setup.sh sets all of this up.
           if ! xcodebuild -version >/dev/null 2>&1; then
-            echo "::error::xcodebuild does not run on this runner - install Xcode and accept the license, or rerun ci/runner/setup.sh."
+            echo "::error::xcodebuild does not run on this runner — install Xcode and accept the license, or rerun ci/runner/setup.sh."
             exit 1
           fi
           if ! command -v ruby >/dev/null 2>&1; then
-            echo "::error::no ruby in PATH - run 'brew install ruby' and put "$(brew --prefix)/opt/ruby/bin" in PATH (ci/runner/setup.sh checks this too)."
+            echo "::error::no ruby in PATH — run 'brew install ruby' and put \"\$(brew --prefix)/opt/ruby/bin\" in PATH (ci/runner/setup.sh checks this too)."
             exit 1
           fi
           ruby_major_minor="$(ruby -e 'printf "%d.%d", *RUBY_VERSION.split(".")[0, 2].map(&:to_i)' 2>/dev/null || true)"
           case "$ruby_major_minor" in
-            3.1|3.2|3.3|3.4) ;;
-            *) echo "::error::ruby $ruby_major_minor is too old - fastlane needs >= 3.1 (brew install ruby)."; exit 1 ;;
+            3.1|3.2|3.3|3.4|4.0|4.1|4.2|4.3) ;;
+            *) echo "::error::ruby $ruby_major_minor is too old — fastlane needs >= 3.1 (brew install ruby)."; exit 1 ;;
           esac
+          if [ "$(uname -m)" != "arm64" ]; then
+            echo "::warning::this runner is not arm64; the label match is [self-hosted, macOS, ARM64] — how did we get here?"
+          fi
           echo "Runner: $(sw_vers -productVersion) / $(uname -m) / $(xcodebuild -version | head -1) / ruby $(ruby -v | awk '{print $2}')"
           df -h / | tail -1 | awk '{print "Disk free: " $4}'
 
