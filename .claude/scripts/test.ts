@@ -100,6 +100,10 @@ function report(bundle: string, log: string, failedFile: string): number {
     for (const line of errors) console.error(`  ${line.slice(0, 220)}`);
     return 1;
   }
+  if (result.passed + result.failed === 0) {
+    console.error(`test: ни один тест не запущен — фильтр --only не совпал (имя сьюта/теста, не display name). Лог: ${log}`);
+    return 2;
+  }
   console.log(`Тесты: ${result.passed} passed, ${result.failed} failed. Лог: ${log}`);
   for (const f of result.failures) console.log(`  FAIL ${f.id}\n       ${f.message.slice(0, 300)}`);
   Fs.writeFileSync(failedFile, JSON.stringify(result.failures.map((f) => f.id)));
