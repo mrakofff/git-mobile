@@ -286,7 +286,7 @@ function briefData(
       'Тикет в Done не ставить, воркспейс и сессию не закрывать — это шаги приёмки.',
       'Push в origin.',
     ],
-    gate: ['xcodebuild … test -only-testing:<Suite>/<test>() (Swift), cd relay && npm test (relay)'],
+    gate: ['bun .claude/scripts/test.ts --only <Suite[/test()]> (Swift; повтор упавших — --failed), cd relay && npm test (relay)'],
     reportFormat: `По завершении — bun .claude/scripts/agent/finish.ts ${issue} <отчёт.md>: комментарий в тикет через файл, readback, статус In Review, карточка in-review.`,
     deps: dependenciesFromDescription(ticket.description, issue),
     hotFiles: overlaps.map((o) => `${o.file} (пересечение с ${o.against})`),
