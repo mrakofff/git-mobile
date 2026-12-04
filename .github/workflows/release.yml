@@ -45,7 +45,7 @@ jobs:
             exit 1
           fi
           if ! command -v ruby >/dev/null 2>&1; then
-            echo "::error::no ruby in PATH — run 'brew install ruby' and put \"\$(brew --prefix)/opt/ruby/bin\" in PATH (ci/runner/setup.sh checks this too)."
+            echo "::error::no ruby in PATH — run 'brew install ruby' and put "$(brew --prefix)/opt/ruby/bin" in PATH (ci/runner/setup.sh checks this too)."
             exit 1
           fi
           ruby_major_minor="$(ruby -e 'printf "%d.%d", *RUBY_VERSION.split(".")[0, 2].map(&:to_i)' 2>/dev/null || true)"
