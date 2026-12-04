@@ -771,8 +771,8 @@ struct GitLabPipelineDetailModelTests {
             settledChecks
                 == [
                     .ifStale,  // first open
-                    .ifStale,  // settled check 1
-                    .ifStale,  // settled check 2
+                    .always,  // settled check 1
+                    .always,  // settled check 2
                     .always,  // fast poll refresh
                 ],
             "a settled screen polls with the lightweight pipeline request only, and the fast poll takes over once the restart shows up"

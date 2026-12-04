@@ -117,7 +117,7 @@ final class GitLabPipelineDetailModel {
         settledPollWaiter:
             @escaping GitLabPipelinePollWaiter = {
                 try await Task.sleep(
-                    for: .seconds(45)
+                    for: .seconds(10)
                 )
             },
         pipelineUpdates:
@@ -518,7 +518,7 @@ final class GitLabPipelineDetailModel {
         else {
             return
         }
-        await loadPipeline(refreshBehavior: .ifStale)
+        await loadPipeline(refreshBehavior: .always)
     }
 
     /// A reappearing scene revalidates a stale last load even when
