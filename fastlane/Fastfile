@@ -117,8 +117,16 @@ platform :ios do
       scheme: "GitMobile",
       export_method: "app-store",
       # Lets Xcode create the Distribution cert/profiles for the app and
-      # the widget extension on first archive (automatic signing).
-      xcargs: "-allowProvisioningUpdates",
+      # the widget extension on first archive (automatic signing). The
+      # export step needs the same API key: without xcode-level credentials
+      # it can't regenerate stale profiles (e.g. after adding the Push
+      # Notifications capability) and fails with "profile doesn't include
+      # the aps-environment entitlement".
+      xcargs:
+        "-allowProvisioningUpdates " \
+        "-authenticationKeyPath #{p8_path} " \
+        "-authenticationKeyID #{key_id} " \
+        "-authenticationKeyIssuerID #{config.fetch('issuer_id')}",
       derived_data_path: File.join(PROJECT_ROOT, ".deriveddata"),
       output_directory: File.join(PROJECT_ROOT, "build")
     )
