@@ -353,6 +353,7 @@ struct SignedInShellView: View {
         _homePipelinesModel = State(
             initialValue: HomePipelinesModel(
                 loader: providers.homePipelinesLoader,
+                accountID: accountID,
                 isAccountCurrent: {
                     appSession.activeAccountID
                         == accountID

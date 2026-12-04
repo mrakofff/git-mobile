@@ -544,9 +544,21 @@ struct GitLabPipelineDetailModelTests {
                 isSceneActive: true
             )
         }
-        await pollGate.waitUntilCallCount(1)
+        try await pollGate.waitUntilCallCount(1)
 
         await pollGate.advance()
+        // The refresh applies the terminal status...
+        for _ in 0..<100
+        where context.model.pipeline?.status
+            .rawValue != "success"
+        {
+            try await Task.sleep(
+                for: .milliseconds(10)
+            )
+        }
+        // ...and the settled screen keeps its slow
+        // restart watch; the visible run is ended.
+        task.cancel()
         await task.value
 
         #expect(await pollGate.callCount == 1)
@@ -596,6 +608,233 @@ struct GitLabPipelineDetailModelTests {
         )
     }
 
+    @Test(
+        "A reappearing scene revalidates a stale terminal pipeline"
+    )
+    func revalidatesStalePipelineOnSceneActivation()
+        async throws
+    {
+        let loader = PipelineDetailLoader(
+            pipelineResults: [
+                .success(
+                    pipelineEvent(
+                        try pipeline(
+                            status: "success"
+                        )
+                    )
+                ),
+                .success(
+                    pipelineEvent(
+                        try pipeline(
+                            status: "running"
+                        )
+                    )
+                ),
+            ],
+            jobFirstPageResults: [
+                .success(jobEvent([])),
+                .success(jobEvent([])),
+            ],
+            triggerFirstPageResults: [
+                .success(
+                    PipelineTriggerFirstPageResult(
+                        event: triggerEvent([]),
+                        selectedCapability:
+                            .preferred
+                    )
+                ),
+                .success(
+                    PipelineTriggerFirstPageResult(
+                        event: triggerEvent([]),
+                        selectedCapability:
+                            .preferred
+                    )
+                ),
+            ]
+        )
+        let context = makeModel(loader: loader)
+
+        await context.model.loadIfNeeded()
+        #expect(
+            context.model.pipeline?.status
+                .rawValue == "success"
+        )
+
+        // Restarted while the screen was away: the loaded
+        // state is terminal, so polling would never fire.
+        context.model.expireForTesting()
+        await context.model.loadAndPollForTesting()
+
+        #expect(
+            context.model.pipeline?.status
+                .rawValue == "running"
+        )
+    }
+
+    @Test(
+        "A settled screen keeps a slow lightweight poll until the pipeline restarts"
+    )
+    func settledScreenPollsSlowlyUntilRestart()
+        async throws {
+        let loader = PipelineDetailLoader(
+            pipelineResults: [
+                // The initial open: terminal already.
+                .success(
+                    pipelineEvent(
+                        try pipeline(
+                            status: "success"
+                        )
+                    )
+                ),
+                // A settled-poll status check: the
+                // server still reports the old state.
+                .success(
+                    pipelineEvent(
+                        try pipeline(
+                            status: "success"
+                        )
+                    )
+                ),
+                // The next settled check sees the
+                // restart: the content is active now.
+                .success(
+                    pipelineEvent(
+                        try pipeline(
+                            status: "running"
+                        )
+                    )
+                ),
+                // The first fast poll after the
+                // restart brings the new state.
+                .success(
+                    pipelineEvent(
+                        try pipeline(
+                            status: "success"
+                        )
+                    )
+                ),
+            ],
+            jobFirstPageResults: [
+                .success(jobEvent([])),
+            ],
+            triggerFirstPageResults: [
+                .success(
+                    PipelineTriggerFirstPageResult(
+                        event: triggerEvent([]),
+                        selectedCapability:
+                            .preferred
+                    )
+                ),
+            ]
+        )
+        let context = makeModel(
+            loader: loader,
+            pollWaiter: {
+                try await Task.sleep(
+                    for: .milliseconds(20)
+                )
+            },
+            settledPollWaiter: {
+                try await Task.sleep(
+                    for: .milliseconds(20)
+                )
+            }
+        )
+
+        // Loading happens inside the visible run, as in
+        // production; the run works through the scripted
+        // responses: two settled checks, then the
+        // restart, then the fast poll's refresh.
+        let task = Task {
+            await context.model.runVisible(
+                isSceneActive: true
+            )
+        }
+
+        // Wait for the scripted sequence: the settled
+        // checks and the post-restart fast refresh,
+        // tracked by the loader's pipeline-load log.
+        for _ in 0..<200
+        where await loader.pipelineLoadBehaviors
+            .count < 4
+        {
+            try await Task.sleep(
+                for: .milliseconds(10)
+            )
+        }
+        task.cancel()
+        await task.value
+
+        let settledChecks = await loader
+            .pipelineLoadBehaviors
+        #expect(
+            settledChecks
+                == [
+                    .ifStale,  // first open
+                    .ifStale,  // settled check 1
+                    .ifStale,  // settled check 2
+                    .always,  // fast poll refresh
+                ],
+            "a settled screen polls with the lightweight pipeline request only, and the fast poll takes over once the restart shows up"
+        )
+        #expect(
+            context.model.pipeline?.status
+                .rawValue == "success"
+        )
+        // Settled checks must not re-download jobs: the
+        // single first-page load comes from the open.
+        let jobLoads = await loader
+            .jobFirstPageCalls
+        #expect(jobLoads == 1)
+    }
+
+    @Test(
+        "The first open of a completed pipeline revalidates instead of trusting a fresh cache"
+    )
+    func firstOpenOfCompletedIgnoresFreshCache()
+        async throws
+    {
+        let loader = PipelineDetailLoader(
+            pipelineResults: [
+                .success(
+                    pipelineEvent(
+                        try pipeline(
+                            status: "success"
+                        )
+                    )
+                ),
+            ],
+            jobFirstPageResults: [
+                .success(jobEvent([])),
+            ],
+            triggerFirstPageResults: [
+                .success(
+                    PipelineTriggerFirstPageResult(
+                        event: triggerEvent([]),
+                        selectedCapability:
+                            .preferred
+                    )
+                ),
+            ]
+        )
+        let context = makeModel(
+            loader: loader,
+            cacheLifetime: .completed
+        )
+
+        await context.model.loadIfNeeded()
+
+        #expect(
+            context.model.pipeline?.status
+                .rawValue == "success"
+        )
+        #expect(
+            await loader.pipelineLoadBehaviors
+                == [.always],
+            "a completed pipeline's first open must skip its 5-minute cache"
+        )
+    }
+
     private func makeModel(
         loader: any GitLabPipelineLoading,
         pollWaiter:
@@ -603,7 +842,17 @@ struct GitLabPipelineDetailModelTests {
                 try await Task.sleep(
                     for: .seconds(60 * 60)
                 )
-            }
+            },
+        settledPollWaiter:
+            @escaping GitLabPipelinePollWaiter = {
+                try await Task.sleep(
+                    for: .seconds(60 * 60)
+                )
+            },
+        cacheLifetime:
+            GitLabPipelineCacheLifetime = .active,
+        pipelineUpdates: GitLabPipelineUpdateHub =
+            GitLabPipelineUpdateHub()
     ) -> PipelineDetailModelContext {
         let account =
             PipelineDetailCurrentAccountBox()
@@ -621,9 +870,11 @@ struct GitLabPipelineDetailModelTests {
                     projectID: 42,
                     pipelineID: 501
                 )!,
-            cacheLifetime: .active,
+            cacheLifetime: cacheLifetime,
             loader: loader,
             pollWaiter: pollWaiter,
+            settledPollWaiter: settledPollWaiter,
+            pipelineUpdates: pipelineUpdates,
             isAccountCurrent: {
                 account.isCurrent
             }
@@ -818,6 +1069,9 @@ private actor PipelineDetailLoader:
         [
             GitLabPipelineTriggerJobsCapability
         ] = []
+    private(set) var pipelineLoadBehaviors:
+        [GitLabCacheRefreshBehavior] = []
+    private(set) var jobFirstPageCalls = 0
 
     init(
         pipelineResults:
@@ -917,6 +1171,9 @@ private actor PipelineDetailLoader:
         else {
             throw .api(.invalidResponse)
         }
+        pipelineLoadBehaviors.append(
+            refreshBehavior
+        )
         await onResponse(
             try pipelineResults
                 .removeFirst()
@@ -961,6 +1218,7 @@ private actor PipelineDetailLoader:
         else {
             throw .api(.invalidResponse)
         }
+        jobFirstPageCalls += 1
         await onPage(
             try jobFirstPageResults
                 .removeFirst()

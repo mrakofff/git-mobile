@@ -142,6 +142,18 @@ final class HomePipelinesModel {
         any HomePipelinesLoading
     private let accountScope:
         GitLabPipelineAccountScope
+    @ObservationIgnored
+    private var lastLoadedAt: Date?
+    @ObservationIgnored
+    private let updateHub:
+        GitLabPipelineUpdateHub
+    @ObservationIgnored
+    private var updateSubscription:
+        PipelineUpdateSubscription?
+    /// Account identity for the pipeline-update channel: entries from
+    /// another account never reach this module.
+    @ObservationIgnored
+    private let updateAccountID: AccountID?
 
     private nonisolated static let projectLimit =
         10
@@ -152,10 +164,15 @@ final class HomePipelinesModel {
 
     init(
         loader: any HomePipelinesLoading,
+        accountID: AccountID?,
+        pipelineUpdates:
+            GitLabPipelineUpdateHub = .shared,
         isAccountCurrent:
             @escaping @MainActor () -> Bool
     ) {
         self.loader = loader
+        self.updateAccountID = accountID
+        updateHub = pipelineUpdates
         accountScope = GitLabPipelineAccountScope(
             isCurrent: isAccountCurrent
         )
@@ -173,12 +190,78 @@ final class HomePipelinesModel {
         }
     }
 
+    /// Test hook: marks the last successful load older than the
+    /// screen-policy TTL.
+    #if DEBUG
+        func expireForTesting() {
+            lastLoadedAt = Date(
+                timeIntervalSinceNow:
+                    -PipelineScreenPolicy
+                    .revalidationTTL - 1
+            )
+        }
+    #endif
+
     var loaderDescription:
         any HomePipelinesLoading {
         loader
     }
 
+    /// Starts push-row updates for the module's account: a detail
+    /// screen retry, cancel or poll of a Home pipeline updates the
+    /// matching row in place, without reloading the module's
+    /// projects. Safe to call on every appearance; subscribes once.
+    func observePipelineUpdates() {
+        guard
+            updateSubscription == nil,
+            let accountID = updateAccountID
+        else {
+            return
+        }
+        updateSubscription = updateHub.updates(
+            accountID: accountID
+        ) { [weak self] pipeline in
+            self?.reconcileUpdate(pipeline)
+        }
+    }
+
+    private func reconcileUpdate(
+        _ pipeline: GitLabPipeline
+    ) {
+        guard
+            accountScope.check(),
+            let index = pipelines.firstIndex(
+                where: {
+                    $0.pipeline.id == pipeline.id
+                        && ($0.pipeline.projectID == nil
+                            || pipeline.projectID == nil
+                            || $0.pipeline.projectID
+                                == pipeline.projectID)
+                }
+            )
+        else {
+            return
+        }
+        pipelines[index] = GitLabHomePipeline(
+            pipeline: pipeline,
+            project: pipelines[index].project
+        )
+    }
+
     func loadIfNeeded() async {
+        // A loaded-but-stale module (the screen was away, a pipeline
+        // restarted meanwhile) reloads instead of waiting for a pull
+        // gesture; the screen-policy TTL decides, not a cache age.
+        if
+            status == .loaded,
+            !isLoading,
+            PipelineScreenPolicy.isStale(
+                since: lastLoadedAt,
+                now: Date()
+            )
+        {
+            status = .idle
+        }
         guard status == .idle else {
             return
         }
@@ -187,6 +270,10 @@ final class HomePipelinesModel {
 
     func refresh() async {
         await load()
+    }
+
+    private var isLoading: Bool {
+        status == .loading
     }
 
     private func load() async {
@@ -240,6 +327,7 @@ final class HomePipelinesModel {
                     return lhs.id > rhs.id
                 }
             status = .loaded
+            lastLoadedAt = Date()
         } catch {
             guard
                 accountScope.check(),

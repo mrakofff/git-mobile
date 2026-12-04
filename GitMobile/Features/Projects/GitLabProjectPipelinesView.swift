@@ -10,6 +10,8 @@ struct GitLabProjectPipelinesView: View {
 
     @State private var model:
         GitLabProjectPipelinesModel
+    @Environment(\.scenePhase)
+    private var scenePhase
 
     init(
         project: Project,
@@ -53,8 +55,10 @@ struct GitLabProjectPipelinesView: View {
             await model.refresh()
             await handleAuthenticationFailure()
         }
-        .task {
-            await model.loadIfNeeded()
+        .task(id: scenePhase) {
+            await model.runVisible(
+                isSceneActive: scenePhase == .active
+            )
             await handleAuthenticationFailure()
         }
     }

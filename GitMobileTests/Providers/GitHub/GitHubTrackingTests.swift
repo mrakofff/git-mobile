@@ -57,6 +57,8 @@ private enum TrackingSupport {
         status: String,
         conclusion: String? = nil,
         branch: String = "dev",
+        runAttempt: Int? = nil,
+        runStartedAt: String? = nil,
         updatedAt: String = "2026-11-21T19:30:00Z"
     ) -> [String: Any] {
         var run: [String: Any] = [
@@ -72,6 +74,12 @@ private enum TrackingSupport {
                 "https://github.com/home-assistant/core/actions/runs/\(id)",
         ]
         run["conclusion"] = conclusion
+        if let runAttempt {
+            run["run_attempt"] = runAttempt
+        }
+        if let runStartedAt {
+            run["run_started_at"] = runStartedAt
+        }
         return run
     }
 }
@@ -259,6 +267,37 @@ struct GitHubActivityStateTests {
             attributes.deepLink
                 == SharedDeepLink.content(try #require(run.htmlURL))
         )
+    }
+
+    @Test("A re-run resets the same run back to an active status")
+    func normalizesRerunRestart() throws {
+        // The run was success (attempt 1, finished); after "Re-run all
+        // jobs" GitHub keeps the run id and bumps the attempt.
+        let rerun = try JSONDecoder.withGitHubDates().decode(
+            GitHubWorkflowRun.self,
+            from: Data(
+                try JSONSerialization.data(
+                    withJSONObject: TrackingSupport.run(
+                        id: 501,
+                        status: "queued",
+                        conclusion: nil,
+                        runAttempt: 2,
+                        runStartedAt: "2026-11-21T20:00:00Z",
+                        updatedAt: "2026-11-21T20:00:05Z"
+                    )
+                )
+            )
+        )
+        let pipeline = GitLabPipeline(
+            rerun,
+            projectID: TrackingSupport.projectID
+        )
+
+        #expect(pipeline.id == 501)
+        #expect(pipeline.status.isActivelyChanging)
+        #expect(pipeline.status.rawValue == "pending")
+        #expect(pipeline.finishedAt == nil)
+        #expect(pipeline.duration == nil)
     }
 
     @Test("GitLab and GitHub web URLs both give a project path")
@@ -478,6 +517,7 @@ struct GitHubHomePipelinesLoaderTests {
         )
         let model = HomePipelinesModel(
             loader: loader(transport),
+            accountID: nil,
             isAccountCurrent: { true }
         )
 

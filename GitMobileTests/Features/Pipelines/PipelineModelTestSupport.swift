@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 
 actor PipelinePollGate {
     private var calls = 0
@@ -54,9 +55,23 @@ actor PipelinePollGate {
 
     func waitUntilCallCount(
         _ expected: Int
-    ) async {
+    ) async throws {
+        // Spinning with Task.yield() does not reliably surrender the
+        // actor to the waiter's continuation; sleeping between polls
+        // lets the gate's queue run. A deadline turns any regression
+        // that starves the waiter into a failed test instead of a
+        // hung test host.
+        let deadline = Date().addingTimeInterval(10)
         while calls < expected {
-            await Task.yield()
+            if Date() > deadline {
+                Issue.record(
+                    "Poll gate never reached call count \(expected)"
+                )
+                return
+            }
+            try await Task.sleep(
+                for: .milliseconds(50)
+            )
         }
     }
 

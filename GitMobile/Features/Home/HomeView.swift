@@ -1546,6 +1546,7 @@ struct HomeView: View {
     }
 
     private func loadDashboard() async {
+        homePipelinesModel.observePipelineUpdates()
         async let home: Void = model.loadIfNeeded()
         async let mergeRequests: Void =
             assignedMergeRequestsModel.loadIfNeeded()

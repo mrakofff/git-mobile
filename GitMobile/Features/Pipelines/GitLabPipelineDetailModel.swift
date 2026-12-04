@@ -81,6 +81,12 @@ final class GitLabPipelineDetailModel {
     private let pollWaiter:
         GitLabPipelinePollWaiter
     @ObservationIgnored
+    private let settledPollWaiter:
+        GitLabPipelinePollWaiter
+    @ObservationIgnored
+    private let updateHub:
+        GitLabPipelineUpdateHub
+    @ObservationIgnored
     private var pipelineGeneration:
         UInt64 = 0
     @ObservationIgnored
@@ -93,6 +99,8 @@ final class GitLabPipelineDetailModel {
         UInt64 = 0
     @ObservationIgnored
     private var isLoadingTestReport = false
+    @ObservationIgnored
+    private var lastLoadedAt: Date?
 
     init(
         accountID: GitLabAccountID,
@@ -106,6 +114,14 @@ final class GitLabPipelineDetailModel {
                     for: .seconds(15)
                 )
             },
+        settledPollWaiter:
+            @escaping GitLabPipelinePollWaiter = {
+                try await Task.sleep(
+                    for: .seconds(45)
+                )
+            },
+        pipelineUpdates:
+            GitLabPipelineUpdateHub = .shared,
         isAccountCurrent:
             @escaping @MainActor () -> Bool
     ) {
@@ -118,6 +134,8 @@ final class GitLabPipelineDetailModel {
         self.cacheLifetime = cacheLifetime
         self.loader = loader
         self.pollWaiter = pollWaiter
+        self.settledPollWaiter = settledPollWaiter
+        updateHub = pipelineUpdates
         self.accountScope = accountScope
         jobs = Self.makeJobsModel(
             route: route,
@@ -203,6 +221,7 @@ final class GitLabPipelineDetailModel {
         )
         await projectStages()
         await refreshTestReportIfNeeded()
+        lastLoadedAt = Date()
     }
 
     func refresh() async {
@@ -225,6 +244,7 @@ final class GitLabPipelineDetailModel {
         )
         await projectStages()
         await refreshTestReportIfNeeded()
+        lastLoadedAt = Date()
     }
     func loadNextJobsPageIfNeeded(
         after job: GitLabPipelineJob
@@ -368,6 +388,11 @@ final class GitLabPipelineDetailModel {
         pipelineRefreshError = nil
         pipelineSource = .network
         pipelineCacheStoredAt = nil
+        updateHub.publish(
+            pipeline,
+            accountID: accountID,
+            source: .network
+        )
     }
     func reconcileActionJob(
         _ job: GitLabPipelineJob
@@ -434,21 +459,38 @@ final class GitLabPipelineDetailModel {
                 )
             }
 
-            await group.next()
-            group.cancelAll()
+            // The visible run lives as long as the poll
+            // loop: the stage observer is a listener for
+            // that whole span, not a peer that can end
+            // the run early (its stream can yield its
+            // first element immediately, which would
+            // otherwise cancel the load-and-poll half
+            // before it starts).
+            while await group.next() != nil {}
         }
     }
 
     private func loadAndPoll(
         isSceneActive: Bool
     ) async {
+        await revalidateStalePipeline()
         await loadIfNeeded()
 
         while shouldPoll(
             isSceneActive: isSceneActive
         ) {
+            let isSettledPoll =
+                !hasActivelyChangingContent
             do {
-                try await pollWaiter()
+                // A settled (terminal) screen keeps an eye on the
+                // pipeline with a slow lightweight status check:
+                // a restart elsewhere turns it active again, and
+                // the fast poll takes over.
+                if isSettledPoll {
+                    try await settledPollWaiter()
+                } else {
+                    try await pollWaiter()
+                }
                 try Task.checkCancellation()
             } catch {
                 return
@@ -459,8 +501,42 @@ final class GitLabPipelineDetailModel {
             ) else {
                 return
             }
-            await refresh()
+            if hasActivelyChangingContent {
+                await refresh()
+            } else {
+                await refreshSettledPipeline()
+            }
         }
+    }
+
+    /// A lightweight status check of a settled screen: only the
+    /// pipeline response, no jobs or trigger jobs re-download.
+    private func refreshSettledPipeline() async {
+        guard
+            accountScope.check(),
+            !isLoadingPipeline
+        else {
+            return
+        }
+        await loadPipeline(refreshBehavior: .ifStale)
+    }
+
+    /// A reappearing scene revalidates a stale last load even when
+    /// nothing looks active: a pipeline restarted while the screen was
+    /// away is terminal here and moving on the server.
+    private func revalidateStalePipeline() async {
+        guard
+            pipelineState != .idle,
+            pipelineState != .loading,
+            !isLoadingPipeline,
+            PipelineScreenPolicy.isStale(
+                since: lastLoadedAt,
+                now: Date()
+            )
+        else {
+            return
+        }
+        await refresh()
     }
 
     private func shouldPoll(
@@ -470,15 +546,37 @@ final class GitLabPipelineDetailModel {
             && !Task.isCancelled
             && accountScope.check()
             && authenticationFailure == nil
-            && hasActivelyChangingContent
+            && (hasActivelyChangingContent
+                || pipeline?.status.isTerminal == true)
     }
+
+    /// Test hook: marks the last successful load older than the
+    /// screen-policy TTL.
+    #if DEBUG
+        func expireForTesting() {
+            lastLoadedAt = Date(
+                timeIntervalSinceNow:
+                    -PipelineScreenPolicy
+                    .revalidationTTL - 1
+            )
+        }
+    #endif
+
+    /// Test hook: the visible run's revalidation step alone.
+    #if DEBUG
+        func loadAndPollForTesting() async {
+            await revalidateStalePipeline()
+        }
+    #endif
 
     private func loadPipelineIfNeeded() async {
         guard pipelineState == .idle else {
             return
         }
         await loadPipeline(
-            refreshBehavior: .ifStale
+            refreshBehavior:
+                PipelineScreenPolicy
+                .firstOpenBehavior(cacheLifetime)
         )
     }
 
@@ -596,6 +694,16 @@ final class GitLabPipelineDetailModel {
         pipelineSource = event.source
         pipelineCacheStoredAt =
             event.cacheStoredAt
+        guard
+            event.source == .network
+        else {
+            return
+        }
+        updateHub.publish(
+            event.value,
+            accountID: accountID,
+            source: .network
+        )
     }
 
     private func restorePipelineState(

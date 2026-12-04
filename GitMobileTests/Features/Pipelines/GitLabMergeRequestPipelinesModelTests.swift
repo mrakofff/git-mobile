@@ -179,7 +179,7 @@ struct GitLabMergeRequestPipelinesModelTests {
                 isSceneActive: true
             )
         }
-        await pollGate.waitUntilCallCount(1)
+        try await pollGate.waitUntilCallCount(1)
         await pollGate.advance()
         await task.value
 
@@ -274,6 +274,137 @@ struct GitLabMergeRequestPipelinesModelTests {
     }
 
     @Test(
+        "A reappearing screen revalidates a stale finished history"
+    )
+    func revalidatesStaleHistoryOnReappear()
+        async throws
+    {
+        let loader = PipelineHistoryLoader(
+            firstPageResults: [
+                .success(
+                    event(
+                        pipelines: [
+                            try pipeline(
+                                status: "success"
+                            ),
+                        ]
+                    )
+                ),
+                .success(
+                    event(
+                        pipelines: [
+                            try pipeline(
+                                status: "success"
+                            ),
+                        ]
+                    )
+                ),
+            ]
+        )
+        let context = makeModel(loader: loader)
+
+        await context.model.runVisible(
+            isSceneActive: true
+        )
+        #expect(
+            await loader.recordedRefreshBehaviors()
+                == [.ifStale]
+        )
+
+        context.model.expireForTesting()
+        await context.model.runVisible(
+            isSceneActive: true
+        )
+
+        #expect(
+            await loader.recordedRefreshBehaviors()
+                == [.ifStale, .always]
+        )
+    }
+
+    @Test(
+        "A reappearing screen keeps a fresh history without a request"
+    )
+    func keepsFreshHistoryOnReappear() async throws {
+        let loader = PipelineHistoryLoader(
+            firstPageResults: [
+                .success(
+                    event(
+                        pipelines: [
+                            try pipeline(
+                                status: "success"
+                            ),
+                        ]
+                    )
+                ),
+            ]
+        )
+        let context = makeModel(loader: loader)
+
+        await context.model.runVisible(
+            isSceneActive: true
+        )
+        await context.model.runVisible(
+            isSceneActive: true
+        )
+
+        #expect(
+            await loader.recordedRefreshBehaviors()
+                == [.ifStale]
+        )
+    }
+
+    @Test(
+        "A detail screen's fresh pipeline lands in the MR row without a reload"
+    )
+    func pipelineUpdateLandsInMRRowWithoutReload()
+        async throws
+    {
+        let loader = PipelineHistoryLoader(
+            firstPageResults: [
+                .success(
+                    event(
+                        pipelines: [
+                            try pipeline(
+                                status: "failed"
+                            ),
+                        ]
+                    )
+                ),
+            ]
+        )
+        let hub = GitLabPipelineUpdateHub()
+        let context = makeModel(
+            loader: loader,
+            pipelineUpdates: hub
+        )
+
+        await context.model.loadIfNeeded()
+        #expect(
+            context.model.pipelines.items.first?
+                .status.rawValue == "failed"
+        )
+        let firstPageCalls = await loader
+            .firstPageCalls
+
+        // A detail screen revalidated or applied an
+        // action result and published the new state.
+        hub.publish(
+            try pipeline(status: "running"),
+            accountID: context.accountID,
+            source: .network
+        )
+
+        #expect(
+            context.model.pipelines.items.first?
+                .status.rawValue == "running"
+        )
+        let callsAfterUpdate = await loader
+            .firstPageCalls
+        #expect(callsAfterUpdate == firstPageCalls)
+    }
+
+    @Test(
         "Cancelling visible work cancels its suspended poll"
     )
     func cancellationStopsPolling() async throws {
@@ -302,7 +433,7 @@ struct GitLabMergeRequestPipelinesModelTests {
                 isSceneActive: true
             )
         }
-        await pollGate.waitUntilCallCount(1)
+        try await pollGate.waitUntilCallCount(1)
 
         task.cancel()
         await task.value
@@ -385,7 +516,7 @@ struct GitLabMergeRequestPipelinesModelTests {
                 isSceneActive: true
             )
         }
-        await pollGate.waitUntilCallCount(1)
+        try await pollGate.waitUntilCallCount(1)
         await pollGate.advance()
         await task.value
 
@@ -443,9 +574,9 @@ struct GitLabMergeRequestPipelinesModelTests {
             )
         }
 
-        await pollGate.waitUntilCallCount(1)
+        try await pollGate.waitUntilCallCount(1)
         await pollGate.advance()
-        await pollGate.waitUntilCallCount(2)
+        try await pollGate.waitUntilCallCount(2)
         await pollGate.advance()
         await task.value
 
@@ -467,7 +598,9 @@ struct GitLabMergeRequestPipelinesModelTests {
                 try await Task.sleep(
                     for: .seconds(60 * 60)
                 )
-            }
+            },
+        pipelineUpdates: GitLabPipelineUpdateHub =
+            GitLabPipelineUpdateHub()
     ) -> PipelineHistoryModelContext {
         let account = PipelineCurrentAccountBox()
         let accountID = GitLabAccountID(
@@ -487,13 +620,15 @@ struct GitLabMergeRequestPipelinesModelTests {
                     ),
                 loader: loader,
                 pollWaiter: pollWaiter,
+                pipelineUpdates: pipelineUpdates,
                 isAccountCurrent: {
                     account.isCurrent
                 }
             )
         return PipelineHistoryModelContext(
             model: model,
-            account: account
+            account: account,
+            accountID: accountID
         )
     }
 
@@ -546,6 +681,7 @@ struct GitLabMergeRequestPipelinesModelTests {
 private struct PipelineHistoryModelContext {
     let model: GitLabMergeRequestPipelinesModel
     let account: PipelineCurrentAccountBox
+    let accountID: GitLabAccountID
 }
 
 @MainActor
@@ -577,6 +713,7 @@ private actor PipelineHistoryLoader:
         ]
     private var refreshBehaviors:
         [GitLabCacheRefreshBehavior] = []
+    private(set) var firstPageCalls = 0
     private let suspendsFirstPage: Bool
     private var firstPageStarted = false
     private var firstPageContinuation:
@@ -671,6 +808,7 @@ private actor PipelineHistoryLoader:
         refreshBehaviors.append(
             refreshBehavior
         )
+        firstPageCalls += 1
         firstPageStarted = true
         if
             suspendsFirstPage,

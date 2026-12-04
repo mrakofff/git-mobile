@@ -1,5 +1,218 @@
 import Foundation
 
+/// Provider-neutral policy for pipeline screens: how long a visible
+/// screen may keep serving previously loaded data, and when a screen
+/// shown again must revalidate instead. Models consult it; providers
+/// never add their own rules — they only carry out the requested
+/// `CacheRefreshBehavior` and normalize restarts into an ordinary
+/// `GitLabPipeline`.
+nonisolated enum PipelineScreenPolicy {
+    /// A screen shown again revalidates its data when the last
+    /// successful load is older than this.
+    static let revalidationTTL: TimeInterval = 30
+
+    static func isStale(
+        since lastLoadedAt: Date?,
+        now: Date
+    ) -> Bool {
+        guard let lastLoadedAt else {
+            return true
+        }
+        return now.timeIntervalSince(lastLoadedAt)
+            > revalidationTTL
+    }
+
+    /// The load behavior of a screen's first appearance. A completed
+    /// pipeline's cache may be minutes old (its `freshFor` is 5 min),
+    /// so a pipeline that was terminal when the screen last saw it can
+    /// have been restarted in the meantime: the first open revalidates
+    /// instead of trusting a fresh cache entry. The active window's
+    /// 15-second cache is short enough for an ordinary stale check.
+    static func firstOpenBehavior(
+        _ cacheLifetime: GitLabPipelineCacheLifetime
+    ) -> CacheRefreshBehavior {
+        switch cacheLifetime {
+        case .completed: .always
+        case .active: .ifStale
+        }
+    }
+}
+
+/// Where a pipeline update came from, so list models only apply
+/// updates that are fresher than the response they already carry.
+nonisolated enum GitLabPipelineUpdateSource:
+    Equatable,
+    Sendable
+{
+    /// The provider returned the pipeline while executing an action
+    /// (retry, cancel) or a fresh load: authoritative.
+    case network
+    /// A cache validation reply: still a server answer, but at an
+    /// older point in time than `.network`.
+    case cache
+}
+
+/// Provider-neutral in-memory channel for pipeline updates. Screens
+/// that learn a pipeline's new state (a detail screen after retry or
+/// cancel, a poll refresh) publish it here by identity; list screens
+/// (a project's, a merge request's, Home) apply matching entries to
+/// their rows by id without re-loading the list.
+///
+/// Keyed by account so another account's data never leaks into a
+/// screen. Values carry the time they were fetched, and a stale
+/// update never overwrites a fresher one.
+@MainActor
+final class GitLabPipelineUpdateHub {
+    nonisolated struct Key:
+        Hashable,
+        Sendable
+    {
+        let accountID: AccountID
+        let projectID: Int
+        let pipelineID: Int
+    }
+
+    private struct Entry {
+        let pipeline: GitLabPipeline
+        let fetchedAt: Date
+        let source: GitLabPipelineUpdateSource
+    }
+
+    fileprivate typealias PipelineUpdateHandler =
+        @MainActor @Sendable (
+            GitLabPipeline,
+            Key
+        ) -> Void
+
+    static let shared = GitLabPipelineUpdateHub()
+
+    private var entries: [Key: Entry] = [:]
+    private var subscribers:
+        [UUID: PipelineUpdateHandler] = [:]
+
+    func publish(
+        _ pipeline: GitLabPipeline,
+        accountID: AccountID,
+        source: GitLabPipelineUpdateSource
+    ) {
+        guard
+            let projectID = pipeline.projectID
+        else {
+            return
+        }
+        let key = Key(
+            accountID: accountID,
+            projectID: projectID,
+            pipelineID: pipeline.id
+        )
+        let fetchedAt = Date()
+        if
+            let existing = entries[key],
+            existing.fetchedAt > fetchedAt,
+            existing.source == source
+        {
+            return
+        }
+        entries[key] = Entry(
+            pipeline: pipeline,
+            fetchedAt: fetchedAt,
+            source: source
+        )
+        for subscribe in subscribers.values {
+            MainActor.assumeIsolated {
+                subscribe(pipeline, key)
+            }
+        }
+    }
+
+    /// The latest pipeline known for the key, if any.
+    func pipeline(for key: Key) -> GitLabPipeline? {
+        entries[key]?.pipeline
+    }
+
+    /// Observes updates for a project's pipelines. The handler runs
+    /// on the main actor; the returned token ends the subscription.
+    func updates(
+        accountID: AccountID,
+        projectID: Int,
+        onUpdate: @escaping @MainActor @Sendable (
+            GitLabPipeline
+        ) -> Void
+    ) -> PipelineUpdateSubscription {
+        let keyProjectID = projectID
+        let subscriptionID = UUID()
+        subscribers[subscriptionID] = { pipeline, key in
+            guard
+                key.accountID == accountID,
+                key.projectID
+                    == keyProjectID
+            else {
+                return
+            }
+            onUpdate(pipeline)
+        }
+        return PipelineUpdateSubscription(
+            hub: self,
+            id: subscriptionID
+        )
+    }
+
+    /// Observes every pipeline update of an account (no project
+    /// filter), for screens that mix projects like Home.
+    func updates(
+        accountID: AccountID,
+        onUpdate: @escaping @MainActor @Sendable (
+            GitLabPipeline
+        ) -> Void
+    ) -> PipelineUpdateSubscription {
+        let subscriptionID = UUID()
+        subscribers[subscriptionID] = { pipeline, key in
+            guard key.accountID == accountID
+            else {
+                return
+            }
+            onUpdate(pipeline)
+        }
+        return PipelineUpdateSubscription(
+            hub: self,
+            id: subscriptionID
+        )
+    }
+
+    fileprivate func unsubscribe(id: UUID) {
+        subscribers.removeValue(forKey: id)
+    }
+
+    #if DEBUG
+        func resetForTesting() {
+            entries = [:]
+            subscribers = [:]
+        }
+    #endif
+}
+
+/// A live subscription to `GitLabPipelineUpdateHub`; dropping it
+/// unsubscribes.
+@MainActor
+final class PipelineUpdateSubscription {
+    private weak var hub: GitLabPipelineUpdateHub?
+    private let id: UUID
+
+    fileprivate init(
+        hub: GitLabPipelineUpdateHub,
+        id: UUID
+    ) {
+        self.hub = hub
+        self.id = id
+    }
+
+    deinit {
+        MainActor.assumeIsolated {
+            hub?.unsubscribe(id: id)
+        }
+    }
+}
+
 nonisolated enum GitLabPipelineCacheLifetime:
     Equatable,
     Sendable
