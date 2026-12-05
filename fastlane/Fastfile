@@ -206,34 +206,49 @@ platform :ios do
       timeout: 3600
     )
 
-    p12_path = File.join(Dir.tmpdir, "gitmobile-dist.p12")
-    decode_env_file(p12_b64, p12_path)
-    import_certificate(
-      certificate_path: p12_path,
-      certificate_password: p12_password,
-      keychain_path: keychain_path
-    )
-
-    mapping = {}
-    profiles.each do |bundle_id, profile_b64|
-      mapping[bundle_id] = install_ci_profile(profile_b64, bundle_id)
-    end
-
-    # Manual signing for the two shipped targets; xcodebuild then signs
-    # from the installed material without any portal round-trips.
-    {
-      APP_BUNDLE_ID => "GitMobile",
-      WIDGET_BUNDLE_ID => "GitMobileWidgets"
-    }.each do |bundle_id, target|
-      update_code_signing_settings(
-        path: PROJECT_PATH,
-        use_automatic_signing: false,
-        targets: [target],
-        team_id: DEVELOPMENT_TEAM_ID,
-        code_sign_identity: "Apple Distribution",
-        bundle_identifier: bundle_id,
-        profile_name: mapping[bundle_id]
+    begin
+      p12_path = File.join(Dir.tmpdir, "gitmobile-dist.p12")
+      decode_env_file(p12_b64, p12_path)
+      import_certificate(
+        certificate_path: p12_path,
+        certificate_password: p12_password,
+        keychain_path: keychain_path
       )
+
+      mapping = {}
+      profiles.each do |bundle_id, profile_b64|
+        mapping[bundle_id] = install_ci_profile(profile_b64, bundle_id, keychain_path)
+      end
+
+      # Manual signing for the two shipped targets; xcodebuild then signs
+      # from the installed material without any portal round-trips.
+      {
+        APP_BUNDLE_ID => "GitMobile",
+        WIDGET_BUNDLE_ID => "GitMobileWidgets"
+      }.each do |bundle_id, target|
+        update_code_signing_settings(
+          path: PROJECT_PATH,
+          use_automatic_signing: false,
+          targets: [target],
+          team_id: DEVELOPMENT_TEAM_ID,
+          code_sign_identity: "Apple Distribution",
+          bundle_identifier: bundle_id,
+          profile_name: mapping[bundle_id]
+        )
+      end
+    ensure
+      # The runner is not ephemeral: a leftover keychain keeps its
+      # search-list entry accumulating between runs (2026-12-05
+      # incident). delete_keychain also drops the keychain from the
+      # search list. Guarded so cleanup failure can never mask a real
+      # build error; the rm_f below then removes the file even if
+      # delete-keychain refused (locked keychain, etc.).
+      begin
+        delete_keychain(keychain_path: keychain_path)
+      rescue StandardError => e
+        UI.important("Could not delete the temporary keychain: #{e}")
+      end
+      FileUtils.rm_f(keychain_path)
     end
 
     {
@@ -247,11 +262,17 @@ platform :ios do
   # Installs one base64 provisioning profile and returns its name for
   # the export mapping. The bundle id is read from the profile's
   # entitlements so a swapped app/widgets secret fails loudly here.
-  def install_ci_profile(profile_b64, expected_bundle_id)
+  #
+  # -k: `security cms` must open the throwaway keychain explicitly.
+  # Without it the tool falls back to the user's default keychain, and
+  # on the self-hosted runner the default keychain is a data-protection
+  # directory (UUID folder, not a keychain file) — `cms -D` then dies
+  # with 'cert import failed: UNIX[Is a directory]'.
+  def install_ci_profile(profile_b64, expected_bundle_id, keychain_path)
     profile_path = File.join(Dir.tmpdir, "gitmobile-profile.mobileprovision")
     decode_env_file(profile_b64, profile_path)
 
-    plist = sh("security cms -D -i #{profile_path.shellescape}")
+    plist = sh("security cms -D -i #{profile_path.shellescape} -k #{keychain_path.shellescape}")
     name = plist[/\s<key>Name<\/key>\s*<string>([^<]+)/, 1]
     UI.user_error!("No name in provisioning profile") if name.to_s.empty?
     # application-identifier is "<team_id>.<bundle_id>"; match the
