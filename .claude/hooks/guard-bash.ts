@@ -24,6 +24,14 @@ const DESTRUCTIVE_STORES = [
   // Ключницы/удаление профилей и сертификатов мимо явного запроса.
   /\bdiskutil\s+erase\b/,
   /\btmutil\s+delete\b/,
+  // Необратимые git-операции над чужим состоянием (инцидент 2026-12-05:
+  // принятый коммит LSDGM-51 отмотан reset --hard без вопроса).
+  /\bgit\s+(-\S+\s+)*reset\s+--hard\b/,
+  /\bgit\s+(-\S+\s+)*checkout\s+--\s/,
+  /\bgit\s+restore\b/,
+  /\bgit\s+(-\S+\s+)*clean\s+-[a-zA-Z]*[fd]/,
+  /\bgit\s+(-\S+\s+)*(branch|tag)\s+(-[a-zA-Z]*[Df]|-[a-zA-Z]*[Df][a-zA-Z]*)\s/,
+  /\bgit\s+push\b[^\n;&|]*(--force\b|--delete\b|:refs\/)/,
 ];
 const ORCA_WORKTREE_CREATE = /\borca\s+worktree\s+create\b/;
 const BASE_BRANCH_MAIN = /--base-branch(?:\s+|=)['"]?main['"]?(?=\s|$)/;
