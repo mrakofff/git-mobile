@@ -129,7 +129,7 @@ platform :ios do
         changelog: read_release_notes(get_version_number(target: "GitMobile")).lines.first.to_s.strip
       )
     ensure
-      cleanup_signing_keychain(signing[:keychain_path])
+      cleanup_signing_keychain(signing[:keychain_path], signing[:original_keychains])
     end
   end
 
@@ -164,7 +164,7 @@ platform :ios do
         skip_screenshots: true
       )
     ensure
-      cleanup_signing_keychain(signing[:keychain_path])
+      cleanup_signing_keychain(signing[:keychain_path], signing[:original_keychains])
     end
   end
 
@@ -178,9 +178,11 @@ platform :ios do
   # OUTLIVE this method: codesign runs inside later build_app, and
   # deleting here (the old ensure) left only the locked login keychain,
   # which codesign cannot open without a GUI prompt (LSDGM-56,
-  # errSecInternalComponent). The lane that called this removes the
-  # keychain in its own ensure via cleanup_signing_keychain; inside
-  # this method cleanup runs only on the error path.
+  # errSecInternalComponent). It also returns :original_keychains — the
+  # user keychain search list as it was before the temporary keychain
+  # was moved to its front (LSDGM-57); cleanup_signing_keychain,
+  # called by the lane's ensure, restores that order. Inside this
+  # method cleanup runs only on the error path.
   # Locally (env unset) the developer's ordinary keychain and automatic
   # signing are left untouched.
   #
@@ -221,6 +223,20 @@ platform :ios do
     # with this run's password. Delete the leftover first.
     require "fileutils"
     FileUtils.rm_f(keychain_path)
+    # Snapshot the user search list BEFORE create_keychain appends the
+    # temporary keychain to it: restoring a "before" list that already
+    # contains the temp entry would leave a dangling entry behind after
+    # cleanup. The fixed temp path also lets a leftover entry from a
+    # killed run slip into the snapshot — drop it here, the restored
+    # list must not name a keychain that will be deleted.
+    # list-keychains prints each path indented and in double quotes
+    # (`    "/Users/…/login.keychain-db"`) — strip both before echoing
+    # the paths back to `-s`, or the shellwords escaping would wrap
+    # them a second time and pass literal quotes as keychain paths.
+    original_keychains = sh("security list-keychains -d user").lines
+      .map { |line| line.strip.delete_prefix('"').delete_suffix('"') }
+      .reject(&:empty?)
+    restore_keychains = original_keychains.reject { |path| path == keychain_path }
     UI.message("Creating temporary signing keychain #{keychain_path}")
     create_keychain(
       # :path (full path), not :name — the two conflict in create_keychain.
@@ -265,12 +281,25 @@ platform :ios do
           profile_name: mapping[bundle_id]
         )
       end
+
+      # Put the temporary keychain at the FRONT of the user search list.
+      # OTHER_CODE_SIGN_FLAGS (LSDGM-56) only pins the ARCHIVE's codesign:
+      # xcodebuild -exportArchive re-signs the app through codesign -f -s
+      # with no way to pass --keychain, so codesign walks the search list
+      # and with the previous order (login first) it picked the locked
+      # login keychain's copy of the same "Apple Distribution" identity —
+      # a GUI password prompt nobody can click (LSDGM-57). Inside the
+      # guarded block on purpose: past it a raise would skip the lane's
+      # ensure (it only arms after setup returns) and leave both the
+      # created keychain and the reordered list behind.
+      sh("security list-keychains -d user -s #{keychain_path.shellescape} " \
+         "#{restore_keychains.map(&:shellescape).join(' ')}")
     rescue StandardError
       # Error inside setup: tear the keychain down here and re-raise. On
       # success the keychain MUST survive — build_app in the lane signs
       # from it (delete-here meant codesign fell back to the locked
       # login keychain, LSDGM-56).
-      cleanup_signing_keychain(keychain_path)
+      cleanup_signing_keychain(keychain_path, restore_keychains)
       raise
     end
 
@@ -281,19 +310,34 @@ platform :ios do
       xcargs: nil,
       # Consumed by signing_xcargs (OTHER_CODE_SIGN_FLAGS) and by the
       # lane's ensure (cleanup_signing_keychain).
-      keychain_path: keychain_path
+      keychain_path: keychain_path,
+      # Consumed by cleanup_signing_keychain: the search list to restore
+      # (in creation order, without the temporary keychain).
+      original_keychains: restore_keychains
     }
   end
 
   # Removes the temporary signing keychain created by setup_signing.
-  # delete_keychain also drops it from the keychain search list; guarded
-  # so a cleanup failure can never mask a real build error, and rm_f
-  # then removes the file even if delete-keychain refused (locked
-  # keychain, etc.). Only ever called with setup_signing's own temp
-  # path — never batch over the search list (2026-12-05 incident).
-  def cleanup_signing_keychain(keychain_path)
+  # Restores the pre-run user search list first (LSDGM-57): the temp
+  # keychain sat at the front, and it must be gone from the list before
+  # delete_keychain removes its file — a list entry naming a deleted
+  # file is exactly the dangling-rubble state this whole dance exists
+  # to avoid. delete_keychain also drops the keychain from the list;
+  # each step is guarded so a cleanup failure can never mask a real
+  # build error, and rm_f then removes the file even if earlier steps
+  # refused (locked keychain, etc.). Only ever called with
+  # setup_signing's own temp path — never batch over the search list
+  # (2026-12-05 incident).
+  def cleanup_signing_keychain(keychain_path, original_keychains = nil)
     return if keychain_path.nil?
 
+    if original_keychains && !original_keychains.empty?
+      begin
+        sh("security list-keychains -d user -s #{original_keychains.map(&:shellescape).join(' ')}")
+      rescue StandardError => e
+        UI.important("Could not restore the keychain search list: #{e}")
+      end
+    end
     begin
       delete_keychain(keychain_path: keychain_path)
     rescue StandardError => e
