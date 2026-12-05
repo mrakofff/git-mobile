@@ -14,6 +14,7 @@
 #   ./setup.sh --service        # also install/start the launchd service
 #   ./setup.sh --dir <path>     # unpack into <path> (default ~/actions-runner/<name>)
 #   ./setup.sh --labels a,b     # extra labels for the runner
+#   ./setup.sh --dedicated-user # print the isolation setup, change nothing
 #
 # The registration token is one-time (valid ~1 hour) and is entered
 # interactively; it is never written to this repo. See ci/runner/README.md.
@@ -34,9 +35,48 @@ WANT_SERVICE=0
 INSTALL_DIR=""
 EXTRA_LABELS=""
 
+say()  { printf '%s\n' "$*"; }
+warn() { printf 'warning: %s\n' "$*" >&2; }
+die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
+
 usage() {
-    sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
+}
+
+# Isolation is deliberately NOT automated (LSDGM-53): it restructures
+# the machine, so it prints the recipe instead of doing it. Keep the
+# steps here and the README «Isolation» section in sync.
+dedicated_user_instructions() {
+    say ""
+    say "Not automated on purpose — these steps restructure the machine:"
+    say ""
+    say "  1. Create a dedicated non-admin user for the runner:"
+    say "       sudo sysadminctl -addUser ghrunner -fullName 'GitHub Runner' -shell /bin/bash"
+    say "     Do NOT grant admin rights — the build needs none."
+    say ""
+    say "  2. Log in as that user (or sudo -iu ghrunner) and run this"
+    say "     script from its home, so the runner unpacks and registers"
+    say "     under its own account — not yours:"
+    say "       ./setup.sh --service"
+    say ""
+    say "  3. For a true daemon instead of a per-user LaunchAgent,"
+    say "     install a system LaunchDaemon that runs run.sh as the"
+    say "     dedicated user (svc.sh is per-user by design):"
+    say "       - copy bin/actions.runner.plist.template to"
+    say "         /Library/LaunchDaemons/, set UserName to the runner"
+    say "         user in the plist;"
+    say "       - point the runner at it with"
+    say "         GITHUB_ACTIONS_RUNNER_SERVICE_TEMPLATE before svc.sh;"
+    say "       - load it:  sudo launchctl bootstrap system <plist>"
+    say ""
+    say "  4. Keep Xcode (/Applications) and Homebrew Ruby"
+    say "     (/opt/homebrew) in global locations — no per-user homes."
+    say ""
+    say "  Ephemeral (--ephemeral in config.sh): re-registers after"
+    say "  every job, needs a fresh token per run — trade-off and why"
+    say "  it is off by default: ci/runner/README.md «Isolation»."
+    exit 0
 }
 
 while [ $# -gt 0 ]; do
@@ -45,15 +85,12 @@ while [ $# -gt 0 ]; do
         --service)  WANT_SERVICE=1 ;;
         --dir)      INSTALL_DIR="${2:?--dir needs a path}"; shift ;;
         --labels)   EXTRA_LABELS="${2:?--labels needs a value}"; shift ;;
+        --dedicated-user) dedicated_user_instructions ;;
         -h|--help)  usage 0 ;;
         *)          echo "Unknown option: $1" >&2; usage 1 ;;
     esac
     shift
 done
-
-say()  { printf '%s\n' "$*"; }
-warn() { printf 'warning: %s\n' "$*" >&2; }
-die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 # --- preflight: what the release job needs on the machine -------------
 

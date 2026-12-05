@@ -26,6 +26,10 @@ jobs:
     # / macOS,X64). Fallback once a billing plan exists: `macos-15`.
     runs-on: [self-hosted, macOS, ARM64]
     # Owner sets branch/tag protection and reviewers on this environment.
+    # Secrets bound to the `release` environment (signing keys, OAuth
+    # ids below) are only exposed to jobs that declare it — and this
+    # job only starts after the owner approves, so no other workflow
+    # run, however it was triggered, can read them.
     environment: release
     timeout-minutes: 90
 

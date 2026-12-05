@@ -242,3 +242,7 @@ untracked, commit в воркспейсе, `git checkout --` + `git clean -fd` �
 - Root cause накопления мусора в search list: Fastfile `setup_signing` вызывает `create_keychain`, но не `delete_keychain` после сборки — каждая локальная Signing-сборка оставляла temp-ключницу в списке. Фикс: после `build_app` в signing-пути добавлять `delete_keychain(keychain_path: ...)` (в ensure), либо не делать `login_keychain: true`-подобных добавлений.
 - Восстановление identity после утраты: `security import ~/.appstoreconnect/certs/distribution.p12 -k <login-keychain-UUID> -P '<пароль p12>' -T /usr/bin/codesign` — ключи и сертификаты хранить при `~/.appstoreconnect/certs/` (сработало: p12/профили/ASC-ключи пережили инцидент).
 - Дефолтную/login-ключницу macOS хранит как UUID-папку (`~/Library/Keychains/<UUID>/keychain-2.db`); `login.keychain-db` может не существовать, это не признак поломки. Диагностика: `security list-keychains`, `security default-keychain`.
+
+## Runner security (LSDGM-53)
+- Любой self-hosted job на PR (не только release) обязан нести fork-guard `if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository` — форк-PR не должен исполняться на маке владельца.
+- `svc.sh` у actions-runner — per-user LaunchAgent (`~/Library/LaunchAgents`), НЕ демон: на daily-driver Mac он крутится под залогиненным юзером. Реальная изоляция — отдельный non-admin юзер + LaunchDaemon с `UserName` (шаблон через `GITHUB_ACTIONS_RUNNER_SERVICE_TEMPLATE`); `setup.sh --dedicated-user` это только печатает, не автоматизирует.

@@ -1,4 +1,4 @@
-Тикет: LSDGM-52 — release: security cms -D без keychain пути падает, если default-keychain — data-protection директория
+Тикет: LSDGM-53 — runner security: изолировать self-hosted ранер от владельческих прав и fork-PR
 
 ## Скоуп (разрешено трогать)
 
@@ -22,4 +22,4 @@
 
 ## Формат доклада (.claude/scripts/agent/finish.ts)
 
-По завершении — bun .claude/scripts/agent/finish.ts LSDGM-52 <отчёт.md>: комментарий в тикет через файл, readback, статус In Review, карточка in-review.
+По завершении — bun .claude/scripts/agent/finish.ts LSDGM-53 <отчёт.md>: комментарий в тикет через файл, readback, статус In Review, карточка in-review.

@@ -69,6 +69,41 @@ labels).
 The service is a per-user launchd agent; manage it from the runner
 directory: `./svc.sh stop | start | uninstall`.
 
+## Isolation
+
+The runner executes CI code on a Mac that a human also uses. Keep the
+blast radius small — recommended setup, in order of impact:
+
+1. **Dedicated non-admin user.** Create a separate user account for the
+   runner (e.g. `ghrunner`) and install the runner under its home.
+   Pipeline steps then run with that user's permissions, not yours: no
+   access to your home directory, documents, or your login keychain.
+   Do not give it admin rights — it needs none (see the caveat below).
+2. **launchd *daemon*, not a user agent.** `svc.sh` installs a per-user
+   LaunchAgent (`~/Library/LaunchAgents/…`), which runs as whoever is
+   logged in — on a daily-driver Mac that is *you*. For real isolation
+   install a system-level LaunchDaemon (`/Library/LaunchDaemons/…`)
+   that runs `run.sh` as the dedicated user. The runner service
+   supports this via `GITHUB_ACTIONS_RUNNER_SERVICE_TEMPLATE` (point it
+   at a plist with `UserName` set to the runner user); `svc.sh` refuses
+   to run as root, so `sudo launchctl bootstrap system …` loads it
+   instead.
+3. **Global toolchains.** Put Xcode and Homebrew Ruby in system
+   locations (`/Applications`, `/opt/homebrew`) rather than under any
+   user's home, so the runner user and `xcode-select` agree regardless
+   of who is logged in.
+4. **Ephemeral runners — trade-off, off by default.** Registering with
+   `config.sh --ephemeral` deletes the runner registration after each
+   job, so no stale credentials survive on disk. The cost: every single
+   job needs a fresh one-time registration token (~1 h validity) —
+   either minted manually or injected from a secret, plus one extra
+   round trip per run. Acceptable for a dedicated build fleet; overkill
+   for one Mac — hence not the default here.
+
+`setup.sh --dedicated-user` is **not** automated — running it refuses
+with the steps above (create the user, install under it, daemon plist)
+printed, instead of silently reconfiguring the machine.
+
 ## Removing the runner
 
 ```sh
@@ -85,14 +120,23 @@ if it still appears offline there.
 ## Security model (do not widen)
 
 The repo is public, so self-hosted runners are dangerous: a PR from a
-fork must never reach this runner. That is guaranteed by the workflow
-trigger — [release.yml](../../.github/workflows/release.yml) runs
-**only** on a `v*` tag on this repo (`push: tags: v*`), never on
-`pull_request` or fork activity, and the job sits in the protected
-`release` environment that only the owner can approve. If the workflow
-ever grows another trigger, stop and reconsider the self-hosted runner.
-The signing and build secrets never live on the runner machine; they
-are injected per-job by GitHub.
+fork must never reach this runner. Two layers enforce that:
+
+- [release.yml](../../.github/workflows/release.yml) runs **only** on a
+  `v*` tag on this repo (`push: tags: v*`), never on `pull_request` or
+  fork activity, and the job sits in the protected `release` environment
+  that only the owner can approve.
+- [ci.yml](../../.github/workflows/ci.yml) (the build job) also runs on
+  this runner, so its `app-build` job carries an explicit guard:
+  `github.event_name == 'push' || github.event.pull_request.head.repo
+  .full_name == github.repository` — a PR opened from a fork is skipped
+  there, not executed on the owner's Mac. Fork PRs therefore get no CI
+  on this machine; that is deliberate.
+
+If either workflow ever grows another trigger, stop and reconsider the
+self-hosted runner. The signing and build secrets never live on the
+runner machine; they are injected per-job by GitHub, and the release
+secrets only reach jobs gated by the environment's approval rules.
 
 ## Verifying the new runner
 

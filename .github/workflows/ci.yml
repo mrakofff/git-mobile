@@ -23,6 +23,14 @@ jobs:
     # Hosted macos-15 starves in the queue under capacity crunches; the
     # app build works fine on our own runner, same as the release job.
     runs-on: [self-hosted]
+    # Fork-guard: the self-hosted runner must never execute third-party
+    # code. PRs from the repo itself (and pushes to main) run here; PRs
+    # opened from a fork do not match the condition and stay off this
+    # machine entirely — a fork PR gets no CI rather than a run on the
+    # owner's Mac. See ci/runner/README.md «Isolation».
+    if: >-
+      github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
