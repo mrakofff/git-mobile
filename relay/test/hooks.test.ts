@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createApp } from "../src/app.js";
 import { MemoryStore } from "../src/store.js";
+import { createFanout, type LiveSubscription } from "../src/fanout.js";
 import { sha256, verifyGitHubSignature, verifyGitLabToken } from "../src/signing.js";
 import {
   FakeApns,
@@ -307,5 +308,128 @@ describe("GitHub workflow_run / workflow_job hooks", () => {
     const row = [...store.activities.values()][0];
     expect(row?.hookState.jobs).toEqual({});
     expect(apns.sent).toHaveLength(0);
+  });
+});
+
+describe("live events fanout", () => {
+  let received: Array<{ installId: string; id: number; kind: string }>;
+
+  beforeEach(() => {
+    received = [];
+  });
+
+  function appWithFanout(): ReturnType<typeof createApp> {
+    const fanout = createFanout();
+    fanout.subscribe((installId, event) =>
+      received.push({ installId, id: event.id, kind: event.kind })
+    );
+    return createApp({
+      store,
+      apns: apns.asClient(),
+      now: () => NOW,
+      hookSecret: HOOK_SECRET,
+      publicBaseURL: "https://relay.example.com",
+      log: (line) => lines.push(line),
+      fanout,
+    });
+  }
+
+  it("every accepted verified delivery is stored with rising ids", async () => {
+    await seed("gitlab", gitlabTarget);
+    const fanApp = appWithFanout();
+    await fanApp.request(HOOK_PATH, {
+      method: "POST",
+      headers: { "X-Gitlab-Event": "Pipeline Hook", "X-Gitlab-Token": installToken() },
+      body: gitlabBody("running-progress"),
+    });
+    await fanApp.request(HOOK_PATH, {
+      method: "POST",
+      headers: { "X-Gitlab-Event": "Pipeline Hook", "X-Gitlab-Token": installToken() },
+      body: gitlabBody("passed-all-stages"),
+    });
+    const events = [...store.events.values()].sort((a, b) => a.id - b.id);
+    expect(events.map((e) => e.id)).toEqual([1, 2]);
+    expect(events[0]?.envelope).toMatchObject({
+      kind: "pipeline",
+      provider: "gitlab",
+      project: "gitlab:7",
+      action: "running",
+    });
+    expect(events[1]?.envelope.action).toBe("success");
+  });
+
+  it("dispatches only to matching live-events subscriptions", async () => {
+    await seed("gitlab", gitlabTarget);
+    await store.replaceEventSubscriptions(INSTALL_ID, [
+      {
+        provider: "gitlab",
+        target: { gitlab: { projectID: 8 } },
+        ref: null,
+        kinds: null,
+      },
+      {
+        provider: "gitlab",
+        target: { gitlab: { projectID: 7 } },
+        ref: "release", // the hook targets main → no match
+        kinds: null,
+      },
+      {
+        provider: "gitlab",
+        target: { gitlab: { projectID: 7 } },
+        ref: null,
+        kinds: ["pipeline"],
+      },
+      {
+        provider: "github",
+        target: { github: { owner: "acme", repo: "web" } },
+        ref: null,
+        kinds: null,
+      },
+    ] satisfies LiveSubscription[]);
+    await appWithFanout().request(HOOK_PATH, {
+      method: "POST",
+      headers: { "X-Gitlab-Event": "Pipeline Hook", "X-Gitlab-Token": installToken() },
+      body: gitlabBody("running-progress"),
+    });
+    expect(received).toEqual([{ installId: INSTALL_ID, id: 1, kind: "pipeline" }]);
+    expect(lines.find((l) => l.startsWith("event "))).toMatch(/subscribers=1/);
+  });
+
+  it("no subscription: the event is stored, nothing is dispatched", async () => {
+    await seed("gitlab", gitlabTarget);
+    await appWithFanout().request(HOOK_PATH, {
+      method: "POST",
+      headers: { "X-Gitlab-Event": "Pipeline Hook", "X-Gitlab-Token": installToken() },
+      body: gitlabBody("running-progress"),
+    });
+    expect([...store.events.values()]).toHaveLength(1);
+    expect(received).toEqual([]);
+    expect(lines.find((l) => l.startsWith("event "))).toMatch(/subscribers=0/);
+  });
+
+  it("an unverified delivery (bad token) stores and dispatches nothing", async () => {
+    await seed("gitlab", gitlabTarget);
+    await store.replaceEventSubscriptions(INSTALL_ID, [
+      { provider: "gitlab", target: { gitlab: { projectID: 7 } }, ref: null, kinds: null },
+    ]);
+    await appWithFanout().request(HOOK_PATH, {
+      method: "POST",
+      headers: { "X-Gitlab-Event": "Pipeline Hook", "X-Gitlab-Token": "nope" },
+      body: gitlabBody("running-progress"),
+    });
+    expect(store.events.size).toBe(0);
+    expect(received).toEqual([]);
+  });
+
+  it("push-to-start behavior is unchanged by the fanout path", async () => {
+    // No live subscriptions at all, the APNs update still goes out.
+    await seed("gitlab", gitlabTarget);
+    await appWithFanout().request(HOOK_PATH, {
+      method: "POST",
+      headers: { "X-Gitlab-Event": "Pipeline Hook", "X-Gitlab-Token": installToken() },
+      body: gitlabBody("running-progress"),
+    });
+    expect(apns.sent).toHaveLength(1);
+    expect(apns.sent[0]?.contentState.status).toBe("running");
   });
 });

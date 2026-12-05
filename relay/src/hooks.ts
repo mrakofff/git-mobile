@@ -35,6 +35,13 @@ import type {
   StartTokenRecord,
 } from "./store.js";
 import {
+  gitlabPipelineEvent,
+  githubJobEvent,
+  githubRunEvent,
+  type EventEnvelope,
+} from "./events.js";
+import { subscribersFor, type Fanout } from "./fanout.js";
+import {
   ATTRIBUTES_TYPE,
   encodeStartAttributes,
   gitlabStart,
@@ -84,6 +91,8 @@ export interface HookDeps {
   hookSecret: string;
   now: () => Date;
   log?: Logger;
+  /** Live-events fanout; omitted in tests that do not care. */
+  fanout?: Fanout;
 }
 
 /** One hook's tally: rows matched and whether it was a final state. */
@@ -172,6 +181,11 @@ export async function handleHook(
   if (result.count === 0) done("no_matching_row", event);
   else done(`${result.terminal ? "terminal" : "delivered"}(${result.count})`, event);
 
+  // Live events: the accepted, verified delivery is stored (ring buffer,
+  // TTL 24 h) and dispatched to the install's event subscribers. Failure
+  // here must not fail the hook — APNs paths already ran/won't run.
+  await fanoutEvent(req.installId, gitlabEvent ?? null, githubEvent, payload, deps, log);
+
   // Push-to-start: the same delivery may boot a card for a standing
   // subscription that has no activity row yet — but only when no activity
   // row matched this very pipeline; an already-tracked pipeline gets its
@@ -183,6 +197,43 @@ export async function handleHook(
     await startFromWorkflowRun(req.installId, payload, deps, log);
   }
   return result.count;
+}
+
+/** Reduces the accepted payload to an envelope, appends it and
+ * dispatches to the install's matching live-events subscriptions.
+ * Never throws: the hook answers 204 regardless. */
+export async function fanoutEvent(
+  installId: string,
+  gitlabEvent: string | null,
+  githubEvent: string | undefined,
+  payload: unknown,
+  deps: HookDeps,
+  log: Logger
+): Promise<void> {
+  const envelope: EventEnvelope | null =
+    gitlabEvent === "Pipeline Hook"
+      ? gitlabPipelineEvent(payload, deps.now())
+      : githubEvent === "workflow_run"
+        ? githubRunEvent(payload, deps.now())
+        : githubEvent === "workflow_job"
+          ? githubJobEvent(payload, deps.now())
+          : null;
+  if (!envelope) return;
+  try {
+    const stored = await deps.store.appendEvent(installId, envelope);
+    const subscriptions = await deps.store.eventSubscriptions(installId, deps.now());
+    const receivers = subscribersFor(subscriptions, envelope);
+    if (receivers.length > 0) {
+      deps.fanout?.dispatch(installId, stored);
+    }
+    log(
+      `event install=${installId8(installId)} kind=${envelope.kind} id=${stored.id} subscribers=${receivers.length}`
+    );
+  } catch (error) {
+    log(
+      `event install=${installId8(installId)} failed error=${error instanceof Error ? error.name : "unknown"}`
+    );
+  }
 }
 
 /** The branch watermark for GitLab start attributes: `projectPath`,

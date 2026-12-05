@@ -8,6 +8,8 @@ import type { Store } from "./store.js";
 import type { ApnsClient } from "./apns.js";
 import { handleHook } from "./hooks.js";
 import { hookToken } from "./signing.js";
+import { createFanout, type Fanout, type LiveSubscription } from "./fanout.js";
+import { EVENT_KINDS } from "./events.js";
 import { consoleLogger, installId8, redactPath, sanitize, type Logger } from "./logger.js";
 
 export interface AppEnv {
@@ -20,6 +22,8 @@ export interface AppEnv {
   publicBaseURL: string;
   /** One-line operational log sink (default: console). */
   log?: Logger;
+  /** Live-events dispatch seam; a default one when omitted. */
+  fanout?: Fanout;
 }
 
 const PROVIDERS = new Set(["gitlab", "github", "bitbucket"]);
@@ -72,6 +76,44 @@ interface StartRegistrationBody {
   pushToken?: unknown;
   environment?: unknown;
   subscriptions?: unknown;
+}
+
+interface SubscriptionsBody {
+  subscriptions?: unknown;
+}
+
+const EVENT_KIND_SET = new Set<string>(EVENT_KINDS);
+
+/** Only the shared subscription shape: project-level target (same
+ * nesting as push-to-start), optional ref, optional kinds filter. */
+function validateEventSubscriptions(body: SubscriptionsBody): string | null {
+  if (!Array.isArray(body.subscriptions)) return "subscriptions";
+  for (const raw of body.subscriptions) {
+    if (typeof raw !== "object" || raw == null) return "subscriptions";
+    const s = raw as {
+      provider?: unknown;
+      target?: unknown;
+      ref?: unknown;
+      kinds?: unknown;
+    };
+    if (typeof s.provider !== "string" || !PROVIDERS.has(s.provider))
+      return "subscriptions.provider";
+    const target = s.target;
+    if (typeof target !== "object" || target == null) return "subscriptions.target";
+    const t = target as Record<string, any>;
+    const count = ["gitlab", "github", "bitbucket"].filter((k) => t[k] != null).length;
+    if (count !== 1) return "subscriptions.target";
+    const problem = validateSubscriptionTarget(s.provider as string, t);
+    if (problem) return problem;
+    if (s.ref != null && typeof s.ref !== "string") return "subscriptions.ref";
+    if (s.kinds != null) {
+      if (!Array.isArray(s.kinds)) return "subscriptions.kinds";
+      for (const k of s.kinds) {
+        if (typeof k !== "string" || !EVENT_KIND_SET.has(k)) return "subscriptions.kinds";
+      }
+    }
+  }
+  return null;
 }
 
 function validateStartRegistration(body: StartRegistrationBody): string | null {
@@ -147,6 +189,7 @@ function isPositiveInt(v: unknown): boolean {
 export function createApp(env: AppEnv): Hono {
   const app = new Hono();
   const log = env.log ?? consoleLogger;
+  const fanout = env.fanout ?? createFanout();
 
   // One line per request: method, redacted path, status, duration.
   app.use("*", async (c, next) => {
@@ -162,6 +205,7 @@ export function createApp(env: AppEnv): Hono {
   app.use("/v1/live-activities", authMiddleware(env.store as unknown as Installs));
   app.use("/v1/live-activities/*", authMiddleware(env.store as unknown as Installs));
   app.use("/v1/push-to-start", authMiddleware(env.store as unknown as Installs));
+  app.use("/v1/subscriptions", authMiddleware(env.store as unknown as Installs));
 
   app.post("/v1/live-activities", async (c) => {
     const installId = c.get("installId") as string;
@@ -255,6 +299,43 @@ export function createApp(env: AppEnv): Hono {
     return c.body(null, 204);
   });
 
+  /** Live-events subscriptions: a replace of the whole list (the app is
+   * the single source of truth), same semantics as push-to-start. The
+   * app syncs this on its own cadence; hook fanout matches these. */
+  app.post("/v1/subscriptions", async (c) => {
+    const installId = c.get("installId") as string;
+    let body: SubscriptionsBody;
+    try {
+      body = (await c.req.json()) as SubscriptionsBody;
+    } catch {
+      log(`subscriptions install=${installId8(installId)} rejected=400 reason=invalid_json`);
+      return c.json({ error: "invalid JSON" }, 400);
+    }
+    const invalid = validateEventSubscriptions(body);
+    if (invalid) {
+      log(`subscriptions install=${installId8(installId)} rejected=400 reason=invalid_${invalid}`);
+      return c.json({ error: `invalid ${invalid}` }, 400);
+    }
+    const subscriptions = (body.subscriptions as LiveSubscription[]).map((s) => ({
+      ...s,
+      ref: s.ref ?? null,
+      kinds: s.kinds ?? null,
+    }));
+    const created = await env.store.replaceEventSubscriptions(installId, subscriptions);
+    log(
+      `subscriptions install=${installId8(installId)} count=${subscriptions.length} ${created ? "new" : "updated"}`
+    );
+    return c.body(null, 204);
+  });
+
+  /** Removes the install's live-events subscriptions. */
+  app.delete("/v1/subscriptions", async (c) => {
+    const installId = c.get("installId") as string;
+    const removed = await env.store.deleteEventSubscriptions(installId);
+    log(`subscriptions-unreg install=${installId8(installId)} ${removed ? "removed" : "absent"}`);
+    return c.body(null, 204);
+  });
+
   app.post("/v1/hooks/:installId/:hookToken", async (c) => {
     try {
       const rawBody = new Uint8Array(await c.req.arrayBuffer());
@@ -271,6 +352,7 @@ export function createApp(env: AppEnv): Hono {
           hookSecret: env.hookSecret,
           now: env.now,
           log,
+          fanout,
         }
       );
     } catch (error) {

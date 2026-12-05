@@ -186,7 +186,7 @@ export function matchGitHub(
 }
 
 /** Target key of one subscription, as the app sends it in registrations. */
-export function targetKey(subscription: PushToStartSubscription): string {
+export function targetKey(subscription: { provider: string; target: Record<string, unknown> }): string {
   const t = subscription.target as Record<string, unknown>;
   if (subscription.provider === "gitlab") {
     return `gitlab:${(t.gitlab as { projectID?: number })?.projectID}`;
