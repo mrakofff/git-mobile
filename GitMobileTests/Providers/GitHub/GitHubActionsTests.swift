@@ -918,6 +918,72 @@ struct GitHubJobLogTests {
         )
     }
 
+    @Test("Reads job status and ordered steps; only finished steps carry a duration")
+    func loadsProgress() async throws {
+        let json = #"""
+        {"id": 9, "run_id": 5, "name": "build", "status": "in_progress",
+         "conclusion": null,
+         "steps": [
+          {"name": "Run tests", "number": 3, "status": "in_progress",
+           "conclusion": null, "started_at": "2026-11-21T19:19:00Z",
+           "completed_at": null},
+          {"name": "Set up job", "number": 1, "status": "completed",
+           "conclusion": "success", "started_at": "2026-11-21T19:18:41Z",
+           "completed_at": "2026-11-21T19:18:44Z"},
+          {"name": "Checkout", "number": 2, "status": "completed",
+           "conclusion": "failure", "started_at": "2026-11-21T19:18:44Z",
+           "completed_at": "2026-11-21T19:19:00Z"}
+         ]}
+        """#
+        let transport = GitHubRoutingTransport(
+            routes: [
+                "/repos/home-assistant/core/actions/jobs/9":
+                    .init(body: Data(json.utf8))
+            ]
+        )
+        let adapters = Support.makeAdapters(transport)
+        let loader = GitHubJobTraceLoader(
+            client: adapters.client,
+            resolver: adapters.resolver,
+            downloader: StubLogDownloader(outcome: .body(Data())),
+            store: FileGitLabJobTraceStore(
+                rootDirectory: FileManager.default.temporaryDirectory
+            )
+        )
+
+        let progress = try #require(
+            await loader.loadProgress(for: try Self.traceKey(jobID: 9))
+        )
+
+        #expect(progress.status.rawValue == "running")
+        #expect(progress.steps.map(\.number) == [1, 2, 3])
+        #expect(
+            progress.steps.map(\.status.rawValue)
+                == ["success", "failed", "running"]
+        )
+        #expect(progress.steps.map(\.duration) == [3, 16, nil])
+    }
+
+    @Test("A failed progress request reads as no progress")
+    func progressFailureIsNil() async throws {
+        let adapters = Support.makeAdapters(
+            GitHubRoutingTransport(routes: [:])
+        )
+        let loader = GitHubJobTraceLoader(
+            client: adapters.client,
+            resolver: adapters.resolver,
+            downloader: StubLogDownloader(outcome: .body(Data())),
+            store: FileGitLabJobTraceStore(
+                rootDirectory: FileManager.default.temporaryDirectory
+            )
+        )
+
+        #expect(
+            await loader.loadProgress(for: try Self.traceKey(jobID: 9))
+                == nil
+        )
+    }
+
     @Test(
         "Maps download failures to trace errors",
         arguments: [

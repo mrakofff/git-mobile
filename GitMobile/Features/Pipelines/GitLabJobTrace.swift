@@ -66,6 +66,29 @@ nonisolated struct GitLabJobTraceContext:
     }
 }
 
+nonisolated struct GitLabJobTraceStep:
+    Equatable,
+    Identifiable,
+    Sendable
+{
+    let number: Int
+    let name: String
+    let status: GitLabCIStatus
+    let duration: TimeInterval?
+
+    var id: Int { number }
+}
+
+/// Live state of a job: the status the log screen follows while the
+/// job runs, and (where the provider has them) its ordered steps.
+nonisolated struct GitLabJobTraceProgress:
+    Equatable,
+    Sendable
+{
+    let status: GitLabCIStatus
+    let steps: [GitLabJobTraceStep]
+}
+
 nonisolated enum GitLabJobTraceEndpoints {
     static func trace(
         at route: GitLabJobTraceRoute

@@ -140,6 +140,8 @@ struct GitLabJobTraceView: View {
         false
     @State private var jump:
         GitLabJobTraceJump?
+    @State private var isStepsExpanded =
+        false
     /// Wrapping keeps long CI lines readable on a phone; the
     /// horizontal-only mode is the escape hatch for wide diffs.
     @AppStorage("jobTrace.wrapsLines") private var
@@ -249,6 +251,11 @@ struct GitLabJobTraceView: View {
                 await model.loadIfNeeded()
                 await handleAuthenticationFailure()
             }
+            .task {
+                await model.follow(
+                    every: .seconds(10)
+                )
+            }
             .task(id: searchText) {
                 await updateSearch()
             }
@@ -296,13 +303,17 @@ struct GitLabJobTraceView: View {
                     "jobTrace.loading"
                 )
         case .noTrace:
-            unavailableContent(
-                title: "No job log",
-                systemImage:
-                    "doc.text.magnifyingglass",
-                description:
-                    "No log is available for this job."
-            )
+            if model.status.isTerminal {
+                unavailableContent(
+                    title: "No job log",
+                    systemImage:
+                        "doc.text.magnifyingglass",
+                    description:
+                        "No log is available for this job."
+                )
+            } else {
+                runningWithoutLog
+            }
         case .tooLarge:
             unavailableContent(
                 title: "Job log too large",
@@ -350,6 +361,13 @@ struct GitLabJobTraceView: View {
                             descriptor
                     )
                     Divider()
+                    if
+                        isStepsExpanded,
+                        !model.steps.isEmpty
+                    {
+                        stepsList
+                        Divider()
+                    }
                     GitLabJobTraceLineSurface(
                         document: document,
                         selectedLineIndex:
@@ -357,12 +375,25 @@ struct GitLabJobTraceView: View {
                         jump: jump,
                         wrapsLines: wrapsLines
                     )
-                    .id(
-                        descriptor
-                            .rawContentDigest
-                    )
                 }
             }
+        }
+    }
+
+    /// GitHub serves a job's log only once the job has finished, so
+    /// a running job shows its steps and picks the log up by itself.
+    private var runningWithoutLog: some View {
+        VStack(spacing: 0) {
+            if !model.steps.isEmpty {
+                stepsList
+                Divider()
+            }
+            unavailableContent(
+                title: "No log yet",
+                systemImage: "clock",
+                description:
+                    "The log appears when the job finishes."
+            )
         }
     }
 
@@ -388,15 +419,14 @@ struct GitLabJobTraceView: View {
     ) -> some View {
         HStack(spacing: 7) {
             GitLabCIStatusIcon(
-                status:
-                    model.context.status
+                status: model.status
             )
 
             Text(
-                model.context.status.jobTitle
+                model.status.jobTitle
             )
             .foregroundStyle(
-                model.context.status.tint
+                model.status.tint
             )
 
             Text("·")
@@ -419,12 +449,19 @@ struct GitLabJobTraceView: View {
 
             Spacer(minLength: 4)
 
-            if model.isRefreshing {
+            if
+                model.isRefreshing,
+                !model.isFollowing
+            {
                 ProgressView()
                     .controlSize(.mini)
                     .accessibilityLabel(
                         "Refreshing job log"
                     )
+            }
+
+            if !model.steps.isEmpty {
+                stepsToggle
             }
         }
         .font(.appCaption)
@@ -437,6 +474,97 @@ struct GitLabJobTraceView: View {
         )
         .accessibilityIdentifier(
             "jobTrace.summary"
+        )
+    }
+
+    private var stepsToggle: some View {
+        let finished =
+            model.steps.filter {
+                $0.status.isTerminal
+            }.count
+
+        return Button {
+            withAnimation(.snappy) {
+                isStepsExpanded.toggle()
+            }
+        } label: {
+            HStack(spacing: 3) {
+                Text(
+                    "\(finished)/\(model.steps.count)"
+                )
+                .monospacedDigit()
+                Image(
+                    systemName:
+                        "chevron.down"
+                )
+                .font(.appCaption2.weight(.semibold))
+                .rotationEffect(
+                    .degrees(
+                        isStepsExpanded
+                            ? 180
+                            : 0
+                    )
+                )
+            }
+            .frame(minHeight: 34)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            "Steps, \(finished) of \(model.steps.count) finished"
+        )
+        .accessibilityValue(
+            isStepsExpanded
+                ? "Expanded"
+                : "Collapsed"
+        )
+        .accessibilityIdentifier(
+            "jobTrace.stepsToggle"
+        )
+    }
+
+    private var stepsList: some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(model.steps) { step in
+                    HStack(spacing: 7) {
+                        GitLabCIStatusIcon(
+                            status: step.status
+                        )
+                        Text(step.name)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        if
+                            let duration =
+                                step.duration.flatMap({
+                                    DurationFormatter
+                                        .string(seconds: $0)
+                                })
+                        {
+                            Text(duration)
+                                .monospacedDigit()
+                                .foregroundStyle(
+                                    .secondary
+                                )
+                        }
+                    }
+                    .font(.appCaption)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 30)
+                    .accessibilityElement(
+                        children: .combine
+                    )
+                }
+            }
+        }
+        .frame(
+            height: min(
+                210,
+                CGFloat(model.steps.count) * 30
+            )
+        )
+        .accessibilityIdentifier(
+            "jobTrace.steps"
         )
     }
 
@@ -570,8 +698,8 @@ struct GitLabJobTraceView: View {
             }
 
             if
-                !model.context
-                .status.isTerminal
+                !model.status.isTerminal,
+                !model.isFollowing
             {
                 if model.isRefreshing {
                     ProgressView()
