@@ -375,6 +375,312 @@ struct GitHubRESTClientTests {
         }
     }
 
+    @Test("A second GET revalidates with If-None-Match and serves the cached body on 304")
+    func conditionalRevalidation() async throws {
+        let cache = GitHubRESTResponseCache()
+        let transport = GitHubStubTransport(
+            responses: [
+                .response(
+                    Data(#"{"login":"octocat","id":1}"#.utf8),
+                    try makeHTTPResponse(
+                        statusCode: 200,
+                        headers: ["ETag": #""v1""#]
+                    )
+                ),
+                .response(Data(), try makeHTTPResponse(statusCode: 304)),
+            ]
+        )
+        let client = makeClient(
+            transport: transport,
+            cache: cache
+        )
+
+        let first = try await client.send(
+            GitHubRESTRequest<TestUser>.json(path: "user")
+        )
+        #expect(first == TestUser(login: "octocat", id: 1))
+
+        let second = try await client.send(
+            GitHubRESTRequest<TestUser>.json(path: "user")
+        )
+        #expect(second == TestUser(login: "octocat", id: 1))
+
+        let requests = await transport.requests
+        #expect(requests.count == 2)
+        #expect(requests.first?.value(forHTTPHeaderField: "If-None-Match") == nil)
+        #expect(
+            requests.last?.value(forHTTPHeaderField: "If-None-Match") == #""v1""#
+        )
+    }
+
+    @Test("A GET without a cached entry goes out unconditional")
+    func firstGetIsUnconditional() async throws {
+        let transport = GitHubStubTransport(
+            outcome: .response(
+                Data("[]".utf8),
+                try makeHTTPResponse(statusCode: 200)
+            )
+        )
+        let client = makeClient(
+            transport: transport,
+            cache: GitHubRESTResponseCache()
+        )
+
+        _ = try await client.send(
+            GitHubRESTRequest<[TestUser]>.json(path: "user/repos")
+        )
+
+        let request = await transport.lastRequest
+        #expect(request?.value(forHTTPHeaderField: "If-None-Match") == nil)
+    }
+
+    @Test("A 304 without a cached body surfaces as invalid response")
+    func unexpected304IsInvalidResponse() async throws {
+        let client = makeClient(
+            outcome: .response(Data(), try makeHTTPResponse(statusCode: 304))
+        )
+
+        await #expect(throws: GitHubRESTClientError.invalidResponse) {
+            try await client.send(
+                GitHubRESTRequest<TestUser>.json(path: "user")
+            )
+        }
+    }
+
+    @Test("The same endpoint on different pages caches separately")
+    func paginationPagesCacheSeparately() async throws {
+        let cache = GitHubRESTResponseCache()
+        let transport = GitHubStubTransport(
+            responses: [
+                .response(
+                    Data("[1,2]".utf8),
+                    try makeHTTPResponse(
+                        statusCode: 200,
+                        headers: [
+                            "ETag": #""p1""#,
+                            "Link": #"<https://api.github.com/repos/o/r/issues?page=2>; rel="next""#,
+                        ]
+                    )
+                ),
+                .response(
+                    Data("[3]".utf8),
+                    try makeHTTPResponse(
+                        statusCode: 200,
+                        headers: ["ETag": #""p2""#]
+                    )
+                ),
+                // Page 1 revalidates (304); page 2 must still be fetched.
+                .response(
+                    Data(),
+                    try makeHTTPResponse(statusCode: 304)
+                ),
+                .response(
+                    Data("[3]".utf8),
+                    try makeHTTPResponse(statusCode: 200)
+                ),
+            ]
+        )
+        let client = makeClient(
+            transport: transport,
+            cache: cache
+        )
+
+        let first = try await client.sendRaw(
+            GitHubRESTRequest<[Int]>.json(
+                path: "repos/o/r/issues",
+                query: [("per_page", "2")]
+            )
+        )
+        #expect(first.nextPageURL != nil)
+        _ = try await client.sendRaw(
+            GitHubRESTRequest<[Int]>.json(
+                path: "repos/o/r/issues?page=2&per_page=2"
+            )
+        )
+
+        // Back to page 1: 304 serves the cached body; page 2 has its
+        // own entry and its own validator.
+        let page1 = try await client.sendRaw(
+            GitHubRESTRequest<[Int]>.json(
+                path: "repos/o/r/issues",
+                query: [("per_page", "2")]
+            )
+        )
+        #expect(page1.statusCode == 304)
+        let page2 = try await client.sendRaw(
+            GitHubRESTRequest<[Int]>.json(
+                path: "repos/o/r/issues?page=2&per_page=2"
+            )
+        )
+        #expect(page2.statusCode == 200)
+
+        let requests = await transport.requests
+        #expect(
+            requests[2].value(forHTTPHeaderField: "If-None-Match") == #""p1""#
+        )
+        #expect(
+            requests[3].value(forHTTPHeaderField: "If-None-Match") == #""p2""#
+        )
+    }
+
+    @Test("A write never carries a validator")
+    func writesAreNeverConditional() async throws {
+        let cache = GitHubRESTResponseCache()
+        cache.store(
+            GitHubRESTResponseCache.Entry(
+                entityTag: #""v1""#,
+                body: Data()
+            ),
+            for: "https://api.github.com/user/starred/octo/hello|application/vnd.github+json"
+        )
+        let transport = GitHubStubTransport(
+            outcome: .response(Data(), try makeHTTPResponse(statusCode: 204))
+        )
+        let client = makeClient(
+            transport: transport,
+            cache: cache
+        )
+
+        try await client.send(
+            GitHubRESTRequest<Void>.action(
+                method: .delete,
+                path: "user/starred/octo/hello"
+            )
+        )
+
+        let request = await transport.lastRequest
+        #expect(request?.value(forHTTPHeaderField: "If-None-Match") == nil)
+    }
+
+    @Test("A 401/403 response drops the stale cache entry")
+    func authFailureDropsCacheEntry() async throws {
+        let cache = GitHubRESTResponseCache()
+        cache.store(
+            GitHubRESTResponseCache.Entry(
+                entityTag: #""v1""#,
+                body: Data(#"{"login":"octocat","id":1}"#.utf8)
+            ),
+            for: "https://api.github.com/user|application/vnd.github+json"
+        )
+        let cacheKey =
+            "https://api.github.com/user|application/vnd.github+json"
+        let transport = GitHubStubTransport(
+            outcome: .response(
+                Data(#"{"message":"Bad credentials"}"#.utf8),
+                try makeHTTPResponse(statusCode: 401)
+            )
+        )
+        let client = makeClient(
+            transport: transport,
+            cache: cache
+        )
+
+        await #expect(throws: GitHubRESTClientError.unauthenticated) {
+            try await client.send(
+                GitHubRESTRequest<TestUser>.json(path: "user")
+            )
+        }
+
+        // The conditional first attempt went out with the validator,
+        // and the failed response dropped the stale entry.
+        let requests = await transport.requests
+        #expect(requests.last?.value(forHTTPHeaderField: "If-None-Match") == #""v1""#)
+        #expect(cache.entry(matching: cacheKey) == nil)
+    }
+
+    @Test("The shared cache survives client instances (across launches)")
+    func cacheOutlivesClient() async throws {
+        let cache = GitHubRESTResponseCache()
+        let body = Data(#"{"login":"octocat","id":1}"#.utf8)
+        let firstTransport = GitHubStubTransport(
+            outcome: .response(
+                body,
+                try makeHTTPResponse(
+                    statusCode: 200,
+                    headers: ["ETag": #""v1""#]
+                )
+            )
+        )
+        _ = try await makeClient(
+            transport: firstTransport,
+            cache: cache
+        ).send(
+            GitHubRESTRequest<TestUser>.json(path: "user")
+        )
+
+        // A "relaunched" client: fresh instance, same cache.
+        let secondTransport = GitHubStubTransport(
+            outcome: .response(Data(), try makeHTTPResponse(statusCode: 304))
+        )
+        let user = try await makeClient(
+            transport: secondTransport,
+            cache: cache
+        ).send(
+            GitHubRESTRequest<TestUser>.json(path: "user")
+        )
+
+        #expect(user == TestUser(login: "octocat", id: 1))
+        let request = await secondTransport.lastRequest
+        #expect(request?.value(forHTTPHeaderField: "If-None-Match") == #""v1""#)
+    }
+
+    @Test("The cache evicts the least recently used entry past its limit")
+    func cacheEvictsLeastRecentlyUsed() {
+        let cache = GitHubRESTResponseCache()
+        let entry = GitHubRESTResponseCache.Entry(
+            entityTag: #""v1""#,
+            body: Data()
+        )
+        for index in 0..<64 {
+            cache.store(entry, for: "key-\(index)")
+        }
+        _ = cache.entry(matching: "key-0")
+        cache.store(entry, for: "key-64")
+
+        #expect(cache.entry(matching: "key-0") != nil)
+        #expect(cache.entry(matching: "key-1") == nil)
+        #expect(cache.entry(matching: "key-64") != nil)
+    }
+
+    @Test("Cache entries do not mix across GitHub hosts")
+    func cacheIsHostScoped() async throws {
+        let cache = GitHubRESTResponseCache()
+        let transport = GitHubStubTransport(
+            outcome: .response(
+                Data(#"{"login":"octocat","id":1}"#.utf8),
+                try makeHTTPResponse(
+                    statusCode: 200,
+                    headers: ["ETag": #""v1""#]
+                )
+            )
+        )
+        let cloudClient = makeClient(
+            transport: transport,
+            cache: cache
+        )
+        let enterpriseClient = GitHubRESTClient(
+            host: try GitHubHost("https://github.example.com"),
+            authorization: .personalAccessToken("pat-secret"),
+            transport: transport,
+            responseCache: cache
+        )
+
+        _ = try await cloudClient.send(
+            GitHubRESTRequest<TestUser>.json(path: "user")
+        )
+
+        // The enterprise client finds no entry for its own host, so
+        // its first GET carries no validator.
+        _ = try await enterpriseClient.send(
+            GitHubRESTRequest<TestUser>.json(path: "user")
+        )
+
+        let requests = await transport.requests
+        #expect(requests.count == 2)
+        #expect(requests.last?.url?.host == "github.example.com")
+        #expect(requests.last?.value(forHTTPHeaderField: "If-None-Match") == nil)
+    }
+
     @Test("Sends DELETE without a body")
     func sendsDelete() async throws {
         let transport = GitHubStubTransport(
@@ -418,12 +724,14 @@ struct GitHubRESTClientTests {
     }
 
     private func makeClient(
-        transport: GitHubStubTransport
+        transport: GitHubStubTransport,
+        cache: GitHubRESTResponseCache = .shared
     ) -> GitHubRESTClient<GitHubStubTransport> {
         GitHubRESTClient(
             host: GitHubHost.cloud,
             authorization: .personalAccessToken("pat-secret"),
-            transport: transport
+            transport: transport,
+            responseCache: cache
         )
     }
 
@@ -466,6 +774,7 @@ nonisolated final class GitHubStubTransport: GitLabHTTPTransport, @unchecked Sen
     enum CannedResponse: Sendable {
         case unauthorized
         case user
+        case response(Data, URLResponse)
     }
 
     private let outcome: Outcome?
@@ -509,6 +818,8 @@ nonisolated final class GitHubStubTransport: GitLabHTTPTransport, @unchecked Sen
                     Data(#"{"login":"octocat","id":1}"#.utf8),
                     try makeStubResponse(statusCode: 200)
                 )
+            case let .response(data, response):
+                return (data, response)
             }
         }
 

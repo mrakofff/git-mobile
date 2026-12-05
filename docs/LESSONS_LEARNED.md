@@ -246,3 +246,9 @@ untracked, commit в воркспейсе, `git checkout --` + `git clean -fd` �
 ## Runner security (LSDGM-53)
 - Любой self-hosted job на PR (не только release) обязан нести fork-guard `if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository` — форк-PR не должен исполняться на маке владельца.
 - `svc.sh` у actions-runner — per-user LaunchAgent (`~/Library/LaunchAgents`), НЕ демон: на daily-driver Mac он крутится под залогиненным юзером. Реальная изоляция — отдельный non-admin юзер + LaunchDaemon с `UserName` (шаблон через `GITHUB_ACTIONS_RUNNER_SERVICE_TEMPLATE`); `setup.sh --dedicated-user` это только печатает, не автоматизирует.
+
+
+## Условные ETag-запросы GitHub REST (LSDGM-48)
+- Swift не выводит «порядковый» словарь для LRU: `Dictionary.keys.first` — произвольный элемент, eviction шумит. Для реального LRU порядок вести явно (массив ключей или linked list).
+- `#expect(throws:)` без `perform` требует `async throws`-замыкания: обычный `try await` внутри — ошибка компиляции, не теста.
+- 304 у условного запроса не несёт Link-заголовков: пагинационные метаданные из not-modified ответа читать нельзя — возвращать nil и отдавать кэшированный body.

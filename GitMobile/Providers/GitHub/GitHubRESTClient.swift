@@ -140,6 +140,82 @@ nonisolated enum GitHubRESTClientError:
     }
 }
 
+/// The conditional-request validators a cached GET response left
+/// behind. GitHub's REST API vouches for conditional requests only
+/// via the entity tag, so a cache entry without one never revalidates.
+nonisolated struct GitHubConditionalRequestValidators:
+    Equatable,
+    Sendable
+{
+    let entityTag: String
+
+    func apply(to request: inout URLRequest) {
+        request.setValue(
+            entityTag,
+            forHTTPHeaderField: "If-None-Match"
+        )
+    }
+}
+
+/// Bounded (64-entry) cache of the last entity tag and body per
+/// conditional GET key. The key is the request URL, so entries of
+/// two accounts on different hosts (or the same user on two hosts)
+/// never mix. In-memory only: entries live as long as the process,
+/// across client instances.
+nonisolated final class GitHubRESTResponseCache: Sendable {
+    static let shared = GitHubRESTResponseCache()
+
+    struct Entry: Sendable {
+        let entityTag: String
+        let body: Data
+    }
+
+    private let limit = 64
+    private let lock = NSLock()
+    private nonisolated(unsafe) var entries: [String: Entry] = [:]
+    // Keys from least to most recently used.
+    private nonisolated(unsafe) var recency: [String] = []
+
+    func entry(
+        matching key: String
+    ) -> Entry? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let entry = entries[key] else {
+            return nil
+        }
+        touch(key)
+        return entry
+    }
+
+    func store(
+        _ entry: Entry,
+        for key: String
+    ) {
+        lock.lock()
+        defer { lock.unlock() }
+        entries[key] = entry
+        touch(key)
+        while recency.count > limit {
+            entries.removeValue(forKey: recency.removeFirst())
+        }
+    }
+
+    func removeEntry(
+        matching key: String
+    ) {
+        lock.lock()
+        defer { lock.unlock() }
+        entries.removeValue(forKey: key)
+        recency.removeAll { $0 == key }
+    }
+
+    private func touch(_ key: String) {
+        recency.removeAll { $0 == key }
+        recency.append(key)
+    }
+}
+
 /// Raw GitHub REST response: body plus the response metadata the
 /// callers need (Link-header pagination, status information).
 nonisolated struct GitHubRawRESTResponse: Equatable, Sendable {
@@ -205,6 +281,8 @@ where Transport: GitLabHTTPTransport {
     /// the session cannot refresh — the 401 then surfaces unchanged.
     private let refreshAuthorization:
         @Sendable () async -> GitHubAuthorization?
+    /// Entity-tag cache for conditional GETs; nil disables it.
+    private let responseCache: GitHubRESTResponseCache?
 
     var apiBaseURL: URL {
         host.apiBaseURL
@@ -226,7 +304,9 @@ where Transport: GitLabHTTPTransport {
                 try await Task.sleep(for: duration)
             },
         refreshAuthorization:
-            @escaping @Sendable () async -> GitHubAuthorization? = { nil }
+            @escaping @Sendable () async -> GitHubAuthorization? = { nil },
+        responseCache:
+            GitHubRESTResponseCache? = .shared
     ) {
         self.host = host
         self.authorizationBox = GitHubAuthorizationBox(
@@ -235,6 +315,7 @@ where Transport: GitLabHTTPTransport {
         self.transport = transport
         self.sleep = sleep
         self.refreshAuthorization = refreshAuthorization
+        self.responseCache = responseCache
     }
 
     @concurrent
@@ -255,7 +336,10 @@ where Transport: GitLabHTTPTransport {
     func sendRaw<Response>(
         _ request: GitHubRESTRequest<Response>
     ) async throws(GitHubRESTClientError) -> GitHubRawRESTResponse {
-        try await sendRaw(request, authorization: authorizationBox.get())
+        try await sendRaw(
+            request,
+            authorization: authorizationBox.get()
+        )
     }
 
     private func sendRaw<Response>(
@@ -267,10 +351,32 @@ where Transport: GitLabHTTPTransport {
             throw .cancelled
         }
 
-        let urlRequest = try urlRequest(
+        var urlRequest = try urlRequest(
             for: request,
             authorization: authorization
         )
+
+        // Conditional GET: revalidate a cached body with If-None-Match
+        // instead of paying the full payload (and rate-limit quota).
+        // Only the first attempt carries the validator; the 401 retry
+        // below goes out unconditional. The key covers the URL as
+        // sent — including an embedded `path?query` pagination link.
+        let cacheKey = Self.cacheKey(
+            for: urlRequest,
+            acceptHeader: request.acceptHeader
+        )
+        var validators: GitHubConditionalRequestValidators?
+        if
+            mayRefresh,
+            request.method == .get,
+            let entry = responseCache?.entry(matching: cacheKey)
+        {
+            let conditionalValidators = GitHubConditionalRequestValidators(
+                entityTag: entry.entityTag
+            )
+            conditionalValidators.apply(to: &urlRequest)
+            validators = conditionalValidators
+        }
 
         let data: Data
         let response: URLResponse
@@ -296,6 +402,45 @@ where Transport: GitLabHTTPTransport {
         else {
             throw .invalidResponse
         }
+
+        // 304: the cached body is still current — serve it and
+        // refresh the stored entry. Without a cached body a 304
+        // cannot be honoured; treat it as an invalid response.
+        if httpResponse.statusCode == 304 {
+            guard
+                let validators,
+                let entry = responseCache?.entry(
+                    matching: cacheKey
+                )
+            else {
+                throw .invalidResponse
+            }
+
+            // GitHub may re-issue the tag on 304; keep the freshest.
+            let refreshedEntry = GitHubRESTResponseCache.Entry(
+                entityTag: Self.entityTag(
+                    from: httpResponse
+                ) ?? entry.entityTag,
+                body: entry.body
+            )
+            responseCache?.store(
+                refreshedEntry,
+                for: cacheKey
+            )
+
+            return GitHubRawRESTResponse(
+                body: refreshedEntry.body,
+                statusCode: httpResponse.statusCode,
+                // No Link header on 304: callers must not read
+                // pagination metadata off a not-modified response.
+                nextPageURL: nil,
+                lastPageNumber: nil,
+                rateLimitRemaining: Self.rateLimitRemaining(
+                    from: httpResponse
+                )
+            )
+        }
+
         guard
             (200..<300).contains(httpResponse.statusCode)
         else {
@@ -316,8 +461,35 @@ where Transport: GitLabHTTPTransport {
                 )
             }
 
+            // 401/403 mean the credential or scope is wrong — the
+            // stale cache entry must not linger either.
+            if
+                httpResponse.statusCode == 401
+                    || httpResponse.statusCode == 403
+            {
+                responseCache?.removeEntry(
+                    matching: cacheKey
+                )
+            }
+
             throw Self.error(
                 for: httpResponse
+            )
+        }
+
+        // A fresh 2xx with an entity tag refreshes the cached body.
+        if
+            request.method == .get,
+            let entityTag = Self.entityTag(
+                from: httpResponse
+            )
+        {
+            responseCache?.store(
+                GitHubRESTResponseCache.Entry(
+                    entityTag: entityTag,
+                    body: data
+                ),
+                for: cacheKey
             )
         }
 
@@ -334,6 +506,38 @@ where Transport: GitLabHTTPTransport {
                 from: httpResponse
             )
         )
+    }
+
+    /// Cache key of a conditional GET: the URL as sent (its host
+    /// gives per-account isolation; pagination links land here
+    /// verbatim) plus the media type the response was rendered with.
+    private static func cacheKey(
+        for urlRequest: URLRequest,
+        acceptHeader: String?
+    ) -> String {
+        guard urlRequest.httpMethod == "GET" else {
+            // Writes never revalidate; the key can never match.
+            return ""
+        }
+        return (urlRequest.url?.absoluteString ?? "")
+            + "|"
+            + (acceptHeader ?? "application/vnd.github+json")
+    }
+
+    private static func entityTag(
+        from response: HTTPURLResponse
+    ) -> String? {
+        guard
+            let value = response
+                .value(forHTTPHeaderField: "ETag")?
+                .trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                ),
+            !value.isEmpty
+        else {
+            return nil
+        }
+        return value
     }
 
     func urlRequest<Response>(
