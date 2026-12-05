@@ -696,7 +696,13 @@ final class FakeActivityHost: PipelineActivityHosting {
     ) throws -> PipelineActivityHandle? {
         let id = "activity-\(requests.count + 1)"
         requests.append(Request(id: id, attributes: attributes))
-        return nil
+        // The tracker keys `end`/`update` on the handle's id; a nil
+        // handle would make it end an empty id instead of this one.
+        return PipelineActivityHandle(
+            id: id,
+            attributes: attributes,
+            pushTokens: AsyncStream { $0.finish() }
+        )
     }
 
     func update(
