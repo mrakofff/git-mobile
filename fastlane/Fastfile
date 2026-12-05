@@ -212,7 +212,11 @@ platform :ios do
       import_certificate(
         certificate_path: p12_path,
         certificate_password: p12_password,
-        keychain_path: keychain_path
+        keychain_path: keychain_path,
+        # Without the real password the partition list is set with an
+        # empty one, fails silently, and codesign blocks on a GUI
+        # access prompt nobody can click on the runner.
+        keychain_password: keychain_password
       )
 
       mapping = {}

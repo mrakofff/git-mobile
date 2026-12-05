@@ -111,6 +111,9 @@ jobs:
           '
 
       - name: Archive, export and upload to TestFlight
+        # A codesign key-access prompt hangs forever with 0% CPU; fail
+        # the run long before the 90-minute job limit.
+        timeout-minutes: 45
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

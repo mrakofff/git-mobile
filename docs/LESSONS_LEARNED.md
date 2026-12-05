@@ -252,3 +252,6 @@ untracked, commit в воркспейсе, `git checkout --` + `git clean -fd` �
 - Swift не выводит «порядковый» словарь для LRU: `Dictionary.keys.first` — произвольный элемент, eviction шумит. Для реального LRU порядок вести явно (массив ключей или linked list).
 - `#expect(throws:)` без `perform` требует `async throws`-замыкания: обычный `try await` внутри — ошибка компиляции, не теста.
 - 304 у условного запроса не несёт Link-заголовков: пагинационные метаданные из not-modified ответа читать нельзя — возвращать nil и отдавать кэшированный body.
+
+## CI codesign hang (LSDGM-54)
+- `import_certificate` без `keychain_password:` не может поставить `set-key-partition-list`, и `codesign` на раннере виснет на GUI-диалоге доступа к ключу (0% CPU, рядом `SecurityAgent`). Всегда передавать пароль temp-ключницы; шаг archive/upload ограничен `timeout-minutes: 45`.
