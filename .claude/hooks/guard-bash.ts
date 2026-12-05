@@ -8,6 +8,23 @@ import { ALLOW, type Decision, type HookInput, runHook } from './lib';
  */
 
 const GIT_COMMIT = /\bgit\b[^\n;&|]*\bcommit\b/;
+/** Деструктивные команды поверх хранилищ и системных данных: необратимы и
+ * не относятся к задачам репо — всегда спрашивать владельца явно. */
+const DESTRUCTIVE_STORES = [
+  // Хранилища секретов и их списки (инцидент 2026-12-05: xargs delete-keychain снёс login).
+  /\bsecurity\s+(delete-keychain|import|create-keychain)\b/,
+  /\bsecurity\s+list-keychains\b[^\n;&|]*\bxargs\b/,
+  /\bxargs\b[^\n;&|]*\bsecurity\b/,
+  /\bsecurity\s+\S+\s+\S*\bxargs\b/,
+  // Файловое удаление без корзины: rm с флагами рекурсии/силы и find -delete.
+  /\brm\s+(-[a-zA-Z]*[rf][a-zA-Z]*\s)+/,
+  /\brm\s+-[a-zA-Z]*f[a-zA-Z]*[a-zA-Z]*\s+-[a-zA-Z]*[rf]/,
+  /\bfind\b[^\n;&|]*\s-delete\b/,
+  /\bshred\b|\bsrm\b/,
+  // Ключницы/удаление профилей и сертификатов мимо явного запроса.
+  /\bdiskutil\s+erase\b/,
+  /\btmutil\s+delete\b/,
+];
 const ORCA_WORKTREE_CREATE = /\borca\s+worktree\s+create\b/;
 const BASE_BRANCH_MAIN = /--base-branch(?:\s+|=)['"]?main['"]?(?=\s|$)/;
 const XCODEBUILD_TEST = /\bxcodebuild\b[^\n;&|]*\btest\b([^\n;&|]*)/;
@@ -55,6 +72,16 @@ export function decideBash(input: HookInput): Decision {
   const command = input.tool_input?.command;
   if (typeof command !== 'string') {
     return ALLOW;
+  }
+  // Деструктив к хранилищам/файлам — deny всегда (обход: только сам
+  // владелец; агента не выручает и GITMOBILE_HOOKS=off для deny нет).
+  if (DESTRUCTIVE_STORES.some((re) => re.test(command))) {
+    return {
+      kind: 'deny',
+      reason:
+        'Деструктивная операция над хранилищем/файлами (keychain, rm -rf, find -delete, …) запрещена хуком: необратима и вне скоупа агентских задач. ' +
+        'Исполнить может только сам владелец руками в своём терминале.',
+    };
   }
   if (GIT_COMMIT.test(command) && /co-authored-by/i.test(command)) {
     return {

@@ -231,3 +231,12 @@ untracked, commit в воркспейсе, `git checkout --` + `git clean -fd` �
 - Первый прогон job на свежем раннере ставит `bundle install` сам (берёт Gemfile из checkout) — несколько минут; последующие прогоны переиспользуют bundle. Не «чинить» это в workflow.
 - Системный Ruby macOS (2.6) не годится для fastlane: и workflow, и `ci/runner/setup.sh` проверяют >= 3.1 и падают с подсказкой `brew install ruby`, а не молча.
 - Раннер регистрируется вне репо (`~/actions-runner/…`), регистрационный токен одноразовый (~1 ч) и никогда не коммитится; инвариант безопасности: `release.yml` триггерится ТОЛЬКО на `push: tags: v*` этого репо — форк-PR секретов и self-hosted не видят.
+- Лог идущей джобы: статус джобы в `GitLabJobTraceContext` — снимок на момент тапа. Живой статус и шаги берёт `JobTraceLoading.loadProgress` (GitHub: `GET …/actions/jobs/{id}`); после терминального статуса нужен ещё один reload лога — иначе в кэше остаётся хвост «до завершения».
+- Подмена документа лога (`replaceDocument`) не должна сбрасывать скролл в 0 — иначе автоподхват каждые N секунд выкидывает читателя в начало. Держим offset, а у конца лога — липнем к концу.
+
+## Keychains: delete-keychain удаляет файл (инцидент 2026-12-05)
+- `security delete-keychain <path>` удаляет САМ ФАЙЛ ключницы, а не только запись из search list. Чистка мусорных записей списка — только `security list-keychains -s <минимальный набор>` (перечитать желаемый список). Никогда не смешивать.
+- Никогда не запускать `security list-keychains | xargs security delete-keychain` и вообще пакетное удаление ключниц: вместе с мусорными попадает login. Утрата — irreversible: identities (dist-ключ подписи), пароли, сертификаты.
+- Root cause накопления мусора в search list: Fastfile `setup_signing` вызывает `create_keychain`, но не `delete_keychain` после сборки — каждая локальная Signing-сборка оставляла temp-ключницу в списке. Фикс: после `build_app` в signing-пути добавлять `delete_keychain(keychain_path: ...)` (в ensure), либо не делать `login_keychain: true`-подобных добавлений.
+- Восстановление identity после утраты: `security import ~/.appstoreconnect/certs/distribution.p12 -k <login-keychain-UUID> -P '<пароль p12>' -T /usr/bin/codesign` — ключи и сертификаты хранить при `~/.appstoreconnect/certs/` (сработало: p12/профили/ASC-ключи пережили инцидент).
+- Дефолтную/login-ключницу macOS хранит как UUID-папку (`~/Library/Keychains/<UUID>/keychain-2.db`); `login.keychain-db` может не существовать, это не признак поломки. Диагностика: `security list-keychains`, `security default-keychain`.
