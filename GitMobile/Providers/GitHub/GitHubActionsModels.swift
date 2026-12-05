@@ -260,6 +260,7 @@ nonisolated struct GitHubWorkflowJob:
     let completedAt: Date?
     let headBranch: String?
     let runnerName: String?
+    let steps: [GitHubWorkflowJobStep]
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -273,6 +274,7 @@ nonisolated struct GitHubWorkflowJob:
         case completedAt = "completed_at"
         case headBranch = "head_branch"
         case runnerName = "runner_name"
+        case steps
     }
 
     init(from decoder: any Decoder) throws {
@@ -308,6 +310,11 @@ nonisolated struct GitHubWorkflowJob:
             String.self,
             forKey: .runnerName
         )
+        steps =
+            container.lossy(
+                [GitHubWorkflowJobStep].self,
+                forKey: .steps
+            ) ?? []
     }
 
     init(
@@ -321,7 +328,8 @@ nonisolated struct GitHubWorkflowJob:
         startedAt: Date? = nil,
         completedAt: Date? = nil,
         headBranch: String? = nil,
-        runnerName: String? = nil
+        runnerName: String? = nil,
+        steps: [GitHubWorkflowJobStep] = []
     ) {
         self.id = id
         self.runID = runID
@@ -334,6 +342,67 @@ nonisolated struct GitHubWorkflowJob:
         self.completedAt = completedAt
         self.headBranch = headBranch
         self.runnerName = runnerName
+        self.steps = steps
+    }
+}
+
+/// `steps` item of a workflow job.
+nonisolated struct GitHubWorkflowJobStep:
+    Decodable,
+    Equatable,
+    Sendable
+{
+    let number: Int
+    let name: String
+    let status: String?
+    let conclusion: String?
+    let startedAt: Date?
+    let completedAt: Date?
+
+    private enum CodingKeys: String, CodingKey {
+        case number
+        case name
+        case status
+        case conclusion
+        case startedAt = "started_at"
+        case completedAt = "completed_at"
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(
+            keyedBy: CodingKeys.self
+        )
+        number = try container.decode(Int.self, forKey: .number)
+        name = try container.decode(String.self, forKey: .name)
+        status = container.lossy(String.self, forKey: .status)
+        conclusion = container.lossy(
+            String.self,
+            forKey: .conclusion
+        )
+        startedAt = container.lossy(
+            Date.self,
+            forKey: .startedAt
+        )
+        completedAt = container.lossy(
+            Date.self,
+            forKey: .completedAt
+        )
+    }
+
+    init(
+        number: Int,
+        name: String,
+        status: String?,
+        conclusion: String? = nil,
+        startedAt: Date? = nil,
+        completedAt: Date? = nil
+    ) {
+        self.number = number
+        self.name = name
+        self.status = status
+        self.conclusion = conclusion
+        self.startedAt = startedAt
+        self.completedAt = completedAt
     }
 }
 

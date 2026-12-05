@@ -47,6 +47,9 @@ final class GitLabJobTraceModel {
     private(set) var document:
         GitLabJobTraceDocument?
     private(set) var isRefreshing = false
+    private(set) var status: GitLabCIStatus
+    private(set) var steps: [GitLabJobTraceStep] = []
+    private(set) var isFollowing = false
     private(set) var refreshError:
         GitLabJobTraceLoadError?
     private(set) var searchQuery = ""
@@ -125,6 +128,7 @@ final class GitLabJobTraceModel {
     ) {
         self.accountID = accountID
         self.context = context
+        self.status = context.status
         self.loader = loader
         self.documentFactory =
             documentFactory
@@ -170,7 +174,7 @@ final class GitLabJobTraceModel {
 
     var canRefresh: Bool {
         descriptor != nil
-            && !context.status.isTerminal
+            && !status.isTerminal
             && !isRefreshing
             && loadOperation == nil
     }
@@ -236,6 +240,53 @@ final class GitLabJobTraceModel {
         guard canRefresh else {
             return
         }
+        await reloadLog()
+    }
+
+    /// Keeps a running job's status, steps and log current until the
+    /// job finishes (one last log reload follows the final status).
+    /// Does nothing for providers that cannot report job progress.
+    func follow(every interval: Duration) async {
+        await loadIfNeeded()
+        guard loader.reportsProgress else {
+            return
+        }
+        while !Task.isCancelled, !status.isTerminal {
+            let progress = await loader.loadProgress(
+                for: traceKey
+            )
+            guard
+                !Task.isCancelled,
+                isAccountCurrent()
+            else {
+                return
+            }
+            if let progress {
+                status = progress.status
+                steps = progress.steps
+                isFollowing = !status.isTerminal
+                await reloadLog()
+                if status.isTerminal {
+                    return
+                }
+            }
+            do {
+                try await Task.sleep(for: interval)
+            } catch {
+                return
+            }
+        }
+    }
+
+    private func reloadLog() async {
+        // `.noTrace` is a running job whose log has not appeared yet.
+        guard
+            !isRefreshing,
+            loadOperation == nil,
+            descriptor != nil || state == .noTrace
+        else {
+            return
+        }
 
         generation &+= 1
         let currentGeneration =
@@ -287,6 +338,12 @@ final class GitLabJobTraceModel {
 
         switch outcome {
         case let .network(descriptor):
+            guard
+                descriptor.rawContentDigest
+                    != self.descriptor?.rawContentDigest
+            else {
+                return
+            }
             await publish(
                 descriptor,
                 source: .refresh,
@@ -405,6 +462,7 @@ final class GitLabJobTraceModel {
         searchOperation?.task.cancel()
         searchOperation = nil
         isRefreshing = false
+        isFollowing = false
         isSearching = false
         if let document {
             await document.invalidate()

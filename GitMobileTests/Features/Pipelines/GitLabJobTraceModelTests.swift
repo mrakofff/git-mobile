@@ -71,6 +71,112 @@ struct GitLabJobTraceModelTests {
         )
     }
 
+    @Test("Following a running job reloads the log each tick and once more after it finishes")
+    func followsRunningJob() async throws {
+        func progress(
+            _ status: String,
+            steps: [GitLabJobTraceStep] = []
+        ) -> GitLabJobTraceProgress {
+            GitLabJobTraceProgress(
+                status: GitLabCIStatus(rawValue: status),
+                steps: steps
+            )
+        }
+        let step = GitLabJobTraceStep(
+            number: 1,
+            name: "Checkout",
+            status: GitLabCIStatus(rawValue: "success"),
+            duration: 3
+        )
+        let fixture = try Fixture(
+            status: "running",
+            cachedLineCount: 2,
+            loadResults: [
+                .success(
+                    try Self.descriptor(
+                        key: nil,
+                        marker: "tick-1",
+                        lineCount: 3
+                    )
+                ),
+                .success(
+                    try Self.descriptor(
+                        key: nil,
+                        marker: "tick-2",
+                        lineCount: 5
+                    )
+                ),
+            ],
+            progress: [
+                progress("running", steps: [step]),
+                progress("success", steps: [step]),
+            ]
+        )
+
+        await fixture.model.follow(every: .milliseconds(1))
+
+        #expect(fixture.model.status.rawValue == "success")
+        #expect(fixture.model.steps == [step])
+        #expect(!fixture.model.isFollowing)
+        #expect(fixture.model.descriptor?.lineCount == 5)
+        #expect(await fixture.loader.loadCallCount == 2)
+    }
+
+    @Test("A running job with no log yet keeps polling and opens the log once it appears")
+    func followsRunningJobUntilLogAppears() async throws {
+        let step = GitLabJobTraceStep(
+            number: 1,
+            name: "Checkout",
+            status: GitLabCIStatus(rawValue: "running"),
+            duration: nil
+        )
+        let fixture = try Fixture(
+            status: "running",
+            cachedLineCount: nil,
+            loadResults: [
+                .failure(.noTrace),
+                .failure(.noTrace),
+                .success(
+                    try Self.descriptor(
+                        key: nil,
+                        marker: "finished",
+                        lineCount: 4
+                    )
+                ),
+            ],
+            progress: [
+                GitLabJobTraceProgress(
+                    status: GitLabCIStatus(rawValue: "running"),
+                    steps: [step]
+                ),
+                GitLabJobTraceProgress(
+                    status: GitLabCIStatus(rawValue: "success"),
+                    steps: [step]
+                ),
+            ]
+        )
+
+        await fixture.model.follow(every: .milliseconds(1))
+
+        #expect(fixture.model.descriptor?.lineCount == 4)
+        #expect(fixture.model.status.rawValue == "success")
+        #expect(await fixture.loader.loadCallCount == 3)
+    }
+
+    @Test("A provider without progress is not followed")
+    func unsupportedProgressDoesNotFollow() async throws {
+        let fixture = try Fixture(
+            status: "running",
+            cachedLineCount: 2
+        )
+
+        await fixture.model.follow(every: .milliseconds(1))
+
+        #expect(await fixture.loader.loadCallCount == 0)
+        #expect(!fixture.model.isFollowing)
+        #expect(fixture.model.status.rawValue == "running")
+    }
+
     @Test("A missing cache downloads once and overlapping opens coalesce")
     func downloadsMissingTraceOnce() async throws {
         let fixture = try Fixture(
@@ -467,6 +573,7 @@ private extension GitLabJobTraceModelTests {
             ] = [],
             gateLoads: Bool = false,
             remapLoadKeys: Bool = true,
+            progress: [GitLabJobTraceProgress?] = [],
             documentFactory:
                 @escaping GitLabJobTraceDocumentFactory = {
                     GitLabJobTraceDocument(
@@ -534,7 +641,8 @@ private extension GitLabJobTraceModelTests {
                     : resolvedCachedDescriptor,
                 loadResults:
                     remappedResults,
-                gateLoads: gateLoads
+                gateLoads: gateLoads,
+                progress: progress
             )
             let resolvedCurrentAccount =
                 TraceModelCurrentAccount()
@@ -660,6 +768,9 @@ private actor TraceModelLoader:
     private var calls = 0
     private var cancellations = 0
     private var isReleased = false
+    private var progress: [GitLabJobTraceProgress?]
+
+    nonisolated let reportsProgress: Bool
 
     init(
         cachedDescriptor:
@@ -670,11 +781,22 @@ private actor TraceModelLoader:
                 GitLabJobTraceLoadError
             >
         ],
-        gateLoads: Bool
+        gateLoads: Bool,
+        progress: [GitLabJobTraceProgress?] = []
     ) {
         cached = cachedDescriptor
         results = loadResults
         self.gateLoads = gateLoads
+        self.progress = progress
+        reportsProgress = !progress.isEmpty
+    }
+
+    func loadProgress(
+        for key: GitLabJobTraceKey
+    ) -> GitLabJobTraceProgress? {
+        progress.isEmpty
+            ? nil
+            : progress.removeFirst()
     }
 
     var loadCallCount: Int {

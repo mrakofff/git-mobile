@@ -70,6 +70,26 @@ nonisolated protocol JobTraceLoading:
         for key: GitLabJobTraceKey
     ) async throws(GitLabJobTraceLoadError)
         -> GitLabJobTraceDescriptor
+
+    /// Whether `loadProgress` is implemented; the log screen follows
+    /// a running job on its own only then.
+    var reportsProgress: Bool { get }
+
+    /// Current status and steps of the job, or `nil` when the
+    /// request failed (the next poll tries again).
+    func loadProgress(
+        for key: GitLabJobTraceKey
+    ) async -> GitLabJobTraceProgress?
+}
+
+extension JobTraceLoading {
+    nonisolated var reportsProgress: Bool { false }
+
+    func loadProgress(
+        for key: GitLabJobTraceKey
+    ) async -> GitLabJobTraceProgress? {
+        nil
+    }
 }
 
 actor LiveGitLabJobTraceLoader:

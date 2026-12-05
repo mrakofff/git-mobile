@@ -94,6 +94,11 @@
             .environment(\.gitLabPipelineActionService, actionService)
         }
 
+        /// `g1_github_actions_live_trace` opens a job that "runs" for
+        /// about 30 seconds: its steps complete one by one and its log
+        /// grows meanwhile; add `g1_live_trace_no_log` and the log
+        /// answers 404 until the job finishes, like real GitHub.
+        ///
         /// `g1_github_actions_detail` opens the failed run directly,
         /// `g1_github_actions_running` the in-progress one and
         /// `g1_github_actions_trace` the failed job's log (the
@@ -101,8 +106,16 @@
         @ViewBuilder
         private var root: some View {
             let arguments = ProcessInfo.processInfo.arguments
-            if arguments.contains("g1_github_actions_trace") {
-                traceView
+            if arguments.contains("g1_github_actions_live_trace") {
+                traceView(
+                    jobID: GitHubFixtureTransport.liveJobID,
+                    status: "running"
+                )
+            } else if arguments.contains("g1_github_actions_trace") {
+                traceView(
+                    jobID: GitHubActionsFixtures.failedRunJobID,
+                    status: "failed"
+                )
             } else if arguments.contains("g1_github_actions_detail") {
                 detailView(pipelineID: GitHubActionsFixtures.failedRunID)
             } else if
@@ -138,16 +151,19 @@
             )
         }
 
-        private var traceView: some View {
+        private func traceView(
+            jobID: Int,
+            status: String
+        ) -> some View {
             GitLabJobTraceView(
                 accountID: accountID,
                 context: GitLabJobTraceContext(
                     route: GitLabJobTraceRoute(
                         projectID: GitHubFixtureTransport.projectID,
-                        jobID: GitHubActionsFixtures.failedRunJobID
+                        jobID: jobID
                     )!,
                     jobName: "Run prek checks",
-                    status: GitLabCIStatus(rawValue: "failed"),
+                    status: GitLabCIStatus(rawValue: status),
                     archived: nil,
                     erasedAt: nil,
                     webURL: URL(
@@ -163,6 +179,13 @@
 
     nonisolated struct GitHubFixtureTransport: GitLabHTTPTransport {
         static let projectID = 12_888_993
+        static let liveJobID = 900_000_001
+        static let liveStepNames = [
+            "Set up job", "Checkout", "Install dependencies",
+            "Run tests", "Post checkout",
+        ]
+        static let liveStepSeconds = 6.0
+        static let launchedAt = Date()
 
         static var runningRunID: Int? {
             runs.first { $0["status"] as? String == "in_progress" }?["id"]
@@ -223,7 +246,45 @@
             return try? JSONSerialization.data(withJSONObject: run)
         }
 
+        private func liveJob() -> Data {
+            let elapsed = Date().timeIntervalSince(Self.launchedAt)
+            let done = min(
+                Self.liveStepNames.count,
+                Int(elapsed / Self.liveStepSeconds)
+            )
+            let steps: [[String: Any]] = Self.liveStepNames
+                .enumerated()
+                .map { index, name in
+                    let isDone = index < done
+                    return [
+                        "name": name,
+                        "number": index + 1,
+                        "status": isDone
+                            ? "completed"
+                            : index == done ? "in_progress" : "queued",
+                        "conclusion": isDone ? "success" : NSNull(),
+                        "started_at": "2026-11-21T19:18:41Z",
+                        "completed_at": isDone
+                            ? "2026-11-21T19:18:47Z"
+                            : NSNull(),
+                    ]
+                }
+            let finished = done == Self.liveStepNames.count
+            let job: [String: Any] = [
+                "id": Self.liveJobID,
+                "name": "Run prek checks",
+                "status": finished ? "completed" : "in_progress",
+                "conclusion": finished ? "success" : NSNull(),
+                "steps": steps,
+            ]
+            return (try? JSONSerialization.data(withJSONObject: job))
+                ?? Data()
+        }
+
         private func job(forPath path: String) -> Data? {
+            if path.hasSuffix("/actions/jobs/\(Self.liveJobID)") {
+                return liveJob()
+            }
             guard
                 path.contains("/actions/jobs/"),
                 let object = try? JSONSerialization.jsonObject(
@@ -289,7 +350,35 @@
             maximumByteCount: Int,
             temporaryDirectory: URL
         ) async throws -> GitLabHTTPDownloadedFile {
-            let data = Data(GitHubActionsFixtures.failedJobLog.utf8)
+            var log = GitHubActionsFixtures.failedJobLog
+            if
+                request.url?.path.contains(
+                    "/jobs/\(GitHubFixtureTransport.liveJobID)/"
+                ) == true
+            {
+                let elapsed = Date().timeIntervalSince(
+                    GitHubFixtureTransport.launchedAt
+                )
+                if
+                    ProcessInfo.processInfo.arguments.contains(
+                        "g1_live_trace_no_log"
+                    ),
+                    elapsed < Double(
+                        GitHubFixtureTransport.liveStepNames.count
+                    ) * GitHubFixtureTransport.liveStepSeconds
+                {
+                    throw GitLabHTTPFileDownloadError
+                        .unsuccessfulStatus(404)
+                }
+                log = log
+                    .split(
+                        separator: "\n",
+                        omittingEmptySubsequences: false
+                    )
+                    .prefix(20 + Int(elapsed * 3))
+                    .joined(separator: "\n")
+            }
+            let data = Data(log.utf8)
             let url = temporaryDirectory.appending(
                 path: "download-" + UUID().uuidString
             )

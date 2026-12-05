@@ -381,6 +381,10 @@ struct GitLabJobTraceCollectionView:
             _ document:
                 GitLabJobTraceDocument
         ) {
+            let previousOffsetY =
+                collectionView?
+                .contentOffset.y ?? 0
+            let wasAtEnd = isScrolledToEnd
             cancel()
             self.document = document
             viewport =
@@ -391,11 +395,81 @@ struct GitLabJobTraceCollectionView:
             updateErrorLabel(nil)
             collectionView?.reloadData()
             updateLayout()
-            collectionView?.setContentOffset(
-                .zero,
-                animated: false
+            collectionView?.layoutIfNeeded()
+            if wasAtEnd, viewport.lineCount > 0 {
+                scrollToLine(
+                    viewport.lineCount - 1
+                )
+            } else {
+                collectionView?.setContentOffset(
+                    CGPoint(
+                        x:
+                            collectionView?
+                            .contentOffset.x ?? 0,
+                        y: min(
+                            previousOffsetY,
+                            maximumOffsetY
+                        )
+                    ),
+                    animated: false
+                )
+            }
+            requestLoad(
+                around: visibleCenterIndex
             )
-            requestLoad(around: 0)
+        }
+
+        private var maximumOffsetY: CGFloat {
+            guard let collectionView else {
+                return 0
+            }
+            return max(
+                0,
+                collectionView
+                    .collectionViewLayout
+                    .collectionViewContentSize
+                    .height
+                    - collectionView.bounds.height
+            )
+        }
+
+        /// A log being followed keeps tailing only while the reader
+        /// is at its end.
+        private var isScrolledToEnd: Bool {
+            guard let collectionView else {
+                return false
+            }
+            return collectionView
+                .contentOffset.y
+                >= collectionView
+                .collectionViewLayout
+                .collectionViewContentSize
+                .height
+                - collectionView.bounds.height
+                - rowHeight
+        }
+
+        private var visibleCenterIndex: Int {
+            guard
+                let collectionView,
+                rowHeight > 0
+            else {
+                return 0
+            }
+            return min(
+                max(0, viewport.lineCount - 1),
+                max(
+                    0,
+                    Int(
+                        (
+                            collectionView
+                                .contentOffset.y
+                            + collectionView
+                                .bounds.height / 2
+                        ) / rowHeight
+                    )
+                )
+            )
         }
 
         private func requestLoad(

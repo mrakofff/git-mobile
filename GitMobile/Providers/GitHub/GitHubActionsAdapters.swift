@@ -231,6 +231,37 @@ nonisolated extension GitLabPipelineJob {
     }
 }
 
+nonisolated extension GitLabJobTraceProgress {
+    init(_ job: GitHubWorkflowJob) {
+        self.init(
+            status: GitHubActionsStatusMapping.ciStatus(
+                status: job.status,
+                conclusion: job.conclusion
+            ),
+            steps: job.steps
+                .sorted { $0.number < $1.number }
+                .map { step in
+                    let status =
+                        GitHubActionsStatusMapping.ciStatus(
+                            status: step.status,
+                            conclusion: step.conclusion
+                        )
+                    return GitLabJobTraceStep(
+                        number: step.number,
+                        name: step.name,
+                        status: status,
+                        duration: status.isTerminal
+                            ? GitLabPipeline.interval(
+                                from: step.startedAt,
+                                to: step.completedAt
+                            )
+                            : nil
+                    )
+                }
+        )
+    }
+}
+
 // MARK: - Pipeline loader
 
 /// `GitLabPipelineLoading` backed by the Actions REST API: one run
@@ -813,6 +844,31 @@ nonisolated struct GitHubJobTraceLoader<
         for key: GitLabJobTraceKey
     ) async -> GitLabJobTraceDescriptor? {
         await store.descriptor(for: key)
+    }
+
+    var reportsProgress: Bool { true }
+
+    /// `GET …/actions/jobs/{id}`: status plus steps. Failures read
+    /// as "no progress": the next poll simply tries again.
+    @concurrent
+    func loadProgress(
+        for key: GitLabJobTraceKey
+    ) async -> GitLabJobTraceProgress? {
+        guard
+            let fullPath = try? await resolver.resolve(
+                repositoryID: key.route.projectID
+            ),
+            let job = try? await client.send(
+                GitHubRESTRequest<GitHubWorkflowJob>.json(
+                    path:
+                        "repos/\(fullPath)/actions/jobs/\(key.route.jobID)"
+                )
+            ),
+            job.id == key.route.jobID
+        else {
+            return nil
+        }
+        return GitLabJobTraceProgress(job)
     }
 
     @concurrent
