@@ -1,11 +1,12 @@
 import * as Path from 'node:path';
-import { ALLOW, type Decision, type HookInput, mainTreeRoot, runHook } from './lib';
+import { ALLOW, type Decision, type HookInput, isWorkerWritable, mainTreeRoot, runHook, workerRoot } from './lib';
 
 /**
- * PreToolUse Edit/Write/NotebookEdit: в main-дереве разрешены только доки
- * процесса (правка кода идёт в дочернем orca-воркспейсе, см.
- * .claude/docs/process/workspaces.md). В воркспейсе и вне репозитория —
- * без ограничений.
+ * PreToolUse Edit/Write/NotebookEdit. Воркер (сессия в orca-воркспейсе)
+ * пишет только в свой воркспейс, /tmp и derived data. В main-дереве
+ * разрешены только доки процесса (правка кода идёт в дочернем
+ * orca-воркспейсе, см. .claude/docs/process/workspaces.md); вне
+ * репозитория — без ограничений.
  */
 
 const ALLOWED_ROOT_FILES = new Set(['README.md', 'AGENTS.md', 'CLAUDE.md']);
@@ -20,12 +21,27 @@ export function isAllowedInMain(relPath: string): boolean {
   return relPath.startsWith(ALLOWED_MAIN_PREFIX);
 }
 
-export function decideEdit(input: HookInput, resolveMainRoot: (path: string) => string | undefined = mainTreeRoot): Decision {
+export function decideEdit(
+  input: HookInput,
+  resolveMainRoot: (path: string) => string | undefined = mainTreeRoot,
+  resolveWorkerRoot: (input: HookInput) => string | undefined = workerRoot,
+): Decision {
   const target = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
   if (typeof target !== 'string' || target === '') {
     return ALLOW;
   }
   const absolute = Path.resolve(input.cwd ?? process.cwd(), target);
+  const worker = resolveWorkerRoot(input);
+  if (worker !== undefined) {
+    return isWorkerWritable(absolute, worker)
+      ? ALLOW
+      : {
+          kind: 'deny',
+          reason:
+            `Запись в ${absolute} запрещена: воркер пишет только в свой воркспейс (${worker}), /tmp и ~/orca/glab-ios-derived*. ` +
+            'Нужна правка вне — спроси координатора.',
+        };
+  }
   const root = resolveMainRoot(absolute);
   if (root === undefined) {
     return ALLOW;

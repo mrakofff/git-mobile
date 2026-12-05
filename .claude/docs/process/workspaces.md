@@ -35,7 +35,9 @@ bun .claude/scripts/agent/start.ts LSDGM-N --model <id>   # /start
 ```
 
 Скрипт делает всё: дубли и пересечения → create без агента → статусы →
-`Secrets.xcconfig` → бриф `.claude/BRIEF.md` → воркер в воркспейсе
+`Secrets.xcconfig` → бриф `.claude/BRIEF.md` → профиль воркера
+`.claude/settings.local.json` (`dontAsk` + allowlist, [coordinator.md](coordinator.md)
+§5; правку `.claude/**` не пускает — такие тикеты с `--bypass`) → воркер в воркспейсе
 (`orca agent launch --agent claude --worktree path:… --surface terminal
 --prompt …`) → подсказка мониторинга. Вручную те же шаги — только при
 сбое скрипта. **`orca worktree create --agent claude` без `--prompt` агента

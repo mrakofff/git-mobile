@@ -45,9 +45,12 @@
   дубли (§2.4) и пересечение скоупа со скоупами In Progress и горячими
   файлами → create от локального main **без агента** → статусы (карточка
   in-progress, тикет In Progress) → `Secrets.xcconfig` → бриф (§2.1) в
-  `.claude/BRIEF.md` → воркер **в воркспейсе** через `orca agent launch
-  --surface terminal` → подсказка мониторинга (§2.2). Модель — параметр,
-  выбор за пользователем (§2.5).
+  `.claude/BRIEF.md` → профиль воркера (`dontAsk` + allowlist, §5) в
+  `.claude/settings.local.json` → воркер **в воркспейсе** через `orca
+  agent launch --surface terminal` → подсказка мониторинга (§2.2). Модель —
+  параметр, выбор за пользователем (§2.5). `--bypass` — фул-доступ без
+  профиля, только по решению владельца; нужен для тикетов по `.claude/**`
+  (скрипт предупреждает до create).
 - `finish.ts <LSDGM-N> <отчёт.md>` — сдача воркера: completion-комментарий
   через файл, readback, статус In Review, карточка in-review, доклад
   координатору (если родитель известен).
@@ -202,13 +205,28 @@ PreToolUse hooks в `.claude/settings.json`, скрипты `.claude/hooks/*.ts`
 
 - `guard-edit.ts` (Edit/Write/NotebookEdit): в main-дереве запрещена правка
   кода — только `.claude/**`, `README.md`, `AGENTS.md`, `CLAUDE.md`;
-  правка кода — deny со ссылкой на воркспейс. В orca-воркспейсе (git-dir
-  в `.git/worktrees/*`) и вне репозитория — без ограничений.
-- `guard-bash.ts` (Bash): `git commit` с атрибуционным трейлером в
+  правка кода — deny со ссылкой на воркспейс. Воркер (сессия, стартовавшая
+  в orca-воркспейсе: git-dir в `.git/worktrees/*`, по `CLAUDE_PROJECT_DIR`)
+  пишет только в свой воркспейс, `/tmp` и `~/orca/glab-ios-derived*`. Вне
+  репозитория — без ограничений.
+- `guard-bash.ts` (Bash): деструктив — deny всем (`rm -rf`, `reset --hard`,
+  `git restore`, `git stash drop|clear`, `git checkout .`, `git switch -f`,
+  `unlink`, keychain …); `git commit` с атрибуционным трейлером в
   сообщении — deny (ловит до коммита); `orca worktree create` без
   явного `--base-branch main` в команде — deny; полный
   `xcodebuild … test` без `-only-testing` и без перенаправления в лог —
-  предупреждение.
+  предупреждение. Только воркеру: `git push`, `orca` кроме чтения
+  (`linear issue|list|search`, `worktree current|list|show`), `rm` вне
+  своего воркспейса/`/tmp`/derived data.
+- Профиль воркера (`lib/permissions.ts` → `.claude/settings.local.json`
+  воркспейса, git-ignored): `defaultMode: dontAsk` + allowlist сборки,
+  тестов и git; deny на чтение `~/.appstoreconnect`, `~/.ssh`,
+  `~/Library/Keychains`, `Secrets.xcconfig` и на allow общего
+  `settings.json`, лишние воркеру (`git worktree`, `git merge`,
+  `git branch -d`, `start.ts`, `accept.ts`). Файл в worktree Claude Code
+  читает вместе с local-файлом корня main-чекаута — в main-дереве
+  `.claude/settings.local.json` не заводить: его allow достанутся
+  воркерам, а `defaultMode` перекроет `dontAsk`.
 - `.claude/agents/{researcher,analyst,architect}.md` — read-only
   субагенты: Edit/Write недоступны + Bash read-only allowlist (hook
   `guard-agent-bash.ts` в frontmatter). Запуск — Agent tool
@@ -216,7 +234,8 @@ PreToolUse hooks в `.claude/settings.json`, скрипты `.claude/hooks/*.ts`
 
 Выключатель (ручная работа владельца): `GITMOBILE_HOOKS=off` в env —
 скрипты молча пропускают; полный — `"disableAllHooks": true` в
-`.claude/settings.local.json`.
+`.claude/settings.local.json` (в main-дереве он действует и на всех
+воркеров — снимать сразу после ручной работы).
 
 Hooks не отменяют бриф и ревью координатора — последний рубеж против
 повторов.

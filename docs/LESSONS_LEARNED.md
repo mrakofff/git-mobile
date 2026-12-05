@@ -255,3 +255,10 @@ untracked, commit в воркспейсе, `git checkout --` + `git clean -fd` �
 
 ## CI codesign hang (LSDGM-54)
 - `import_certificate` без `keychain_password:` не может поставить `set-key-partition-list`, и `codesign` на раннере виснет на GUI-диалоге доступа к ключу (0% CPU, рядом `SecurityAgent`). Всегда передавать пароль temp-ключницы; шаг archive/upload ограничен `timeout-minutes: 45`.
+
+## Права воркера: dontAsk + allowlist (LSDGM-55)
+- В git worktree Claude Code читает `.claude/settings.local.json` и из корня main-чекаута, и из стартовой директории: правила мержатся, скаляры (`defaultMode`) берутся от main. Local-файл в main-дереве достаётся всем воркерам — держать его пустым.
+- `defaultMode` `auto`/`bypassPermissions` из project/local settings игнорируется, `dontAsk` — применяется (проверено `claude -p`: init `permissionMode: dontAsk`).
+- Списки `permissions.allow` мержатся между файлами: allow общего `.claude/settings.json` (`orca *`, `git worktree remove *`) достаются воркеру — закрывать deny в профиле и хуком, а не надеяться на «строгий» allow.
+- В dontAsk запись в `.claude/**` (protected paths) отклоняется всегда, allow не помогает: тикеты по `.claude/**` — `--bypass` или координатор в main.
+- guard-bash матчит текст команды: `git push`/`rm ~/…` внутри heredoc или сообщения коммита тоже deny. Длинный текст с такими словами — файлом через Write, не heredoc.

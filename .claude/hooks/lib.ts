@@ -1,5 +1,6 @@
 import * as ChildProcess from 'node:child_process';
 import * as Fs from 'node:fs';
+import * as Os from 'node:os';
 import * as Path from 'node:path';
 
 /**
@@ -58,11 +59,8 @@ export async function runHook(decide: (input: HookInput) => Decision): Promise<v
   emit(decide(input));
 }
 
-/**
- * Main-дерево — рабочая копия, чей git-dir совпадает с common-dir (у воркспейса
- * git-dir лежит в `.git/worktrees/<имя>`). Путь вне репозитория main-деревом не считается.
- */
-export function mainTreeRoot(path: string): string | undefined {
+/** Ближайший существующий предок пути (сам путь, если есть); undefined — до корня ничего. */
+function existingAncestor(path: string): string | undefined {
   let dir = Path.resolve(path);
   while (!Fs.existsSync(dir)) {
     const parent = Path.dirname(dir);
@@ -70,6 +68,16 @@ export function mainTreeRoot(path: string): string | undefined {
       return undefined;
     }
     dir = parent;
+  }
+  return dir;
+}
+
+/** Корень рабочей копии и признак main-дерева (git-dir == common-dir; у
+ * воркспейса git-dir лежит в `.git/worktrees/<имя>`). Вне репозитория — undefined. */
+function repoRoot(path: string): { toplevel: string; isMain: boolean } | undefined {
+  let dir = existingAncestor(path);
+  if (dir === undefined) {
+    return undefined;
   }
   if (!Fs.statSync(dir).isDirectory()) {
     dir = Path.dirname(dir);
@@ -86,5 +94,63 @@ export function mainTreeRoot(path: string): string | undefined {
     return undefined;
   }
   // --git-common-dir бывает относительным от cwd git (dir), а не от process.cwd хука.
-  return Path.resolve(gitDir) === Path.resolve(dir, commonDir) ? toplevel : undefined;
+  return { toplevel, isMain: Path.resolve(gitDir) === Path.resolve(dir, commonDir) };
+}
+
+/** Корень main-дерева, если путь в нём; путь вне репозитория main-деревом не считается. */
+export function mainTreeRoot(path: string): string | undefined {
+  const repo = repoRoot(path);
+  return repo?.isMain ? repo.toplevel : undefined;
+}
+
+/** Корень orca-воркспейса (linked worktree), если путь в нём. */
+export function worktreeRoot(path: string): string | undefined {
+  const repo = repoRoot(path);
+  return repo && !repo.isMain ? repo.toplevel : undefined;
+}
+
+/**
+ * Корень сессии воркера: воркспейс, где стартовала сессия. Берётся из
+ * CLAUDE_PROJECT_DIR (не меняется от `cd` в Bash), запасной — cwd входа.
+ * undefined — сессия не воркерская (main-дерево или вне репозитория).
+ */
+export function workerRoot(
+  input: HookInput,
+  resolve: (path: string) => string | undefined = worktreeRoot,
+  projectDir: string | undefined = process.env.CLAUDE_PROJECT_DIR,
+): string | undefined {
+  const start = projectDir || input.cwd;
+  return start ? resolve(start) : undefined;
+}
+
+/** Путь с раскрытыми симлинками существующей части (/tmp → /private/tmp на macOS). */
+export function canonicalPath(path: string): string {
+  const absolute = Path.resolve(path);
+  const existing = existingAncestor(absolute);
+  if (existing === undefined) {
+    return absolute;
+  }
+  return Path.join(Fs.realpathSync(existing), Path.relative(existing, absolute));
+}
+
+export function isInside(path: string, root: string): boolean {
+  const rel = Path.relative(root, path);
+  return rel === '' || (!rel.startsWith('..') && !Path.isAbsolute(rel));
+}
+
+/** Derived data сборок (`~/orca/glab-ios-derived*`, см. .claude/scripts/test.ts). */
+const DERIVED_DATA = /^glab-ios-derived[^/]*$/;
+
+/**
+ * Куда воркеру можно писать: свой воркспейс, /tmp и derived data. Пути
+ * сравниваются после раскрытия симлинков — и цель, и корни.
+ */
+export function isWorkerWritable(path: string, root: string, home: string = Os.homedir()): boolean {
+  const target = canonicalPath(path);
+  if (isInside(target, canonicalPath(root)) || isInside(target, canonicalPath('/tmp'))) {
+    return true;
+  }
+  const orcaDir = canonicalPath(Path.join(home, 'orca'));
+  const [first] = Path.relative(orcaDir, target).split(Path.sep);
+  return isInside(target, orcaDir) && DERIVED_DATA.test(first ?? '');
 }

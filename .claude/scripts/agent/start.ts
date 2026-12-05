@@ -4,6 +4,7 @@ import { renderBrief, writeBrief, type BriefData } from './lib/brief';
 import { findDuplicates } from './lib/duplicates';
 import { fetchIssue, scopeSection } from './lib/linear';
 import { scopeOverlaps } from './lib/overlap';
+import { protectedScopeLines, WORKER_SETTINGS, WORKER_SETTINGS_PATH, writeWorkerSettings } from './lib/permissions';
 import {
   agentLaunchCommand,
   byIssue,
@@ -25,10 +26,12 @@ import {
  * Secrets.xcconfig → бриф файлом → сессия воркера В воркспейсе. Воркер с
  * правкой кода — только так, не Agent tool (workspaces.md).
  *
- * Поверхность по умолчанию — terminal через `agent launch --surface terminal`
- * (режим разрешений — настройки Claude Code). `--bypass` — отдельный терминал
- * с `claude --permission-mode bypassPermissions` и промптом через terminal send
- * (фул-доступ, только по решению владельца).
+ * Поверхность по умолчанию — terminal через `agent launch --surface terminal`;
+ * режим — строгий профиль воркера (dontAsk + allowlist) в незакоммиченном
+ * `.claude/settings.local.json` воркспейса (lib/permissions.ts). `--bypass` —
+ * отдельный терминал с `claude --permission-mode bypassPermissions` и
+ * промптом через terminal send, без профиля (фул-доступ, только по решению
+ * владельца; нужен и для тикетов по `.claude/**` — их dontAsk не пускает).
  *
  * Модель — параметр (--model opus), не решение скрипта: выбор за владельцем.
  *
@@ -51,8 +54,9 @@ function printUsage(): void {
 
 Шаги: дубли (воркспейсы/ветки/статус тикета) → пересечения скоупа → create от
 main (или --base <ref>) → статусы воркспейса и тикета → копия Secrets.xcconfig →
-бриф в .claude/BRIEF.md → сессия воркера в воркспейсе (agent launch, terminal).
---bypass: терминал с «claude --permission-mode bypassPermissions».
+бриф в .claude/BRIEF.md → профиль воркера (dontAsk + allowlist) в
+${WORKER_SETTINGS_PATH} → сессия воркера в воркспейсе (agent launch, terminal).
+--bypass: терминал с «claude --permission-mode bypassPermissions», без профиля.
 Модель воркера — параметр; выбор за владельцем.`);
 }
 
@@ -126,6 +130,9 @@ async function main(): Promise<void> {
   }
 
   const data = briefData(ticket, issue, overlaps);
+  if (!opts.bypass) {
+    warnStrictProfile(scopeLines);
+  }
 
   if (opts.dryRun) {
     console.log('\n[dry-run] Шаги, которые были бы выполнены:');
@@ -146,6 +153,8 @@ async function main(): Promise<void> {
       printCommand(['orca', 'terminal', 'wait', '--terminal', '<handle>', '--for', 'tui-idle', '--timeout-ms', '60000']);
       printCommand(['orca', ...terminalSendPromptCommand({ handle: '<handle>', prompt: '<промпт>' })]);
     } else {
+      console.log(`  [dry-run] # профиль воркера: ${WORKER_SETTINGS_PATH} в воркспейсе:`);
+      console.log(JSON.stringify(WORKER_SETTINGS, null, 2));
       printCommand(['orca', ...agentLaunchCommand({ worktreePath: '<воркспейс>', model: opts.model, prompt: '<промпт>' })]);
     }
     console.log('\nБриф, который будет записан в воркспейс:\n');
@@ -178,9 +187,31 @@ async function main(): Promise<void> {
   if (opts.bypass) {
     await launchBypassTerminal(created.path, issue, opts.model, prompt, briefPath);
   } else {
+    console.log(`Профиль воркера (dontAsk + allowlist): ${writeWorkerSettings(created.path)}`);
     await launchAgent(created.path, issue, opts.model, prompt, briefPath);
   }
   console.log(`\nГотово: воркспейс ${created.path}, бриф ${briefPath}.`);
+}
+
+/**
+ * Что строгий профиль не покрывает — до create, чтобы владелец решил про --bypass:
+ * правки `.claude/**` (dontAsk их отклоняет) и local-файл в main-дереве (его
+ * allow мержатся в профиль воркера, его defaultMode перекрывает dontAsk).
+ */
+function warnStrictProfile(scope: string[]): void {
+  const protectedLines = protectedScopeLines(scope);
+  if (protectedLines.length > 0) {
+    console.log('start: ВНИМАНИЕ — скоуп правит .claude/**, в dontAsk воркер это не сможет (protected paths Claude Code):');
+    for (const line of protectedLines) {
+      console.log(`  - ${line}`);
+    }
+    console.log('  Нужен --bypass (решение владельца) или правка координатором в main.');
+  }
+  if (Fs.existsSync(`${MAIN_TREE}/${WORKER_SETTINGS_PATH}`)) {
+    console.log(
+      `start: ВНИМАНИЕ — есть ${MAIN_TREE}/${WORKER_SETTINGS_PATH}: его allow достаются воркеру, а defaultMode перекрывает dontAsk. Проверь или убери.`,
+    );
+  }
 }
 
 /** Secrets.xcconfig git-ignored и в новый воркспейс не копируется (workspaces.md). */
