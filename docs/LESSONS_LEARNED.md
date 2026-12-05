@@ -255,6 +255,7 @@ untracked, commit в воркспейсе, `git checkout --` + `git clean -fd` �
 
 ## CI codesign hang (LSDGM-54)
 - `import_certificate` без `keychain_password:` не может поставить `set-key-partition-list`, и `codesign` на раннере виснет на GUI-диалоге доступа к ключу (0% CPU, рядом `SecurityAgent`). Всегда передавать пароль temp-ключницы; шаг archive/upload ограничен `timeout-minutes: 45`.
+- Temp-ключница должна переживать `setup_signing`: `ensure` внутри метода удалял её до `build_app`, и `codesign` брал identity из закрытой login-ключницы (`errSecInternalComponent`, LSDGM-56). Удаление — в `ensure` лейна после `build_app`/upload (`cleanup_signing_keychain`), в `setup_signing` — только на error-пути. Для CI в `xcargs` ставить `OTHER_CODE_SIGN_FLAGS=--keychain <temp>`, иначе codesign обходит весь search list и натыкается на копию identity в login.
 
 ## Права воркера: dontAsk + allowlist (LSDGM-55)
 - В git worktree Claude Code читает `.claude/settings.local.json` и из корня main-чекаута, и из стартовой директории: правила мержатся, скаляры (`defaultMode`) берутся от main. Local-файл в main-дереве достаётся всем воркерам — держать его пустым.

@@ -107,20 +107,30 @@ platform :ios do
   lane :beta do
     creds = load_asc_credentials
     signing = setup_signing
-    set_ci_build_number(creds[:api_key])
+    # The temporary signing keychain must live until the archive and
+    # export are done — codesign runs inside build_app and signs from
+    # it. Deleting in setup_signing itself pushed codesign onto the
+    # locked login keychain (LSDGM-56). Removed here, after the upload;
+    # the ensure keeps cleanup alive on any failure in between — from
+    # this point on, including set_ci_build_number itself.
+    begin
+      set_ci_build_number(creds[:api_key])
 
-    build_app(
-      scheme: "GitMobile",
-      export_method: "app-store",
-      export_options: signing[:export_options],
-      xcargs: signing_xcargs(signing, creds),
-      derived_data_path: File.join(PROJECT_ROOT, ".deriveddata"),
-      output_directory: File.join(PROJECT_ROOT, "build")
-    )
-    upload_to_testflight(
-      api_key: creds[:api_key],
-      changelog: read_release_notes(get_version_number(target: "GitMobile")).lines.first.to_s.strip
-    )
+      build_app(
+        scheme: "GitMobile",
+        export_method: "app-store",
+        export_options: signing[:export_options],
+        xcargs: signing_xcargs(signing, creds),
+        derived_data_path: File.join(PROJECT_ROOT, ".deriveddata"),
+        output_directory: File.join(PROJECT_ROOT, "build")
+      )
+      upload_to_testflight(
+        api_key: creds[:api_key],
+        changelog: read_release_notes(get_version_number(target: "GitMobile")).lines.first.to_s.strip
+      )
+    ensure
+      cleanup_signing_keychain(signing[:keychain_path])
+    end
   end
 
   # Ship the build to App Store review (metadata and screenshots are out
@@ -129,26 +139,33 @@ platform :ios do
   lane :release do
     creds = load_asc_credentials
     signing = setup_signing
-    set_ci_build_number(creds[:api_key])
+    # Same lifecycle as beta: the temporary keychain outlives
+    # setup_signing and dies only after build_app/deliver (LSDGM-56);
+    # cleanup covers set_ci_build_number too.
+    begin
+      set_ci_build_number(creds[:api_key])
 
-    build_app(
-      scheme: "GitMobile",
-      export_method: "app-store",
-      export_options: signing[:export_options],
-      xcargs: signing_xcargs(signing, creds),
-      derived_data_path: File.join(PROJECT_ROOT, ".deriveddata"),
-      output_directory: File.join(PROJECT_ROOT, "build")
-    )
-    deliver(
-      api_key: creds[:api_key],
-      app_identifier: APP_BUNDLE_ID,
-      build_number: get_build_number(xcodeproj: PROJECT_PATH),
-      submit_for_review: true,
-      automatic_release: false,
-      force: true, # no "review the changes" HTML report prompt
-      skip_metadata: true, # the listing is managed in App Store Connect
-      skip_screenshots: true
-    )
+      build_app(
+        scheme: "GitMobile",
+        export_method: "app-store",
+        export_options: signing[:export_options],
+        xcargs: signing_xcargs(signing, creds),
+        derived_data_path: File.join(PROJECT_ROOT, ".deriveddata"),
+        output_directory: File.join(PROJECT_ROOT, "build")
+      )
+      deliver(
+        api_key: creds[:api_key],
+        app_identifier: APP_BUNDLE_ID,
+        build_number: get_build_number(xcodeproj: PROJECT_PATH),
+        submit_for_review: true,
+        automatic_release: false,
+        force: true, # no "review the changes" HTML report prompt
+        skip_metadata: true, # the listing is managed in App Store Connect
+        skip_screenshots: true
+      )
+    ensure
+      cleanup_signing_keychain(signing[:keychain_path])
+    end
   end
 
   # Signing, env-driven on CI (no certificate storage anywhere): the
@@ -157,7 +174,13 @@ platform :ios do
   # keychain + the profiles directory, and the two shipped targets are
   # switched to manual signing so xcodebuild never talks to the
   # Developer Portal (no -allowProvisioningUpdates on CI). Returns the
-  # build_app options.
+  # build_app options plus :keychain_path — the temporary keychain must
+  # OUTLIVE this method: codesign runs inside later build_app, and
+  # deleting here (the old ensure) left only the locked login keychain,
+  # which codesign cannot open without a GUI prompt (LSDGM-56,
+  # errSecInternalComponent). The lane that called this removes the
+  # keychain in its own ensure via cleanup_signing_keychain; inside
+  # this method cleanup runs only on the error path.
   # Locally (env unset) the developer's ordinary keychain and automatic
   # signing are left untouched.
   #
@@ -183,7 +206,8 @@ platform :ios do
       end
       # Local path: automatic signing with the developer keychain (the
       # f634164 path; ASC-key xcargs come from load_asc_credentials in
-      # build_app below).
+      # build_app below). No temporary keychain exists — nothing to pass
+      # to cleanup_signing_keychain.
       return { export_options: {}, xcargs: nil, local_asc_export: true }
     end
 
@@ -192,8 +216,9 @@ platform :ios do
     keychain_password = SecureRandom.hex(24)
     keychain_path = File.join(Dir.tmpdir, "gitmobile-signing.keychain")
     # The self-hosted runner is not ephemeral: a keychain left behind by
-    # a previous run makes create_keychain skip creation and then fail
-    # to unlock it with this run's password. Delete the leftover first.
+    # a previous run (a killed job never reached the lane's ensure)
+    # makes create_keychain skip creation and then fail to unlock it
+    # with this run's password. Delete the leftover first.
     require "fileutils"
     FileUtils.rm_f(keychain_path)
     UI.message("Creating temporary signing keychain #{keychain_path}")
@@ -240,27 +265,42 @@ platform :ios do
           profile_name: mapping[bundle_id]
         )
       end
-    ensure
-      # The runner is not ephemeral: a leftover keychain keeps its
-      # search-list entry accumulating between runs (2026-12-05
-      # incident). delete_keychain also drops the keychain from the
-      # search list. Guarded so cleanup failure can never mask a real
-      # build error; the rm_f below then removes the file even if
-      # delete-keychain refused (locked keychain, etc.).
-      begin
-        delete_keychain(keychain_path: keychain_path)
-      rescue StandardError => e
-        UI.important("Could not delete the temporary keychain: #{e}")
-      end
-      FileUtils.rm_f(keychain_path)
+    rescue StandardError
+      # Error inside setup: tear the keychain down here and re-raise. On
+      # success the keychain MUST survive — build_app in the lane signs
+      # from it (delete-here meant codesign fell back to the locked
+      # login keychain, LSDGM-56).
+      cleanup_signing_keychain(keychain_path)
+      raise
     end
 
     {
       export_options: { provisioningProfiles: mapping },
       # CI never regenerates profiles: everything is signed from what
       # was installed above.
-      xcargs: nil
+      xcargs: nil,
+      # Consumed by signing_xcargs (OTHER_CODE_SIGN_FLAGS) and by the
+      # lane's ensure (cleanup_signing_keychain).
+      keychain_path: keychain_path
     }
+  end
+
+  # Removes the temporary signing keychain created by setup_signing.
+  # delete_keychain also drops it from the keychain search list; guarded
+  # so a cleanup failure can never mask a real build error, and rm_f
+  # then removes the file even if delete-keychain refused (locked
+  # keychain, etc.). Only ever called with setup_signing's own temp
+  # path — never batch over the search list (2026-12-05 incident).
+  def cleanup_signing_keychain(keychain_path)
+    return if keychain_path.nil?
+
+    begin
+      delete_keychain(keychain_path: keychain_path)
+    rescue StandardError => e
+      UI.important("Could not delete the temporary keychain: #{e}")
+    end
+    require "fileutils"
+    FileUtils.rm_f(keychain_path)
   end
 
   # Installs one base64 provisioning profile and returns its name for
@@ -295,11 +335,23 @@ platform :ios do
     name
   end
 
-  # xcodebuild args for the archive/export. The manual-signed CI path
-  # needs no extra args. The local automatic path keeps f634164's
-  # -allowProvisioningUpdates with the ASC key, so a stale profile (e.g.
-  # after a capability change) is regenerated at export time.
+  # xcodebuild args for the ARCHIVE stage (gym routes :xcargs only
+  # there; the export stage has its own :export_xcargs, which we don't
+  # set — and doesn't need them: export ships the already-signed
+  # archive, it does not re-codesign). On CI, pin codesign to the
+  # temporary keychain via OTHER_CODE_SIGN_FLAGS: without it codesign
+  # walks the whole keychain search list and reaches the locked login
+  # keychain, which also holds a copy of the "Apple Distribution"
+  # identity — prompting for its password mid-build (LSDGM-56,
+  # errSecInternalComponent).
+  #
+  # The local automatic path keeps f634164's -allowProvisioningUpdates
+  # with the ASC key, so a stale profile (e.g. after a capability
+  # change) is regenerated at export time; it signs from the
+  # developer's own unlocked keychain.
   def signing_xcargs(signing, creds)
+    return signing_keychain_xcargs(signing) if signing[:keychain_path]
+
     return signing[:xcargs] unless signing[:local_asc_export]
     return "-allowProvisioningUpdates" unless creds[:p8_path]
 
@@ -307,6 +359,15 @@ platform :ios do
       "-authenticationKeyPath #{creds[:p8_path].shellescape} " \
       "-authenticationKeyID #{creds[:key_id]} " \
       "-authenticationKeyIssuerID #{creds[:issuer_id]}"
+  end
+
+  # gym interpolates :xcargs into the xcodebuild shell line verbatim, so
+  # the VALUE (which contains a space) must be pre-quoted — unquoted,
+  # the shell splits it into OTHER_CODE_SIGN_FLAGS=--keychain plus a
+  # stray path argument, and the setting loses its value.
+  def signing_keychain_xcargs(signing)
+    require "shellwords"
+    "OTHER_CODE_SIGN_FLAGS=#{Shellwords.escape("--keychain #{signing[:keychain_path]}")}"
   end
 
   # Helper: the ASC API key from env (ASC_KEY_ID / ASC_ISSUER_ID /
